@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_a11y/src/focus_ring_hold.dart';
 import 'package:flutter/widgets.dart';
 
 /// The app's routed content, as `MaterialApp.builder` receives it, kept in
@@ -40,7 +41,12 @@ import 'package:flutter/widgets.dart';
 /// `showCruxDialog` both set). Its barrier still hides the page under it from
 /// a screen reader. The strips around the `Navigator` stay readable while it
 /// is open, but focus does not reach them until it closes.
-class CruxRoutedContent extends StatelessWidget {
+///
+/// **Focus ring.** Mounting it also starts the launch hold of
+/// [holdFocusRingUntilKeyboardNavigation] on desktop, so no control shows a
+/// keyboard focus ring until the first Tab or arrow key, whichever screen the
+/// app opens on (an empty start screen or a restored project).
+class CruxRoutedContent extends StatefulWidget {
   /// Wraps [child], the routed content from `MaterialApp.builder`.
   const CruxRoutedContent({required this.child, super.key});
 
@@ -49,7 +55,23 @@ class CruxRoutedContent extends StatelessWidget {
   final Widget? child;
 
   @override
+  State<CruxRoutedContent> createState() => _CruxRoutedContentState();
+}
+
+class _CruxRoutedContentState extends State<CruxRoutedContent> {
+  @override
+  void initState() {
+    super.initState();
+    // After the frame: changing the highlight strategy notifies listeners
+    // that rebuild, which is not allowed while this frame is building.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => holdFocusRingUntilKeyboardNavigation(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final child = widget.child;
     return Semantics(
       container: true,
       explicitChildNodes: true,

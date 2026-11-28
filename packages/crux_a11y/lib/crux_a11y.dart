@@ -24,6 +24,11 @@
 /// the strips a product draws around the `Navigator` stay in the semantics
 /// tree instead of being blocked by every route's modal barrier.
 ///
+/// [holdFocusRingUntilKeyboardNavigation] keeps the focus ring off a control
+/// that took focus at launch until the first Tab or arrow key;
+/// [CruxRoutedContent] starts it, and the empty start screen calls it when it
+/// claims focus.
+///
 /// [CruxRegionHintHost] and [CruxRegionHint] let a region's content describe
 /// the region without renaming it: an empty dock keeps its title as its name
 /// and gains its empty message as its description.
@@ -48,13 +53,15 @@ import 'package:crux_a11y/crux_a11y.dart'
         CruxRegionHintHost,
         CruxRoutedContent,
         CruxScrollRegion,
-        CruxSwitch;
+        CruxSwitch,
+        holdFocusRingUntilKeyboardNavigation;
 import 'package:flutter/material.dart' show Slider;
 
 export 'src/crux_pressable.dart' hide cruxFocusRingWidth;
 export 'src/crux_slider.dart';
 export 'src/crux_switch.dart'
     hide kCruxSwitchThumbSize, kCruxSwitchTrackHeight, kCruxSwitchTrackWidth;
+export 'src/focus_ring_hold.dart';
 export 'src/modal_gate.dart';
 export 'src/region_hint.dart';
 export 'src/routed_content.dart';
