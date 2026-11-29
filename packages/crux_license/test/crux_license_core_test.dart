@@ -70,8 +70,22 @@ void main() {
             'the static closure check below still does.',
       );
 
+      // Plain `dart --packages=<config> <file>`, NOT `dart run <file>`.
+      // `dart run` executes the build hooks of every package in the
+      // workspace graph (objective_c here) and writes and codesigns their
+      // dylibs into the shared workspace-root `.dart_tool/lib`. `melos run
+      // test` runs other packages' `dart`/`flutter` in parallel against that
+      // same directory, and two writers race ("Failed to codesign dylib ...
+      // objective_c.dylib: No such file or directory"). The probe imports
+      // nothing native, so it needs the package config and no hooks.
+      final packageConfig = _packageConfig();
+      expect(
+        packageConfig,
+        isNotNull,
+        reason: 'no .dart_tool/package_config.json above ${Directory.current}',
+      );
       final result = Process.runSync(dart!, <String>[
-        'run',
+        '--packages=$packageConfig',
         p.join('test', 'headless', 'core_barrel_probe.dart'),
       ], workingDirectory: Directory.current.path);
 
@@ -146,8 +160,10 @@ void main() {
         if (probe.existsSync()) probe.deleteSync();
       });
 
+      final packageConfig = _packageConfig();
+      expect(packageConfig, isNotNull);
       final result = Process.runSync(dart, <String>[
-        'run',
+        '--packages=$packageConfig',
         probe.path,
       ], workingDirectory: Directory.current.path);
 
@@ -179,8 +195,10 @@ void main() {
           reason: 'no standalone `dart` executable found to run the probe',
         );
 
+        final packageConfig = _packageConfig();
+        expect(packageConfig, isNotNull);
         final result = Process.runSync(dart!, <String>[
-          'run',
+          '--packages=$packageConfig',
           '-DBETA_PERIOD=$beta',
           p.join('test', 'headless', 'core_barrel_probe.dart'),
         ], workingDirectory: Directory.current.path);
@@ -287,6 +305,23 @@ List<String> _directives(File file) {
 /// A standalone `dart` executable. Under `flutter test` the running executable
 /// is the Flutter tester, not the Dart VM, so the bundled SDK is located
 /// explicitly before falling back to `PATH`.
+/// The nearest `.dart_tool/package_config.json` at or above the working
+/// directory (the workspace root's, under pub workspaces), as an absolute
+/// path, or null. Lets the probes run as plain `dart --packages=... <file>`,
+/// which runs no native-asset build hooks (see the first probe).
+String? _packageConfig() {
+  var dir = Directory.current.absolute;
+  while (true) {
+    final candidate = File(
+      p.join(dir.path, '.dart_tool', 'package_config.json'),
+    );
+    if (candidate.existsSync()) return candidate.path;
+    final parent = dir.parent;
+    if (parent.path == dir.path) return null;
+    dir = parent;
+  }
+}
+
 String? _dartExecutable() {
   final flutterRoot = Platform.environment['FLUTTER_ROOT'];
   final exe = Platform.isWindows ? 'dart.exe' : 'dart';
