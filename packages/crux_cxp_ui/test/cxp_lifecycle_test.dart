@@ -29,9 +29,8 @@ class _Handler extends CruxCxpRequestHandler {
   final Completer<void> _firstSelection = Completer<void>();
   final Completer<void> _firstRequest = Completer<void>();
 
-  /// Completes when the first selection reaches the handler: an event, not a
-  /// poll, so a loaded machine only delays it.
-  Future<void> get firstSelection => _firstSelection.future;
+  /// Whether a selection has reached the handler yet.
+  bool get firstSelectionSeen => _firstSelection.isCompleted;
 
   /// Completes when the first honoured highlight reaches the handler.
   Future<void> get firstRequest => _firstRequest.future;
@@ -746,21 +745,30 @@ void main() {
 
     test('a broadcast never yields and never raises, even carrying the key '
         'by hand', () async {
-      (await runtimeOf(wave))!
-        ..broadcast(
+      final runtime = (await runtimeOf(wave))!;
+      // A broadcast reaches only a peer whose subscription the server has
+      // already read, and that frame follows the hello a moment after both
+      // sides list each other as connected; a broadcast sent in that gap is
+      // dropped and the handler would never hear it. Repeat the idempotent
+      // selection until it lands (the subscription is then live), within
+      // _until's bound, instead of waiting on a frame that may never come.
+      await _until(() {
+        if (handler.firstSelectionSeen) return true;
+        runtime.broadcast(
           const NotifySelection(
             elements: <ElementId>[ElementId(kind: ElementKind.net, path: 'a')],
             metadata: <String, Object?>{cxpBringForwardMetadataKey: 'forged'},
           ),
-        )
-        ..broadcast(
-          const RequestHighlight(
-            element: ElementId(kind: ElementKind.net, path: 'b'),
-            metadata: <String, Object?>{cxpBringForwardMetadataKey: 'forged'},
-          ),
         );
-      await handler.firstSelection;
-      await handler.firstRequest;
+        return false;
+      }, reason: 'the broadcast subscription to go live');
+      runtime.broadcast(
+        const RequestHighlight(
+          element: ElementId(kind: ElementKind.net, path: 'b'),
+          metadata: <String, Object?>{cxpBringForwardMetadataKey: 'forged'},
+        ),
+      );
+      await handler.firstRequest.timeout(const Duration(seconds: 10));
       await Future<void>.delayed(const Duration(milliseconds: 100));
       expect(sender.yielded, isEmpty);
       expect(target.taken, isEmpty);
