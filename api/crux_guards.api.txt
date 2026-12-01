@@ -7,6 +7,10 @@
 # disappears or changes shape is a breaking change for all four
 # products; a line that appears is new public surface to justify.
 
+final class CruxCipherSignature
+  const CruxCipherSignature(String name, RegExp pattern)
+  final name: String
+  final pattern: RegExp
 final class CruxClassIndex
   factory CruxClassIndex(Iterable<CruxGuardSource> sources)
   get length -> int
@@ -113,6 +117,7 @@ final class CruxRefAfterAwaitExemption
   final function: String
   final reason: String
 cruxArbMessageKeys(String arbJson) -> Set<String>
+cruxAuditCipherSignatures({required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
 cruxAuditCruxDesktop({Iterable<CruxDesktopAllowance> allowances, required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
 cruxAuditDismissibleFormDialogs({Iterable<CruxDismissibleFormAllowance> allowances, Iterable<CruxGuardSource> classSources, Iterable<CruxKnownFormDialog> knownForms, required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
 cruxAuditModalGuard({Iterable<CruxModalGuardAllowance> allowances, required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
@@ -125,3 +130,4 @@ cruxFindDesktopSites(Iterable<CruxGuardSource> sources) -> List<CruxDesktopSite>
 cruxFindDialogSites(Iterable<CruxGuardSource> sources) -> List<CruxDialogSite>
 cruxFormatDesktopAllowList(Iterable<CruxDesktopSite> sites, {required String reason}) -> String
 cruxParseDesktopAllowList(String text) -> List<CruxDesktopAllowance>
+get kCruxCipherSignatures -> List<CruxCipherSignature>

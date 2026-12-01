@@ -45,12 +45,17 @@
 ///   the session's exit clean first.
 /// - `cruxFindDialogSites` and `CruxClassIndex`: the dialog-site scan the
 ///   first two share, for a host's own canaries.
+/// - `cruxAuditCipherSignatures`: no source implements ChaCha20, Salsa20,
+///   AES or Poly1305 by hand (the export-control guard's source half; the
+///   package-name half reads `pubspec.lock`). It reads text in any language,
+///   comments included, and takes no exemptions.
 ///
-/// Every scanner reads the syntax tree, so comments and strings never match,
-/// and every exemption or retention list is exact: an entry that matches
-/// nothing is a finding.
+/// Every other scanner reads the syntax tree, so comments and strings never
+/// match, and every exemption or retention list is exact: an entry that
+/// matches nothing is a finding.
 library;
 
+export 'src/cipher_signature_guard.dart';
 export 'src/crux_desktop_guard.dart' hide kCruxDesktopPhoneOnlyMarker;
 export 'src/dialog_sites.dart'
     show CruxClassIndex, CruxDialogSite, cruxFindDialogSites;

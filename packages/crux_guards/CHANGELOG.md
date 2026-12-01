@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `cruxAuditCipherSignatures` (with `kCruxCipherSignatures` and
+  `CruxCipherSignature`): the source half of the export-control guard. Reads
+  the text of every source it is given, in any language and comments
+  included, for constants a hand-written ChaCha20, Salsa20, AES or Poly1305
+  cannot avoid; takes no exemptions. The package-name guards read
+  `pubspec.lock` and never see a cipher written out by hand or vendored
+  under another name.
+
 - **Export namespace narrowed by 3 symbols.** `kCruxDesktopPhoneOnlyMarker`, `kCruxModalOpeners`, `kCruxTypedInputMarkers` left the barrel. No product build and no other package referenced them, so none was deprecated first; the declarations are unchanged and stay under `lib/src/`.
 
 - `CruxDesktopPattern.segmentedButton`, `.dropdownButton` and

@@ -36,6 +36,10 @@ dev_dependencies:
   # already resolved transitively suite-wide (12.1.0) so the lockfile does not
   # move.
   analyzer: '>=12.1.0 <13.0.0'
+  # The source half of the export-control guard
+  # (test/static/no_bundled_encryption_test.dart): cruxAuditCipherSignatures.
+  crux_guards:
+    path: ../crux_guards
   # Test-only, and deliberately not a runtime dependency: the peers section
   # needs a display name and a brand colour, not licensing. The dev dependency
   # exists so one test can hold `CruxSuiteProduct` and `CruxProduct` to the same
