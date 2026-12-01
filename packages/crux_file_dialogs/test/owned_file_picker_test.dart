@@ -89,6 +89,38 @@ class _Recorder extends FilePickerPlatform {
       });
     return r'C:\out\a.csv';
   }
+
+  @override
+  Future<List<String>?> pickFileAndDirectoryPaths({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+  }) async {
+    last
+      ..clear()
+      ..addAll(<String, Object?>{
+        'title': dialogTitle,
+        'folder': initialDirectory,
+        'type': type,
+        'extensions': allowedExtensions,
+      });
+    return <String>[r'C:\a', r'C:\b'];
+  }
+
+  final List<String> calls = <String>[];
+
+  @override
+  Future<void> releaseSAFGrant(String uri) async => calls.add('release:$uri');
+
+  @override
+  Future<bool?> clearTemporaryFiles() async {
+    calls.add('clear');
+    return true;
+  }
+
+  @override
+  Future<void> skipEntitlementsChecks() async => calls.add('skip');
 }
 
 void main() {
@@ -105,6 +137,32 @@ void main() {
       'getDirectoryPath': true,
       'saveFile': true,
     });
+  });
+
+  test('the remaining calls are handed straight to the platform', () async {
+    final inner = _Recorder();
+    final picker = OwnedFilePicker(inner);
+
+    expect(
+      await picker.pickFileAndDirectoryPaths(
+        dialogTitle: 'Open',
+        initialDirectory: r'C:\proj',
+        type: FileType.custom,
+        allowedExtensions: const ['v'],
+      ),
+      [r'C:\a', r'C:\b'],
+    );
+    expect(inner.last, {
+      'title': 'Open',
+      'folder': r'C:\proj',
+      'type': FileType.custom,
+      'extensions': ['v'],
+    });
+
+    await picker.releaseSAFGrant('content://x');
+    expect(await picker.clearTemporaryFiles(), isTrue);
+    await picker.skipEntitlementsChecks();
+    expect(inner.calls, ['release:content://x', 'clear', 'skip']);
   });
 
   test('the other arguments, and the answer, pass through unchanged', () async {
