@@ -3,6 +3,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:crux_a11y/crux_a11y.dart' show CruxFocusRing, CruxPressable;
 import 'package:crux_license/src/edu_notice.dart';
 import 'package:crux_license/src/license_panel_providers.dart';
 import 'package:crux_license/src/license_tier.dart';
@@ -89,7 +90,19 @@ class CruxEduStatusChip extends ConsumerWidget {
 
     final tap = onTap;
     if (tap != null) {
-      chip = _Activatable(onActivate: tap, child: chip);
+      final content = chip;
+      // The suite's one keyboard ring, as every owned control draws it:
+      // 1.5 px, 2.5 px in high contrast, shown only while focus came from
+      // the keyboard. The
+      // pressable's own node is excluded below; the chip's Semantics names it.
+      chip = CruxPressable(
+        onPressed: tap,
+        builder: (context, state) => CruxFocusRing(
+          focused: state.focused,
+          gap: 1,
+          child: Padding(padding: const EdgeInsets.all(1), child: content),
+        ),
+      );
     }
 
     return Semantics(
@@ -98,53 +111,6 @@ class CruxEduStatusChip extends ConsumerWidget {
       onTap: onTap,
       child: ExcludeSemantics(
         child: Tooltip(message: tooltip, child: chip),
-      ),
-    );
-  }
-}
-
-/// A click target that a keyboard can reach: in the focus order, activated by
-/// Enter or Space, with a visible focus ring while focus came from the
-/// keyboard.
-class _Activatable extends StatefulWidget {
-  const _Activatable({required this.onActivate, required this.child});
-
-  final VoidCallback onActivate;
-  final Widget child;
-
-  @override
-  State<_Activatable> createState() => _ActivatableState();
-}
-
-class _ActivatableState extends State<_Activatable> {
-  bool _highlight = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final ring = Theme.of(context).colorScheme.primary;
-    return FocusableActionDetector(
-      mouseCursor: SystemMouseCursors.click,
-      onShowFocusHighlight: (show) => setState(() => _highlight = show),
-      actions: <Type, Action<Intent>>{
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) {
-            widget.onActivate();
-            return null;
-          },
-        ),
-      },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onActivate,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: _highlight ? ring : const Color(0x00000000),
-            ),
-          ),
-          child: Padding(padding: const EdgeInsets.all(1), child: widget.child),
-        ),
       ),
     );
   }

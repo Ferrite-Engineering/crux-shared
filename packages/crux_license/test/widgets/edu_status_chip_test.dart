@@ -3,6 +3,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:crux_a11y/crux_a11y.dart' show CruxFocusRingPainter;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_license/src/widgets/license_date_format.dart';
 import 'package:flutter/material.dart';
@@ -145,6 +146,50 @@ void main() {
         expect(taps, 1);
       });
     }
+
+    // The one keyboard ring every owned control draws (crux_a11y's
+    // cruxFocusRingWidth): 1.5 px, and 2.5 px when the platform asks for
+    // high contrast; none for a click.
+    for (final (highContrast, width) in [(false, 1.5), (true, 2.5)]) {
+      testWidgets('Tab draws the ${width}px focus ring '
+          '(high contrast: $highContrast)', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(highContrast: highContrast),
+            child: host(status(LicenseTier.edu), onTap: () {}),
+          ),
+        );
+        Iterable<CruxFocusRingPainter> rings() => tester
+            .widgetList<CustomPaint>(
+              find.descendant(
+                of: find.byType(CruxEduStatusChip),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .map((paint) => paint.foregroundPainter)
+            .whereType<CruxFocusRingPainter>();
+        expect(rings(), isEmpty, reason: 'no ring before focus');
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(rings().map((ring) => ring.width), [width]);
+      });
+    }
+
+    testWidgets('a click draws no focus ring', (tester) async {
+      await tester.pumpWidget(host(status(LicenseTier.edu), onTap: () {}));
+      await tester.tap(find.text('EDU'));
+      await tester.pump();
+      final painters = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.byType(CruxEduStatusChip),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((paint) => paint.foregroundPainter)
+          .whereType<CruxFocusRingPainter>();
+      expect(painters, isEmpty);
+    });
 
     testWidgets('without onTap the chip takes no focus', (tester) async {
       await tester.pumpWidget(host(status(LicenseTier.edu)));
