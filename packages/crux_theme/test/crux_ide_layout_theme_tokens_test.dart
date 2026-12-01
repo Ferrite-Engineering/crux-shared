@@ -18,6 +18,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:panes/panes.dart';
 // The resizer is what paints; `panes` does not export it.
+// Resizer is exported from panes.dart only from 1.6.0; the src import keeps
+// older locks resolving.
+// ignore: unnecessary_import
 import 'package:panes/src/resizer.dart' show Resizer;
 
 const _rest = Color(0xFF7A3E1D);
