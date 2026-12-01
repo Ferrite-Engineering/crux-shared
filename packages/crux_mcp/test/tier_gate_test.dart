@@ -39,7 +39,7 @@ void main() {
             as Map<String, Object?>;
     expect(d['severity'], 'error');
     expect(d['code'], 'licence.tier_required');
-    expect(d['message'], contains('Pro licence'));
+    expect(d['message'], contains('Pro license'));
     expect(d['message'], contains('advise'));
     final fix = d['fix']! as String;
     expect(fix, contains('--license-file'));
@@ -59,7 +59,7 @@ void main() {
     final d = gate.withhold('The CDC check', tier: 'Pro');
     expect(d.severity, McpSeverity.warning);
     expect(d.code, 'licence.withheld');
-    expect(d.message, startsWith('The CDC check needs a Pro licence'));
+    expect(d.message, startsWith('The CDC check needs a Pro license'));
     expect(d.fix, gate.fix);
     final doc = McpDocument(
       tool: program,

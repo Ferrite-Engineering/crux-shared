@@ -233,7 +233,7 @@ List<PolicyDiagnostic> lintPolicySource(
 PolicyDiagnostic _notHonoured(String key) => PolicyDiagnostic(
   key: key,
   reason:
-      'registered but NOT honoured by this release — it is spelled '
+      'registered but NOT honored by this release: it is spelled '
       'correctly and will still have no effect. If it configures a '
       'restriction, the restriction is not in force',
 );

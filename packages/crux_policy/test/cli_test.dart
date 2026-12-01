@@ -145,7 +145,7 @@ void main() {
       expect(result.exitCode, 1);
       final out = result.stdout as String;
       expect(out, contains('suite.filePathRestrictions'));
-      expect(out, contains('NOT honoured'));
+      expect(out, contains('NOT honored'));
       expect(out, isNot(contains('check the spelling')));
     });
 

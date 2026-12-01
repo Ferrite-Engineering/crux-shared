@@ -176,7 +176,7 @@ class CruxLicenseValidator implements LicenseValidator {
     if (claims == null) {
       return LicenseRejected(
         LicenseRejection.undecodablePayload,
-        'issuer ${issuer.id} does not recognise this payload shape',
+        'issuer ${issuer.id} does not recognize this payload shape',
       );
     }
     if (claims.expiryUnreadable) {

@@ -32,9 +32,9 @@ class McpTierGate {
   /// The fix every licence diagnostic carries: the three places a licence
   /// is read from, in the order they are read.
   String get fix =>
-      'Give a licence file with --license-file <path>, or set '
+      'Give a license file with --license-file <path>, or set '
       '$environmentVariable to its path, or set the license key of the '
-      "organisation's .crux-policy.json.";
+      "organization's .crux-policy.json.";
 
   /// Null when [admitted]; otherwise the `licence.tier_required` error for
   /// [what] (the tool or command), which needs a [tier] licence.
@@ -46,7 +46,7 @@ class McpTierGate {
     if (admitted) return null;
     return McpDiagnostic.error(
       kMcpTierRequiredCode,
-      '$what needs a $tier licence, and no licence that admits it was found.',
+      '$what needs a $tier license, and no license that admits it was found.',
       fix: fix,
     );
   }
@@ -75,7 +75,7 @@ class McpTierGate {
   McpDiagnostic withhold(String what, {required String tier}) =>
       McpDiagnostic.warning(
         kMcpWithheldCode,
-        '$what needs a $tier licence and was left out of this answer; the '
+        '$what needs a $tier license and was left out of this answer; the '
         'rest of the answer stands.',
         fix: fix,
       );

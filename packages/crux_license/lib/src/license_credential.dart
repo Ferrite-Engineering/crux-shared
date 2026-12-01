@@ -147,7 +147,7 @@ LicenseEnvelopeParse parseLicenseCredential(String raw) {
   }
   return const LicenseEnvelopeParse.failed(
     LicenseRejection.malformed,
-    'no recognised credential prefix',
+    'no recognized credential prefix',
   );
 }
 
@@ -159,7 +159,7 @@ LicenseEnvelopeParse _parseLicenseKey(String text) {
   if (dot < 0) {
     return const LicenseEnvelopeParse.failed(
       LicenseRejection.malformed,
-      'licence key has no signature separator',
+      'license key has no signature separator',
     );
   }
   final signed = text.substring(0, dot);
@@ -177,7 +177,7 @@ LicenseEnvelopeParse _parseLicenseKey(String text) {
   if (payload == null) {
     return const LicenseEnvelopeParse.failed(
       LicenseRejection.undecodablePayload,
-      'licence key payload is not a JSON object',
+      'license key payload is not a JSON object',
     );
   }
   return LicenseEnvelopeParse.ok(
@@ -196,7 +196,7 @@ LicenseEnvelopeParse _parseEduKey(String text) {
   if (dot < 0) {
     return const LicenseEnvelopeParse.failed(
       LicenseRejection.malformed,
-      'educational licence has no signature separator',
+      'educational license has no signature separator',
     );
   }
   final prefix = LicenseCredentialKind.eduKey.signingPrefix;
@@ -212,7 +212,7 @@ LicenseEnvelopeParse _parseEduKey(String text) {
   if (bytes == null || payload == null) {
     return const LicenseEnvelopeParse.failed(
       LicenseRejection.undecodablePayload,
-      'educational licence payload is not a JSON object',
+      'educational license payload is not a JSON object',
     );
   }
   // The issuer signs the payload as it emits it: base64url, unpadded. A
@@ -243,7 +243,7 @@ LicenseEnvelopeParse _parseFile(
 }) {
   final noun = kind == LicenseCredentialKind.machineFile
       ? 'machine file'
-      : 'licence file';
+      : 'license file';
   // Search from the end of the BEGIN marker, never from 0. Both markers end
   // in five dashes, so `-----BEGIN LICENSE FILE-----END LICENSE FILE-----`
   // — a 49-character paste of a file with its body deleted — matches the END

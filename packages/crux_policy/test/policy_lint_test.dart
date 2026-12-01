@@ -204,7 +204,7 @@ void main() {
       );
       expect(
         findings['products.simcrux.defaultSimulator'],
-        contains('NOT honoured'),
+        contains('NOT honored'),
       );
     });
 
@@ -219,7 +219,7 @@ void main() {
           });
           expect(
             findings.map((f) => f.reason),
-            entry.value ? isEmpty : [contains('NOT honoured')],
+            entry.value ? isEmpty : [contains('NOT honored')],
             reason: '$product.${entry.key}',
           );
         }

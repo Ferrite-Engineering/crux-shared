@@ -503,7 +503,7 @@ int _inspect(_Args args) {
       ..writeln(
         verified.signed
             ? 'signature: VERIFIED against the supplied key'
-            : 'signature: none — honoured because it is at the well-known '
+            : 'signature: none, honored because it is at the well-known '
                   'location, which only an administrator can write',
       )
       ..writeln(

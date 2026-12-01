@@ -276,7 +276,7 @@ abstract class CruxLicensePanelStrings {
     'The request page says this now, not the panel. Removed after 1.1.',
   )
   String get licenseEduUnderReview =>
-      'Thanks. That domain is not one we recognise automatically, so a '
+      'Thanks. That domain is not one we recognize automatically, so a '
       'person is checking the request. There is no link to follow: the '
       'license will arrive by email. If you have not heard within two '
       'working days, write to edu@ferriteengineering.com.';
@@ -563,7 +563,7 @@ class CruxLicensePanelStringsEn extends CruxLicensePanelStrings {
       'You do not need this to run offline. A license key is verified on this '
       'machine, not on our servers, so pasting it above already works with no '
       'network at all. Use this only to register this machine against your '
-      'license so its seat is counted, or if this app does not recognise your '
+      'license so its seat is counted, or if this app does not recognize your '
       'plan yet.';
 
   @override

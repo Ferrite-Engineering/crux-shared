@@ -135,7 +135,7 @@ void main() {
       ).single;
 
       expect(suiteFinding.key, 'suite.filePathRestrictions');
-      expect(suiteFinding.reason, contains('NOT honoured'));
+      expect(suiteFinding.reason, contains('NOT honored'));
       expect(suiteFinding.reason, isNot(contains('check the spelling')));
       expect(suiteFinding.reason, productFinding.reason);
     });
@@ -144,7 +144,7 @@ void main() {
       for (final key in kSuiteKeys.keys.where((k) => !kSuiteKeys[k]!)) {
         final findings = lint({key: validValues[key]});
         expect(findings.map((f) => f.key), ['suite.$key'], reason: key);
-        expect(findings.single.reason, contains('NOT honoured'), reason: key);
+        expect(findings.single.reason, contains('NOT honored'), reason: key);
       }
     });
 
@@ -154,7 +154,7 @@ void main() {
       });
       expect(findings.map((f) => f.key), ['suite.theme', 'suite.theme']);
       expect(findings.first.reason, contains('not valid'));
-      expect(findings.last.reason, contains('NOT honoured'));
+      expect(findings.last.reason, contains('NOT honored'));
     });
 
     test('an honoured key is silent', () {
@@ -166,7 +166,7 @@ void main() {
     test('an unknown key is a spelling prompt, not an unhonoured one', () {
       final finding = lint({'thmee': 'dark'}).single;
       expect(finding.reason, contains('check the spelling'));
-      expect(finding.reason, isNot(contains('NOT honoured')));
+      expect(finding.reason, isNot(contains('NOT honored')));
     });
   });
 }
