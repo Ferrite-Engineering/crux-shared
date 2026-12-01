@@ -139,8 +139,10 @@ License text (as distributed with these packages):
 
 Components and versions:
   - cross_file                                 0.3.5+5
+  - cupertino_ui                               1.1.7
   - flutter_plugin_android_lifecycle           2.0.35
   - listen                                     1.0.1
+  - material_ui                                1.12.0
   - path_provider                              2.1.6
   - path_provider_android                      2.3.1
   - path_provider_foundation                   2.6.0
@@ -247,8 +249,8 @@ License text (as distributed with these packages):
 
 Components and versions:
   - mustache_template                          2.0.6
-  - sqflite_common                             2.5.14
-  - sqflite_common_ffi                         2.4.5
+  - sqflite_common                             2.5.17
+  - sqflite_common_ffi                         2.4.7
 
 License text (as distributed with these packages):
 
@@ -268,12 +270,12 @@ License text (as distributed with these packages):
 Components and versions:
   - cli_launcher                               0.3.4+1
   - file_picker                                12.0.0-beta.7
-  - flutter_riverpod                           3.4.3
-  - panes                                      1.5.0
+  - flutter_riverpod                           3.5.0
+  - panes                                      1.6.0
   - petitparser                                7.1.0
   - prompts                                    2.0.0
   - pub_updater                                0.6.0
-  - riverpod                                   3.4.3
+  - riverpod                                   3.5.0
   - screen_retriever                           0.2.2
   - screen_retriever_linux                     0.2.2
   - screen_retriever_macos                     0.2.2
