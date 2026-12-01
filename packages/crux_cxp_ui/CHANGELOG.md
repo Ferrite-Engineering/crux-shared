@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **One product wiring for the hand-off and the funnel event.**
+  `cruxCxpDesktopForegroundHandoff()` (over `kCruxCxpWindowForegroundHandoff`,
+  which reads `crux_window_chrome`'s `windowForegroundHandoff` at each call)
+  is what a product gives `cruxCxpForegroundHandoffProvider`, and
+  `cruxCxpCrossProbeSendObserver(record)` what it gives
+  `crossProbeSendObserverProvider`: the outbound `cxp.crossprobe` event
+  (`kCruxCxpCrossProbeEvent`, properties from `cruxCxpCrossProbeTelemetry`)
+  for every send that left, nothing for one that did not. Replaces the four
+  hand copies; now depends on `crux_window_chrome`.
 - **A directed cross-probe brings the target forward.** When the user sends
   to one named peer (`CruxCxpRuntime.requestHighlight`, which the dispatcher
   and every "Cross-probe to" surface use), the sending app yields the

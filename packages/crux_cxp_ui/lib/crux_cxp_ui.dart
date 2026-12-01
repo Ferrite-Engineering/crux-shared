@@ -13,7 +13,9 @@
 ///   rule, discovery, the peer list (empty whenever the server is off),
 ///   unreachable peers, the event log, and acknowledged replies to what peers
 ///   send. A product supplies a `CruxCxpProductBinding` (who it is) and a
-///   `CruxCxpRequestHandler` (what it does when asked).
+///   `CruxCxpRequestHandler` (what it does when asked), and wires the
+///   desktop foreground hand-off (`cruxCxpDesktopForegroundHandoff`) and the
+///   outbound telemetry (`cruxCxpCrossProbeSendObserver`) from here.
 /// - **Sending**: the target list (`crossProbeTargetsProvider`, one entry per
 ///   product in suite order, windows as sub-items), the element-kind table
 ///   (`crossProbeElementFor`), the one dispatcher (`CrossProbeDispatcher`,
@@ -29,7 +31,7 @@
 ///   locales, so no product keeps its own copy.
 ///
 /// Everything depends only on this package, `crux_cxp` and the shared
-/// layout components, never on a single product.
+/// layout and window-chrome components, never on a single product.
 library;
 
 export 'src/cross_probe_event.dart';
@@ -41,6 +43,7 @@ export 'src/demo_cross_probe_panel_controller.dart'
     hide DemoCrossProbePanelController;
 export 'src/runtime/cxp_bound_widgets.dart';
 export 'src/runtime/cxp_product_binding.dart' hide kCxpAcceptsCapabilityPrefix;
+export 'src/runtime/cxp_product_wiring.dart';
 export 'src/runtime/cxp_providers.dart'
     hide
         cruxCxpPeersStreamProvider,

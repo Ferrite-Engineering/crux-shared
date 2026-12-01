@@ -26,6 +26,10 @@ dependencies:
   # (and, through it, CruxSwitch).
   crux_settings_ui:
     path: ../crux_settings_ui
+  # windowForegroundHandoff, behind the one foreground hand-off every
+  # product wires (cruxCxpDesktopForegroundHandoff).
+  crux_window_chrome:
+    path: ../crux_window_chrome
   flutter:
     sdk: flutter
   # The shared CXP lifecycle is a set of root-container providers.

@@ -324,6 +324,9 @@ get crossProbeTargetsProvider -> Provider<List<CrossProbeTarget>>
 get cruxCxpAttentionRequesterProvider -> Provider<void Function()?>
 cruxCxpBringForwardToken(CxpMessage message) -> String?
 get cruxCxpConnectedPeerCountProvider -> Provider<int>
+cruxCxpCrossProbeSendObserver(void Function(String, Map<String, Object?>) record) -> void Function(({ElementId? element, CrossProbeOutcome outcome, PeerIdentity peer}))
+cruxCxpCrossProbeTelemetry(CrossProbeOutcomeKind kind) -> Map<String, Object?>?
+cruxCxpDesktopForegroundHandoff() -> CruxCxpForegroundHandoff?
 cruxCxpDesktopHost() -> bool
 cruxCxpDisplayName(String productName) -> String
 get cruxCxpEventLogProvider -> NotifierProvider<CruxCxpEventLog, List<CrossProbeEvent>>
@@ -346,6 +349,8 @@ get cruxCxpTransportAvailableProvider -> Provider<bool>
 get cruxCxpUnreachablePeersProvider -> StreamProvider<List<CxpDialFailure>>
 cruxCxpWithBringForward(RequestHighlight request, String activationToken) -> RequestHighlight
 cruxCxpWithoutBringForward(RequestHighlight request) -> RequestHighlight
+get kCruxCxpCrossProbeEvent -> String
+get kCruxCxpWindowForegroundHandoff -> CruxCxpForegroundHandoff
 loadCruxCxpLaunchSettings(CruxCxpProductBinding binding) -> Future<CruxCxpSettings>
 reportCrossProbeOutcome(BuildContext context, CrossProbeOutcome outcome, CruxCxpStrings strings) -> void
 runCrossProbeSelection(BuildContext context, WidgetRef ref, {Offset? anchor, required CrossProbeSelection? selection}) -> Future<void>
