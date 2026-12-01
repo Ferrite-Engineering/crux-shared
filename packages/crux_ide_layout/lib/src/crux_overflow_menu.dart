@@ -409,6 +409,20 @@ class CruxOverflowMenu extends StatelessWidget {
   }
 }
 
+/// Whether [event] is the keyboard's way to open a context menu: the Menu
+/// key (with or without Shift, which some keyboards report with it) or
+/// Shift+F10.
+///
+/// Looks at the key only, never at the event's phase: the caller decides
+/// whether a [KeyRepeatEvent] or a [KeyUpEvent] counts. Shift is read from
+/// [shiftPressed] when given, else from [HardwareKeyboard.instance].
+bool isCruxContextMenuKey(KeyEvent event, {bool? shiftPressed}) {
+  final key = event.logicalKey;
+  if (key == LogicalKeyboardKey.contextMenu) return true;
+  return key == LogicalKeyboardKey.f10 &&
+      (shiftPressed ?? HardwareKeyboard.instance.isShiftPressed);
+}
+
 /// Makes [child] open [entries] as a context menu on right-click (and
 /// long-press on touch, through [PlatformContextMenu]), and on Shift+F10 or
 /// the Menu key while focus is anywhere inside it.
@@ -436,13 +450,7 @@ class CruxContextMenuRegion extends StatelessWidget {
     if (event is! KeyDownEvent || entries.isEmpty) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
-    final shiftF10 =
-        key == LogicalKeyboardKey.f10 &&
-        HardwareKeyboard.instance.isShiftPressed;
-    if (!shiftF10 && key != LogicalKeyboardKey.contextMenu) {
-      return KeyEventResult.ignored;
-    }
+    if (!isCruxContextMenuKey(event)) return KeyEventResult.ignored;
     final focused = FocusManager.instance.primaryFocus?.rect;
     final box = context.findRenderObject() as RenderBox?;
     final anchor =

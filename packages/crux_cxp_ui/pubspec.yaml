@@ -26,6 +26,9 @@ dependencies:
   # (and, through it, CruxSwitch).
   crux_settings_ui:
     path: ../crux_settings_ui
+  # kCruxTechnicalValueStyle, the face of an unreachable peer's address.
+  crux_theme:
+    path: ../crux_theme
   # windowForegroundHandoff, behind the one foreground hand-off every
   # product wires (cruxCxpDesktopForegroundHandoff).
   crux_window_chrome:

@@ -20,6 +20,9 @@ dependencies:
     path: ../crux_ide_layout
   crux_license:
     path: ../crux_license
+  # kCruxTechnicalValueStyle, the face of the build facts and license text.
+  crux_theme:
+    path: ../crux_theme
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.3.1

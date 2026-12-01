@@ -3,6 +3,7 @@
 
 import 'package:crux_stats_strip/src/models/crux_stat_segment.dart';
 import 'package:crux_stats_strip/src/widgets/crux_sparkline.dart';
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -267,12 +268,13 @@ class _SegmentCell extends StatelessWidget {
             ],
             Text(
               segment.value,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: 'monospace',
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: valueColor,
-              ),
+              style: theme.textTheme.bodySmall
+                  ?.merge(kCruxTechnicalValueStyle)
+                  .copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor,
+                  ),
             ),
           ],
         ),

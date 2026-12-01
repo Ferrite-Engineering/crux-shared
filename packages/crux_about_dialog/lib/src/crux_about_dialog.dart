@@ -8,6 +8,7 @@ import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show CruxDialog, showCruxDialog;
 import 'package:crux_license/crux_license.dart';
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -473,8 +474,8 @@ class _InfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: 'monospace',
+              style: theme.textTheme.bodySmall?.merge(
+                kCruxTechnicalValueStyle,
               ),
             ),
           ),

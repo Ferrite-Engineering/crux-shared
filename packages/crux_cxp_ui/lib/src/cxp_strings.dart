@@ -72,6 +72,8 @@ class CruxCxpStrings {
     required this.outcomeNothingSelected,
     required this.outcomeNotShowable,
     required this.outcomeNoPeers,
+    required this.openInProduct,
+    required this.openedInProduct,
     this._product,
   });
 
@@ -254,6 +256,15 @@ class CruxCxpStrings {
   /// No peer is running to send to.
   final String outcomeNoPeers;
 
+  /// A hand-off action that opens the user's selection in one named peer
+  /// product: "Open in WaveCrux". Every product words a hand-off this way;
+  /// the generic feature keeps [crossProbeToProduct].
+  final String Function(String target) openInProduct;
+
+  /// Spoken after a hand-off landed: "Opened in WaveCrux.", in place of
+  /// [outcomeSent]. Failures keep their own sentences.
+  final String Function(String target) openedInProduct;
+
   /// A copy naming [product], or replacing the lines a product words its
   /// own way.
   CruxCxpStrings copyWith({
@@ -313,6 +324,8 @@ class CruxCxpStrings {
         outcomeNothingSelected ?? this.outcomeNothingSelected,
     outcomeNotShowable: outcomeNotShowable,
     outcomeNoPeers: outcomeNoPeers,
+    openInProduct: openInProduct,
+    openedInProduct: openedInProduct,
     product: product ?? _product,
   );
 
@@ -422,6 +435,8 @@ class CruxCxpStrings {
     outcomeNothingSelected: 'Select something to cross-probe first.',
     outcomeNotShowable: (target) => '$target cannot show this selection',
     outcomeNoPeers: 'No peers are running to cross-probe to.',
+    openInProduct: (target) => 'Open in $target',
+    openedInProduct: (target) => 'Opened in $target.',
   );
 
   static final CruxCxpStrings _zh = CruxCxpStrings._(
@@ -480,6 +495,8 @@ class CruxCxpStrings {
     outcomeNothingSelected: '请先选择要交叉探测的内容。',
     outcomeNotShowable: (target) => '$target 无法显示此选择',
     outcomeNoPeers: '没有可交叉探测的正在运行的对等端。',
+    openInProduct: (target) => '在 $target 中打开',
+    openedInProduct: (target) => '已在 $target 中打开。',
   );
 
   static final CruxCxpStrings _ja = CruxCxpStrings._(
@@ -541,6 +558,8 @@ class CruxCxpStrings {
     outcomeNothingSelected: '先にクロスプローブする対象を選択してください。',
     outcomeNotShowable: (target) => '$target はこの選択を表示できません',
     outcomeNoPeers: 'クロスプローブできる実行中のピアはありません。',
+    openInProduct: (target) => '$target で開く',
+    openedInProduct: (target) => '$target で開きました。',
   );
 
   static final CruxCxpStrings _ko = CruxCxpStrings._(
@@ -602,5 +621,7 @@ class CruxCxpStrings {
     outcomeNothingSelected: '먼저 교차 프로브할 항목을 선택하세요.',
     outcomeNotShowable: (target) => '$target은(는) 이 선택 항목을 표시할 수 없습니다',
     outcomeNoPeers: '교차 프로브할 실행 중인 피어가 없습니다.',
+    openInProduct: (target) => '$target에서 열기',
+    openedInProduct: (target) => '$target에서 열었습니다.',
   );
 }

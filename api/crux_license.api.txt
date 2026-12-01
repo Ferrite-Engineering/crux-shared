@@ -77,6 +77,7 @@ abstract class CruxEditionLineStrings
   get editionNamePro -> String
 abstract class CruxEduNoticeStrings
   const CruxEduNoticeStrings()
+  factory CruxEduNoticeStrings.forLanguage(String locale)
   exportMark(String productName) -> String
   get statusLabel -> String
   statusTooltip({String? email, String? validUntil}) -> String
@@ -86,13 +87,14 @@ class CruxEduNoticeStringsEn extends CruxEduNoticeStrings
   get statusLabel -> String
   statusTooltip({String? email, String? validUntil}) -> String
 class CruxEduStatusChip extends ConsumerWidget
-  const CruxEduStatusChip({CruxEduNoticeStrings strings, Key? key, LicenseBadgeStrings badgeStrings, TextStyle? textStyle, double maxTextWidth, void Function()? onTap})
+  const CruxEduStatusChip({CruxEduNoticeStrings? strings, Key? key, LicenseBadgeStrings badgeStrings, TextStyle? textStyle, double maxTextWidth, void Function()? onTap})
   build(BuildContext context, WidgetRef ref) -> Widget
   final badgeStrings: LicenseBadgeStrings
   final maxTextWidth: double
   final onTap: void Function()?
-  final strings: CruxEduNoticeStrings
+  final strings: CruxEduNoticeStrings?
   final textStyle: TextStyle?
+  static const inset: EdgeInsetsDirectional
 class CruxGatedSettingsBody extends ConsumerWidget
   const CruxGatedSettingsBody({CruxUpgradeDialogStrings strings, Key? key, LicenseBadgeStrings badgeStrings, required LicenseTier requiredTier, required String featureName, required Widget child})
   build(BuildContext context, WidgetRef ref) -> Widget
@@ -862,6 +864,8 @@ get cruxAuditProductIdProvider -> Provider<String>
 get cruxAuditRecorderProvider -> Provider<CruxAuditRecorder>
 get cruxAuditSinkProvider -> Provider<AuditSink>
 cruxEduExportMark(CruxLicenseStatus status, String productName, {CruxEduNoticeStrings strings}) -> String?
+cruxEduNoticeStringsOf(BuildContext context) -> CruxEduNoticeStrings
+cruxFeatureNameInProse(String featureName) -> String
 cruxGatedSettingsCategory({CruxUpgradeDialogStrings Function(BuildContext)? strings, LicenseBadgeStrings Function(BuildContext)? badgeStrings, required IconData icon, required LicenseTier requiredTier, required String Function(BuildContext) labelBuilder, required String id, required Widget Function(BuildContext) bodyBuilder}) -> CruxSettingsExtraCategory
 cruxIsEduLicense(CruxLicenseStatus status) -> bool
 cruxLicenseDirectory({Map<String, String>? environment, String? operatingSystem}) -> String

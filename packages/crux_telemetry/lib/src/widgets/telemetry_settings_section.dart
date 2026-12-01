@@ -11,6 +11,7 @@ import 'package:crux_telemetry/src/providers/telemetry_consent_store.dart';
 import 'package:crux_telemetry/src/providers/telemetry_consent_ui_providers.dart';
 import 'package:crux_telemetry/src/providers/telemetry_installation_id.dart';
 import 'package:crux_telemetry/src/providers/telemetry_seam_providers.dart';
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,10 +99,7 @@ class TelemetrySettingsSection extends ConsumerWidget {
                   AsyncValue(value: final value?) => SelectableText(
                     value,
                     key: const Key('settingsTelemetryInstallationId'),
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                    ),
+                    style: kCruxTechnicalValueStyle.copyWith(fontSize: 12),
                   ),
                   AsyncValue(hasValue: true) => Text(
                     strings.settingsInstallationIdNone,

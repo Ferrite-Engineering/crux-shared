@@ -3,6 +3,7 @@
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxDialog;
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -606,9 +607,8 @@ class _CommandItem extends StatelessWidget {
                 // colour, which is dimmer than Material's. The hint is what
                 // teaches a user the shortcut, so it has to read as text on a
                 // plain row and on the highlighted one.
-                style: TextStyle(
+                style: kCruxTechnicalValueStyle.copyWith(
                   fontSize: 11,
-                  fontFamily: 'monospace',
                   color: isSelected
                       ? colorScheme.onPrimaryContainer
                       : colorScheme.onSurfaceVariant,

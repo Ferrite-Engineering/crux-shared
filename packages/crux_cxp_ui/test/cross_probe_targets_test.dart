@@ -363,6 +363,8 @@ void main() {
           s.outcomeNothingSelected,
           s.outcomeNotShowable('NetCrux'),
           s.outcomeNoPeers,
+          s.openInProduct('NetCrux'),
+          s.openedInProduct('NetCrux'),
         ];
         for (final line in lines) {
           expect(line.trim(), isNotEmpty, reason: code);
@@ -376,6 +378,35 @@ void main() {
           reason: code,
         );
       }
+    });
+
+    test('the hand-off pair reads "Open in" / "Opened in" in every suite '
+        'locale, and survives copyWith', () {
+      // Values from the 2026-11-30 decision on hand-off wording (one action
+      // form, one success sentence) and its translation table.
+      const expected = <String, (String, String)>{
+        'en': ('Open in WaveCrux', 'Opened in WaveCrux.'),
+        'zh': ('在 WaveCrux 中打开', '已在 WaveCrux 中打开。'),
+        'ja': ('WaveCrux で開く', 'WaveCrux で開きました。'),
+        'ko': ('WaveCrux에서 열기', 'WaveCrux에서 열었습니다.'),
+      };
+      for (final MapEntry(key: code, value: (open, opened))
+          in expected.entries) {
+        final s = CruxCxpStrings.forLocale(Locale(code), product: 'NetCrux');
+        expect(s.openInProduct('WaveCrux'), open, reason: code);
+        expect(s.openedInProduct('WaveCrux'), opened, reason: code);
+        final copy = s.copyWith(portHelp: 'x');
+        expect(copy.openInProduct('WaveCrux'), open, reason: code);
+        expect(copy.openedInProduct('WaveCrux'), opened, reason: code);
+      }
+      // zh_CN and zh resolve to the same table.
+      expect(
+        CruxCxpStrings.forLocale(
+          const Locale('zh', 'CN'),
+          product: 'NetCrux',
+        ).openedInProduct('WaveCrux'),
+        '已在 WaveCrux 中打开。',
+      );
     });
 
     test('an unknown locale falls back to English, and a product can reword '

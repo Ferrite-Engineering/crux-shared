@@ -16,6 +16,26 @@ import 'package:crux_license/src/widgets/license_badge_strings.dart';
 import 'package:crux_license/src/widgets/upgrade_dialog_strings.dart';
 import 'package:flutter/material.dart';
 
+/// [featureName] as it reads inside a sentence: the upgrade dialog's body,
+/// and the "“{feature}” requires LintCrux Pro." snack every product shows
+/// when a Pro action is refused.
+///
+/// Products name the feature with the label of the control the user
+/// activated, and a menu or palette label that opens further UI ends in an
+/// ellipsis ("Switch Project…"). That ellipsis means "more to come" on the
+/// control; quoted in prose it is noise, so it is dropped here, once, for
+/// every product. Trailing whitespace goes with it; nothing else changes.
+String cruxFeatureNameInProse(String featureName) {
+  final trimmed = featureName.trimRight();
+  if (trimmed.endsWith('…')) {
+    return trimmed.substring(0, trimmed.length - 1).trimRight();
+  }
+  if (trimmed.endsWith('...')) {
+    return trimmed.substring(0, trimmed.length - 3).trimRight();
+  }
+  return trimmed;
+}
+
 /// The suite-standard upgrade-required dialog shown when a Pro/Enterprise
 /// action is activated under a license tier that does not include it.
 ///
@@ -119,24 +139,6 @@ class CruxUpgradeDialog extends StatelessWidget {
     );
   }
 
-  /// [featureName] as it reads inside a sentence.
-  ///
-  /// Products name the feature with the label of the control the user
-  /// activated, and a menu or palette label that opens further UI ends in an
-  /// ellipsis ("Switch Project…"). That ellipsis means "more to come" on the
-  /// control; quoted in prose it is noise, so it is dropped here, once, for
-  /// every product.
-  static String _featureNameInProse(String featureName) {
-    final trimmed = featureName.trimRight();
-    if (trimmed.endsWith('…')) {
-      return trimmed.substring(0, trimmed.length - 1).trimRight();
-    }
-    if (trimmed.endsWith('...')) {
-      return trimmed.substring(0, trimmed.length - 3).trimRight();
-    }
-    return trimmed;
-  }
-
   @override
   Widget build(BuildContext context) {
     // EDU is feature-equivalent to Pro, so a gate that names edu (or, by
@@ -159,7 +161,7 @@ class CruxUpgradeDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(l10n.body(_featureNameInProse(featureName), tierName)),
+          Text(l10n.body(cruxFeatureNameInProse(featureName), tierName)),
           if (supplemental != null) ...<Widget>[
             const SizedBox(height: 12),
             Text(supplemental),

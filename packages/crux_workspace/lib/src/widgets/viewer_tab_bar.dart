@@ -4,7 +4,8 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show cruxMenuPosition;
-import 'package:crux_theme/crux_theme.dart' show CruxChromeColors;
+import 'package:crux_theme/crux_theme.dart'
+    show CruxChromeColors, kCruxTechnicalValueStyle;
 import 'package:crux_workspace/src/multi_window.dart';
 import 'package:crux_workspace/src/pane_id.dart';
 import 'package:crux_workspace/src/tab_id.dart';
@@ -1022,8 +1023,7 @@ class _TabChip<P> extends StatelessWidget {
           height: 36,
           child: Text(
             filePath,
-            style: TextStyle(
-              fontFamily: 'monospace',
+            style: kCruxTechnicalValueStyle.copyWith(
               fontSize: 11,
               color: colorScheme.onSurfaceVariant,
             ),

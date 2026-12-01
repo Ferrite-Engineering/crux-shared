@@ -39,6 +39,9 @@ dependencies:
   # unchanged, at the same paths.
   crux_telemetry_core:
     path: ../crux_telemetry_core
+  # kCruxTechnicalValueStyle, the face of the installation id.
+  crux_theme:
+    path: ../crux_theme
   # The UTF-16 buffer the Windows region read fills. See
   # `telemetry_device_region_ffi.dart`.
   ffi: ^2.1.0

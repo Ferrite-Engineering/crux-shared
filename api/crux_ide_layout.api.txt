@@ -307,6 +307,7 @@ cruxRevealFile(String path, {Future<bool> Function(String)? reveal}) -> Future<b
 cruxTextInputFocused() -> bool
 hideCruxReloadPrompt(BuildContext context) -> void
 hideCruxSnack(BuildContext context) -> void
+isCruxContextMenuKey(KeyEvent event, {bool? shiftPressed}) -> bool
 get kCruxActionSnackDuration -> Duration
 get kCruxErrorSnackDuration -> Duration
 get kCruxInfoSnackDuration -> Duration

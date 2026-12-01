@@ -13,6 +13,7 @@ import 'package:crux_issue_reporter/src/services/crux_issue_reporter_log_buffer.
 import 'package:crux_issue_reporter/src/services/crux_issue_reporter_service.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart'
     show CruxFormRow, CruxFormSection;
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
@@ -666,11 +667,9 @@ class _PreviewPane extends StatelessWidget {
             child: SelectableText(
               body,
               key: kCruxIssuePreviewBodyKey,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: 'monospace',
-                fontSize: 11,
-                height: 1.4,
-              ),
+              style: theme.textTheme.bodySmall
+                  ?.merge(kCruxTechnicalValueStyle)
+                  .copyWith(fontSize: 11, height: 1.4),
             ),
           ),
       ],

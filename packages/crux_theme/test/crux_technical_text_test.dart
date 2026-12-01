@@ -147,6 +147,57 @@ void main() {
     });
   });
 
+  group('one face for technical values across crux-shared', () {
+    // The packages live beside this one; the test runs from its root.
+    final packages = Directory('..');
+    const fallbackFile = 'crux_theme/lib/src/crux_technical_text.dart';
+    final literal = RegExp(
+      '''['"](monospace|JetBrainsMono|JetBrains Mono)['"]''',
+    );
+
+    List<String> offenders() {
+      final found = <String>[];
+      for (final pkg in packages.listSync().whereType<Directory>()) {
+        final lib = Directory('${pkg.path}/lib');
+        if (!lib.existsSync()) continue;
+        for (final file in lib.listSync(recursive: true).whereType<File>()) {
+          if (!file.path.endsWith('.dart')) continue;
+          final rel = file.path
+              .replaceAll(r'\', '/')
+              .replaceFirst(RegExp('^../'), '');
+          final lines = file.readAsLinesSync();
+          for (var i = 0; i < lines.length; i++) {
+            final line = lines[i];
+            if (line.trimLeft().startsWith('//')) continue;
+            if (!literal.hasMatch(line)) continue;
+            found.add('$rel:${i + 1}: ${line.trim()}');
+          }
+        }
+      }
+      return found;
+    }
+
+    test('no lib/ names a monospace face by hand; the fallback list is the '
+        'one place', () {
+      final found = offenders();
+      final outside = found
+          .where((line) => !line.startsWith('$fallbackFile:'))
+          .toList();
+      expect(
+        outside,
+        isEmpty,
+        reason:
+            'use kCruxTechnicalValueStyle (or kCruxMonoFontFamily) from '
+            'crux_theme instead:\n${outside.join('\n')}',
+      );
+      // The scan reads what it should: the fallback list is found.
+      expect(
+        found.where((line) => line.startsWith('$fallbackFile:')),
+        isNotEmpty,
+      );
+    });
+  });
+
   group('the license page', () {
     setUp(() {
       LicenseRegistry.reset();

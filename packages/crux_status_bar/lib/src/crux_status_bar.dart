@@ -165,7 +165,8 @@ class CruxStatusBar extends StatelessWidget {
   /// explicit [textStyle] override. Exposed so hosts can style their own
   /// [CruxStatusSegment]s with the exact baseline the bar uses.
   ///
-  /// The baseline is a monospace [TextTheme.bodySmall] at
+  /// The baseline is [TextTheme.bodySmall] in the suite's technical-value
+  /// face ([kCruxTechnicalValueStyle], JetBrains Mono) at
   /// [kCruxStatusBarFontSize], coloured with the theme's
   /// `statusBar.foreground` chrome token ([CruxChromeColors]) when it sets
   /// one, and otherwise with [ColorScheme.onSurface] at 75 % opacity.
@@ -175,13 +176,14 @@ class CruxStatusBar extends StatelessWidget {
   }) {
     if (textStyle != null) return textStyle;
     final theme = Theme.of(context);
-    return theme.textTheme.bodySmall?.copyWith(
-      fontFamily: 'monospace',
-      fontSize: kCruxStatusBarFontSize,
-      color:
-          CruxChromeColors.of(context)?.statusBarForeground ??
-          theme.colorScheme.onSurface.withValues(alpha: 0.75),
-    );
+    return theme.textTheme.bodySmall
+        ?.merge(kCruxTechnicalValueStyle)
+        .copyWith(
+          fontSize: kCruxStatusBarFontSize,
+          color:
+              CruxChromeColors.of(context)?.statusBarForeground ??
+              theme.colorScheme.onSurface.withValues(alpha: 0.75),
+        );
   }
 
   @override

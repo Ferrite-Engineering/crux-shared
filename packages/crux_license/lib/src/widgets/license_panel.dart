@@ -27,6 +27,7 @@ import 'package:crux_license/src/widgets/license_date_format.dart';
 import 'package:crux_license/src/widgets/license_panel_strings.dart';
 import 'package:crux_policy/crux_policy.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -281,10 +282,11 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
                       const SizedBox(height: 6),
                       Text(
                         report.line,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontFamily: 'monospace',
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                        style: theme.textTheme.bodySmall
+                            ?.merge(kCruxTechnicalValueStyle)
+                            .copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                       ),
                     ],
                   ],
@@ -325,7 +327,7 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
                 enabled: !status.busy,
                 autocorrect: false,
                 enableSuggestions: false,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                style: kCruxTechnicalValueStyle.copyWith(fontSize: 12),
                 decoration: InputDecoration(
                   contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
                   helperText: status.hasCredential
@@ -645,7 +647,7 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
         width: 520,
         content: SelectableText(
           payload,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          style: kCruxTechnicalValueStyle.copyWith(fontSize: 12),
         ),
         actions: [
           CruxDialogAction(

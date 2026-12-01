@@ -67,6 +67,12 @@ dependencies:
   # export control.
   crux_signing:
     path: ../crux_signing
+  # kCruxTechnicalValueStyle for the key field, the request payload and the
+  # policy line. Every product already depends on crux_theme, so the edge adds
+  # nothing to any product's graph; crux_theme does not depend on this
+  # package, and the headless crux_license_core barrel does not import it.
+  crux_theme:
+    path: ../crux_theme
   crypto: ^3.0.6
   flutter:
     sdk: flutter

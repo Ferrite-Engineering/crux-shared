@@ -93,7 +93,7 @@ List<PolicyDiagnostic> lintPolicySource(
           PolicyDiagnostic(
             key: 'suite.${entry.key}',
             reason:
-                'unknown to this version of the CLI — clients will ignore it, '
+                'unknown to this version of the CLI: clients will ignore it, '
                 'which is by design; check the spelling',
           ),
         );
@@ -128,7 +128,7 @@ List<PolicyDiagnostic> lintPolicySource(
             PolicyDiagnostic(
               key: key,
               reason:
-                  'unknown to this version of the CLI — clients will ignore '
+                  'unknown to this version of the CLI: clients will ignore '
                   'it, which is by design; check the spelling',
             ),
           );
@@ -151,7 +151,7 @@ List<PolicyDiagnostic> lintPolicySource(
           const PolicyDiagnostic(
             key: 'suite.audit.path',
             reason:
-                'required — without it the audit sink is a no-op and nothing '
+                'required: without it the audit sink is a no-op and nothing '
                 'is recorded',
           ),
         );
@@ -185,7 +185,7 @@ List<PolicyDiagnostic> lintPolicySource(
           PolicyDiagnostic(
             key: 'products.${entry.key}',
             reason:
-                'not a product in this suite — clients ignore it silently, so '
+                'not a product in this suite: clients ignore it silently, so '
                 'this is almost certainly a typo',
           ),
         );
@@ -214,7 +214,7 @@ List<PolicyDiagnostic> lintPolicySource(
             PolicyDiagnostic(
               key: 'products.${entry.key}.$key',
               reason:
-                  'unknown to this version of the CLI — clients will ignore '
+                  'unknown to this version of the CLI: clients will ignore '
                   'it, which is by design; check the spelling',
             ),
           );

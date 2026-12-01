@@ -15,6 +15,9 @@ dependencies:
     path: ../crux_ide_layout
   crux_shortcut_action:
     path: ../crux_shortcut_action
+  # kCruxTechnicalValueStyle, the face of the shortcut hints.
+  crux_theme:
+    path: ../crux_theme
   flutter:
     sdk: flutter
   meta: ^1.15.0

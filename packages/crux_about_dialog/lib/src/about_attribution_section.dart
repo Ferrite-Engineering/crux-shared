@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/material.dart';
 
 /// A collapsible third-party attribution block for the `CruxAboutDialog` body.
@@ -112,11 +113,9 @@ class _AboutAttributionSectionState extends State<AboutAttributionSection> {
               ),
               child: SelectableText(
                 widget.licenseText,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFamily: 'monospace',
-                  fontSize: 10,
-                  height: 1.5,
-                ),
+                style: theme.textTheme.bodySmall
+                    ?.merge(kCruxTechnicalValueStyle)
+                    .copyWith(fontSize: 10, height: 1.5),
               ),
             ),
           ],

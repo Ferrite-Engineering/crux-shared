@@ -38,12 +38,20 @@ CruxCxpStrings cruxCxpStringsOf(BuildContext context, CruxCxpReader read) {
 /// Tells the user how [outcome] ended: a failure is an error toast (which
 /// is also announced), a send that landed is announced only, and a denial
 /// was already explained by the gate.
+///
+/// [handoff] marks a send made by an "Open in WaveCrux" action: a landed
+/// one is announced as [CruxCxpStrings.openedInProduct] ("Opened in
+/// WaveCrux.") instead of [CruxCxpStrings.outcomeSent]. Every other outcome
+/// reads the same either way.
 void reportCrossProbeOutcome(
   BuildContext context,
   CrossProbeOutcome outcome,
-  CruxCxpStrings strings,
-) {
-  final message = outcome.message(strings);
+  CruxCxpStrings strings, {
+  bool handoff = false,
+}) {
+  final message = handoff && outcome.kind == CrossProbeOutcomeKind.sent
+      ? strings.openedInProduct(outcome.target ?? '')
+      : outcome.message(strings);
   if (message == null || !context.mounted) return;
   if (outcome.isFailure) {
     showCruxErrorSnack(
@@ -58,12 +66,17 @@ void reportCrossProbeOutcome(
 
 /// Sends [selection] to [peer] through the gate and the dispatcher and
 /// reports the outcome. The one send every surface uses.
+///
+/// Pass [handoff] from an "Open in WaveCrux" style action: a send that
+/// landed is then announced as "Opened in WaveCrux." (see
+/// [reportCrossProbeOutcome]).
 Future<CrossProbeOutcome> sendCrossProbe(
   BuildContext context,
   WidgetRef ref, {
   required PeerIdentity peer,
   required CrossProbeSelection? selection,
   String? label,
+  bool handoff = false,
 }) async {
   // Read before any await: the surface that started the send may close.
   final strings = cruxCxpStringsOf(context, ref.read);
@@ -76,7 +89,9 @@ Future<CrossProbeOutcome> sendCrossProbe(
     );
   }
   final outcome = await dispatcher.send(peer, selection, label: label);
-  if (context.mounted) reportCrossProbeOutcome(context, outcome, strings);
+  if (context.mounted) {
+    reportCrossProbeOutcome(context, outcome, strings, handoff: handoff);
+  }
   return outcome;
 }
 
@@ -102,8 +117,9 @@ List<CruxMenuEntry> _targetEntries(
   WidgetRef ref,
   List<CrossProbeTarget> targets,
   CruxCxpStrings strings,
-  CrossProbeSelection? Function() selection,
-) {
+  CrossProbeSelection? Function() selection, {
+  bool handoff = false,
+}) {
   CruxMenuItem item(PeerIdentity peer, String label, String keyName) =>
       CruxMenuItem(
         key: ValueKey('crossProbeTarget:$keyName'),
@@ -115,6 +131,7 @@ List<CruxMenuEntry> _targetEntries(
             peer: peer,
             selection: selection(),
             label: label,
+            handoff: handoff,
           ),
         ),
       );
@@ -225,13 +242,14 @@ Future<void> runCrossProbeSelection(
   );
 }
 
-/// A one-click "Cross-probe to WaveCrux" button for a surface with one
+/// A one-click "Open in WaveCrux" hand-off button for a surface with one
 /// obvious target.
 ///
 /// Sends to [productName]'s only window at once; with several windows it
 /// opens them as a menu below itself. Disabled, saying why in its tooltip,
-/// while that product is not running. The same send, outcome and gate as
-/// every other surface.
+/// while that product is not running. The same send and gate as every
+/// other surface; a send that landed is announced as "Opened in WaveCrux."
+/// (`sendCrossProbe(..., handoff: true)`).
 class CrossProbeToButton extends ConsumerWidget {
   /// Creates the button.
   const CrossProbeToButton({
@@ -251,7 +269,7 @@ class CrossProbeToButton extends ConsumerWidget {
   /// The glyph.
   final IconData icon;
 
-  /// The tooltip and accessible name; "Cross-probe to WaveCrux" by default.
+  /// The tooltip and accessible name; "Open in WaveCrux" by default.
   final String? tooltip;
 
   @override
@@ -261,9 +279,7 @@ class CrossProbeToButton extends ConsumerWidget {
         .watch(crossProbeTargetsProvider)
         .where((t) => t.productName == productName.toLowerCase())
         .firstOrNull;
-    final label = strings.crossProbeToProduct(
-      cruxCxpDisplayName(productName),
-    );
+    final label = strings.openInProduct(cruxCxpDisplayName(productName));
     return IconButton(
       key: ValueKey('crossProbeTo:$productName'),
       icon: Icon(icon),
@@ -290,6 +306,7 @@ class CrossProbeToButton extends ConsumerWidget {
           peer: target.instances.single,
           selection: selection(),
           label: target.label,
+          handoff: true,
         ),
       );
       return;
@@ -306,6 +323,7 @@ class CrossProbeToButton extends ConsumerWidget {
       ],
       strings,
       selection,
+      handoff: true,
     );
     // A single several-window target renders as one submenu; open its
     // windows directly.

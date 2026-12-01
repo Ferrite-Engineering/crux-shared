@@ -25,23 +25,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// read offline and holds no machine count, so a shared key would go
 /// unnoticed; a key that puts its owner's address on every screen it runs on
 /// is one people do not post.
+///
+/// Mount it bare: the chip carries its own [inset] when it shows, and none
+/// when it renders nothing, so no product pads it and no empty gap is left
+/// in a bar that is not on an educational license.
 class CruxEduStatusChip extends ConsumerWidget {
   /// Creates the chip.
   const CruxEduStatusChip({
     this.onTap,
-    this.strings = const CruxEduNoticeStringsEn(),
+    this.strings,
     this.badgeStrings = const LicenseBadgeStringsEn(),
     this.textStyle,
     this.maxTextWidth = 320,
     super.key,
   });
 
+  /// The space the chip keeps on either side of itself in the status bar,
+  /// start and end, the same in every product.
+  static const EdgeInsetsDirectional inset = EdgeInsetsDirectional.only(
+    start: 8,
+    end: 8,
+  );
+
   /// Called on a click, typically to open Settings → License. `null` leaves
   /// the chip informational.
   final VoidCallback? onTap;
 
-  /// The label and tooltip.
-  final CruxEduNoticeStrings strings;
+  /// The label and tooltip. `null` (the default) uses the suite's strings
+  /// for the ambient locale, [cruxEduNoticeStringsOf].
+  final CruxEduNoticeStrings? strings;
 
   /// The EDU chip's label and screen-reader phrase.
   final LicenseBadgeStrings badgeStrings;
@@ -59,6 +71,7 @@ class CruxEduStatusChip extends ConsumerWidget {
     final status = ref.watch(licenseStatusProvider);
     if (!cruxIsEduLicense(status)) return const SizedBox.shrink();
 
+    final strings = this.strings ?? cruxEduNoticeStringsOf(context);
     final email = status.grant?.email?.trim();
     final hasEmail = email != null && email.isNotEmpty;
     final expiry = status.grant?.expiry;
@@ -105,16 +118,26 @@ class CruxEduStatusChip extends ConsumerWidget {
       );
     }
 
-    return Semantics(
-      label: tooltip,
-      button: onTap != null,
-      onTap: onTap,
-      child: ExcludeSemantics(
-        child: Tooltip(message: tooltip, child: chip),
+    return Padding(
+      padding: inset,
+      child: Semantics(
+        label: tooltip,
+        button: onTap != null,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Tooltip(message: tooltip, child: chip),
+        ),
       ),
     );
   }
 }
+
+/// The suite's EDU notice strings for [context]'s locale (English when
+/// there is none, or for a language the suite does not translate).
+CruxEduNoticeStrings cruxEduNoticeStringsOf(BuildContext context) =>
+    CruxEduNoticeStrings.forLanguage(
+      (Localizations.maybeLocaleOf(context) ?? const Locale('en')).languageCode,
+    );
 
 /// Paint [mark] in the bottom-right corner of a raster export of [size],
 /// small and quiet, on a translucent plate so it reads on any background.

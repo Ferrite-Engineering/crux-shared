@@ -29,6 +29,9 @@ dependencies:
   # the `app.uncaught_error` count is taken.
   crux_telemetry:
     path: ../crux_telemetry
+  # kCruxTechnicalValueStyle, the face of the report preview.
+  crux_theme:
+    path: ../crux_theme
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.3.1

@@ -287,6 +287,8 @@ class CruxCxpStrings
   final noPeers: String
   final noPeersRunning: String
   final noPeersRunningHelp: String
+  final openInProduct: String Function(String)
+  final openedInProduct: String Function(String)
   final outcomeNoPeers: String
   final outcomeNoResponse: String Function(String)
   final outcomeNotShowable: String Function(String)
@@ -352,6 +354,6 @@ cruxCxpWithoutBringForward(RequestHighlight request) -> RequestHighlight
 get kCruxCxpCrossProbeEvent -> String
 get kCruxCxpWindowForegroundHandoff -> CruxCxpForegroundHandoff
 loadCruxCxpLaunchSettings(CruxCxpProductBinding binding) -> Future<CruxCxpSettings>
-reportCrossProbeOutcome(BuildContext context, CrossProbeOutcome outcome, CruxCxpStrings strings) -> void
+reportCrossProbeOutcome(BuildContext context, CrossProbeOutcome outcome, CruxCxpStrings strings, {bool handoff}) -> void
 runCrossProbeSelection(BuildContext context, WidgetRef ref, {Offset? anchor, required CrossProbeSelection? selection}) -> Future<void>
-sendCrossProbe(BuildContext context, WidgetRef ref, {String? label, required CrossProbeSelection? selection, required PeerIdentity peer}) -> Future<CrossProbeOutcome>
+sendCrossProbe(BuildContext context, WidgetRef ref, {String? label, bool handoff, required CrossProbeSelection? selection, required PeerIdentity peer}) -> Future<CrossProbeOutcome>

@@ -361,7 +361,96 @@ void main() {
         find.byKey(const ValueKey('crossProbeTo:wavecrux')),
       );
       expect(widget.onPressed, isNull);
-      expect(widget.tooltip, startsWith('Cross-probe to WaveCrux.'));
+      expect(widget.tooltip, startsWith('Open in WaveCrux.'));
+    });
+
+    testWidgets('a landed hand-off says "Opened in WaveCrux.", never the '
+        'cross-probe sentence', (tester) async {
+      final announced = AnnouncementRecorder.attach(tester);
+      await tester.pumpWidget(
+        host(peers: [_peer('wavecrux', 1)], child: (_, _) => button()),
+      );
+      final widget = tester.widget<IconButton>(
+        find.byKey(const ValueKey('crossProbeTo:wavecrux')),
+      );
+      expect(widget.tooltip, 'Open in WaveCrux');
+      await tester.tap(find.byKey(const ValueKey('crossProbeTo:wavecrux')));
+      await tester.pumpAndSettle();
+      expect(_sent, hasLength(1));
+      expect(announced.messages, contains('Opened in WaveCrux.'));
+      expect(announced.messages, isNot(contains('Cross-probed to WaveCrux')));
+      expect(find.byKey(const ValueKey('crossProbeOutcome')), findsNothing);
+    });
+
+    testWidgets('a hand-off to one of several windows names that window', (
+      tester,
+    ) async {
+      final announced = AnnouncementRecorder.attach(tester);
+      await tester.pumpWidget(
+        host(
+          peers: [_peer('wavecrux', 1), _peer('wavecrux', 2)],
+          child: (_, _) => button(),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('crossProbeTo:wavecrux')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('WaveCrux 2'));
+      await tester.pumpAndSettle();
+      expect(_sent.single.$1.peerId, 'wavecrux-7-2');
+      expect(announced.messages, contains('Opened in WaveCrux 2.'));
+    });
+
+    testWidgets('a failed hand-off keeps the failure sentence and says '
+        'nothing was opened', (tester) async {
+      final announced = AnnouncementRecorder.attach(tester);
+      for (final kind in [
+        CrossProbeOutcomeKind.refused,
+        CrossProbeOutcomeKind.noResponse,
+        CrossProbeOutcomeKind.peerGone,
+      ]) {
+        result = (_) => kind;
+        await tester.pumpWidget(
+          host(peers: [_peer('wavecrux', 1)], child: (_, _) => button()),
+        );
+        await tester.tap(find.byKey(const ValueKey('crossProbeTo:wavecrux')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('crossProbeOutcome')),
+          findsOneWidget,
+          reason: kind.name,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpAndSettle();
+      }
+      expect(
+        announced.messages.where((m) => m.startsWith('Opened in')),
+        isEmpty,
+      );
+      expect(
+        announced.messages,
+        containsAll(<String>[
+          'Cross-probe to WaveCrux: no design open',
+          'WaveCrux did not answer the cross-probe',
+          'WaveCrux is no longer connected',
+        ]),
+      );
+    });
+
+    testWidgets('a denied hand-off says nothing of its own', (tester) async {
+      final announced = AnnouncementRecorder.attach(tester);
+      final gate = _DenyGate();
+      await tester.pumpWidget(
+        host(
+          peers: [_peer('wavecrux', 1)],
+          extra: [crossProbeGateProvider.overrideWithValue(gate)],
+          child: (_, _) => button(),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('crossProbeTo:wavecrux')));
+      await tester.pumpAndSettle();
+      expect(gate.asked, 1);
+      expect(_sent, isEmpty);
+      expect(announced.messages, isEmpty);
     });
 
     testWidgets('one window: sends; several: lists them below itself', (

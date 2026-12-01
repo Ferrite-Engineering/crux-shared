@@ -6,6 +6,7 @@ import 'package:crux_cxp_ui/src/cross_probe_event.dart';
 import 'package:crux_cxp_ui/src/cross_probe_panel_controller.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show hideCruxSnack, showCruxErrorSnack;
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -378,8 +379,7 @@ class _UnreachableSection extends StatelessWidget {
                       ),
                       Text(
                         '${failure.host}:${failure.port}',
-                        style: TextStyle(
-                          fontFamily: 'monospace',
+                        style: kCruxTechnicalValueStyle.copyWith(
                           color: scheme.outline,
                         ),
                       ),

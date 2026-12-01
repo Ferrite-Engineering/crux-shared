@@ -131,7 +131,10 @@ void main() {
         ),
       );
 
-      expect(resolved?.fontFamily, 'monospace');
+      // The suite's technical-value face, JetBrains Mono bundled in
+      // crux_theme, with the system monospace faces behind it.
+      expect(resolved?.fontFamily, 'packages/crux_theme/JetBrainsMono');
+      expect(resolved?.fontFamilyFallback, contains('monospace'));
       expect(resolved?.fontSize, kCruxStatusBarFontSize);
     });
 

@@ -14,12 +14,59 @@ import 'package:meta/meta.dart';
 /// strings are the deterrent: the holder's own address is on their screen,
 /// and work exported under the licence says what it was made with.
 ///
-/// Products supply an ARB-backed subclass; [CruxEduNoticeStringsEn] is the
-/// English default.
+/// [CruxEduNoticeStrings.forLanguage] gives the suite's wording in English,
+/// Simplified Chinese, Japanese and Korean (English otherwise), so the
+/// products keep no copies; `cruxEduNoticeStringsOf(context)` in the Flutter
+/// barrel picks it for the ambient locale. [CruxEduNoticeStringsEn] is the
+/// English set. A product may still supply its own subclass.
 @immutable
 abstract class CruxEduNoticeStrings {
   /// Const constructor for subclasses.
   const CruxEduNoticeStrings();
+
+  /// The suite's strings for [locale]: a language code (`ja`) or a locale
+  /// name or tag whose first subtag is one (`zh_CN`, `zh-Hans-CN`,
+  /// `en_US`). Chinese of either script, Japanese and Korean have their own
+  /// sets; every other language gets English.
+  ///
+  /// Takes a string rather than a `Locale` so the headless core stays free
+  /// of `dart:ui`.
+  factory CruxEduNoticeStrings.forLanguage(String locale) {
+    final language = locale.split(RegExp('[-_]')).first.toLowerCase();
+    return switch (language) {
+      'zh' => _zh,
+      'ja' => _ja,
+      'ko' => _ko,
+      _ => const CruxEduNoticeStringsEn(),
+    };
+  }
+
+  static const CruxEduNoticeStrings _zh = _CruxEduNoticeStringsTable(
+    statusLabel: '非商业用途',
+    holder: _zhHolder,
+    noHolder: '教育版许可。',
+    terms: '仅限非商业性质的教学、学习和研究使用。',
+    validUntil: _zhValidUntil,
+    joiner: '',
+  );
+
+  static const CruxEduNoticeStrings _ja = _CruxEduNoticeStringsTable(
+    statusLabel: '非商用利用',
+    holder: _jaHolder,
+    noHolder: '教育用ライセンス。',
+    terms: '非商用の教育・学習・研究目的でのみ使用できます。',
+    validUntil: _jaValidUntil,
+    joiner: '',
+  );
+
+  static const CruxEduNoticeStrings _ko = _CruxEduNoticeStringsTable(
+    statusLabel: '비상업적 사용',
+    holder: _koHolder,
+    noHolder: '교육용 라이선스입니다.',
+    terms: '비상업적 교육, 학습 및 연구 목적으로만 사용할 수 있습니다.',
+    validUntil: _koValidUntil,
+    joiner: ' ',
+  );
 
   /// Text beside the EDU chip in the status bar, e.g. `Non-commercial use`.
   String get statusLabel;
@@ -54,6 +101,47 @@ class CruxEduNoticeStringsEn extends CruxEduNoticeStrings {
   @override
   String exportMark(String productName) =>
       'Made with $productName Educational · Non-commercial use only';
+}
+
+String _zhHolder(String email) => '$email 的教育版许可。';
+String _zhValidUntil(String date) => '有效期至 $date。';
+String _jaHolder(String email) => '$email の教育用ライセンス。';
+String _jaValidUntil(String date) => '有効期限は $date です。';
+String _koHolder(String email) => '$email의 교육용 라이선스입니다.';
+String _koValidUntil(String date) => '$date까지 유효합니다.';
+
+/// A translated set: the tooltip's sentences joined with [joiner] (nothing
+/// after a full-width stop in Chinese and Japanese, a space in Korean).
+/// The export mark stays English by design: it identifies the license to
+/// whoever later reads the export, whatever language the holder used.
+final class _CruxEduNoticeStringsTable extends CruxEduNoticeStrings {
+  const _CruxEduNoticeStringsTable({
+    required this.statusLabel,
+    required this.holder,
+    required this.noHolder,
+    required this.terms,
+    required this.validUntil,
+    required this.joiner,
+  });
+
+  @override
+  final String statusLabel;
+  final String Function(String email) holder;
+  final String noHolder;
+  final String terms;
+  final String Function(String date) validUntil;
+  final String joiner;
+
+  @override
+  String statusTooltip({String? email, String? validUntil}) => [
+    if (email == null) noHolder else holder(email),
+    terms,
+    if (validUntil != null) this.validUntil(validUntil),
+  ].join(joiner);
+
+  @override
+  String exportMark(String productName) =>
+      const CruxEduNoticeStringsEn().exportMark(productName);
 }
 
 /// Whether [status] runs on an educational licence, from Keygen or

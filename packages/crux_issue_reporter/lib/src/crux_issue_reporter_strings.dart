@@ -132,7 +132,7 @@ class CruxIssueReporterStringsEn extends CruxIssueReporterStrings {
 
   @override
   String get categorySessionDescription =>
-      'Counts and format names only — never file paths or file contents.';
+      'Counts and format names only, never file paths or file contents.';
 
   @override
   String get categoryLog => 'Diagnostic Log';
@@ -159,7 +159,7 @@ class CruxIssueReporterStringsEn extends CruxIssueReporterStrings {
 
   @override
   String get openedToast =>
-      'GitHub issue opened — paste the report from your clipboard into the '
+      'GitHub issue opened. Paste the report from your clipboard into the '
       'body.';
 
   @override

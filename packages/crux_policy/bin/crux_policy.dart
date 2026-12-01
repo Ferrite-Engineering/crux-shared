@@ -112,7 +112,7 @@ int _printUsage({String? unknown}) {
   final out = unknown == null ? stdout : stderr;
   if (unknown != null) out.writeln('crux-policy: unknown command "$unknown"\n');
   out.writeln('''
-crux-policy $kCruxPolicyVersion — author, lint, sign and inspect .crux-policy.json
+crux-policy $kCruxPolicyVersion: author, lint, sign and inspect .crux-policy.json
 
   crux-policy init [--out FILE]
       Emit a starter file to edit.
@@ -127,13 +127,13 @@ crux-policy $kCruxPolicyVersion — author, lint, sign and inspect .crux-policy.
 
   crux-policy inspect FILE --product PRODUCT [--key PUBLIC_KEY_FILE] [--json]
       Show what the file resolves to, and which values are locked.
-      The "why is my setting greyed out" answer. With --key, the file is
+      The "why is my setting grayed out" answer. With --key, the file is
       judged as a product on this machine would judge it where it is.
 
   crux-policy --help | --version
 
 Exit codes: $_ok ok · $_lintFindings lint findings · $_ioError I/O ·
-            $_refused refused (the file would not be honoured) · $_usage usage
+            $_refused refused (the file would not be honored) · $_usage usage
 ''');
   return unknown == null ? _ok : _usage;
 }
@@ -238,7 +238,7 @@ int _lint(_Args args) {
   try {
     source = File(path).readAsStringSync();
   } on Object catch (error) {
-    stderr.writeln('crux-policy: cannot read $path — $error');
+    stderr.writeln('crux-policy: cannot read $path: $error');
     return _ioError;
   }
 
@@ -300,7 +300,7 @@ int _sign(_Args args) {
     try {
       File(out).writeAsStringSync(rendered);
     } on FileSystemException catch (error) {
-      stderr.writeln('crux-policy: cannot write $out — $error');
+      stderr.writeln('crux-policy: cannot write $out: $error');
       return _ioError;
     }
     stdout.writeln('signed → $out');
@@ -396,7 +396,7 @@ int _inspect(_Args args) {
   try {
     source = File(path).readAsStringSync();
   } on Object catch (error) {
-    stderr.writeln('crux-policy: cannot read $path — $error');
+    stderr.writeln('crux-policy: cannot read $path: $error');
     return _ioError;
   }
 
@@ -410,7 +410,7 @@ int _inspect(_Args args) {
     try {
       text = File(keyPath).readAsStringSync();
     } on Object catch (error) {
-      stderr.writeln('crux-policy: cannot read $keyPath — $error');
+      stderr.writeln('crux-policy: cannot read $keyPath: $error');
       return _ioError;
     }
     final parsed = PolicyPublicKey.parse(text);
@@ -465,7 +465,7 @@ int _inspect(_Args args) {
           'crux-policy: refused (reason=${result.rejection!.name} '
           'key=${result.keyStatus.name} '
           'discovery=${result.discovery.name})'
-          '${result.detail == null ? '' : ' — ${result.detail}'}',
+          '${result.detail == null ? '' : ': ${result.detail}'}',
         );
       }
       return _refused;
@@ -497,7 +497,7 @@ int _inspect(_Args args) {
 
   stdout.writeln('$path → $product (schema ${doc.schema})');
   if (verified == null) {
-    stdout.writeln('signature: NOT CHECKED — pass --key to verify it');
+    stdout.writeln('signature: NOT CHECKED (pass --key to verify it)');
   } else {
     stdout
       ..writeln(
@@ -563,7 +563,7 @@ int _init(_Args args) {
     try {
       File(out).writeAsStringSync(starter);
     } on FileSystemException catch (error) {
-      stderr.writeln('crux-policy: cannot write $out — $error');
+      stderr.writeln('crux-policy: cannot write $out: $error');
       return _ioError;
     }
     stdout.writeln('wrote $out');

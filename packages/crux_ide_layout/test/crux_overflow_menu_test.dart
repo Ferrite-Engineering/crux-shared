@@ -119,6 +119,77 @@ void main() {
     expect(find.text('Rename'), findsNothing);
   });
 
+  testWidgets('Shift+Menu opens them too', (tester) async {
+    await tester.pumpWidget(host());
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Rename'), findsOneWidget);
+  });
+
+  group('isCruxContextMenuKey', () {
+    KeyEvent down(LogicalKeyboardKey key) => KeyDownEvent(
+      physicalKey: PhysicalKeyboardKey.keyA,
+      logicalKey: key,
+      timeStamp: Duration.zero,
+    );
+
+    test('the Menu key, with or without Shift', () {
+      final menu = down(LogicalKeyboardKey.contextMenu);
+      expect(isCruxContextMenuKey(menu, shiftPressed: false), isTrue);
+      expect(isCruxContextMenuKey(menu, shiftPressed: true), isTrue);
+    });
+
+    test('F10 only with Shift', () {
+      final f10 = down(LogicalKeyboardKey.f10);
+      expect(isCruxContextMenuKey(f10, shiftPressed: true), isTrue);
+      expect(isCruxContextMenuKey(f10, shiftPressed: false), isFalse);
+    });
+
+    test('any other key, Shift or not, is not', () {
+      for (final key in [
+        LogicalKeyboardKey.f9,
+        LogicalKeyboardKey.f11,
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.space,
+        LogicalKeyboardKey.shiftLeft,
+        LogicalKeyboardKey.keyM,
+      ]) {
+        expect(
+          isCruxContextMenuKey(down(key), shiftPressed: true),
+          isFalse,
+          reason: key.debugName,
+        );
+        expect(
+          isCruxContextMenuKey(down(key), shiftPressed: false),
+          isFalse,
+          reason: key.debugName,
+        );
+      }
+    });
+
+    testWidgets('reads Shift from the keyboard when not told', (tester) async {
+      final f10 = down(LogicalKeyboardKey.f10);
+      expect(isCruxContextMenuKey(f10), isFalse);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      expect(isCruxContextMenuKey(f10), isTrue);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(isCruxContextMenuKey(f10), isFalse);
+    });
+
+    test('ignores the phase: the caller decides about repeats', () {
+      const repeat = KeyRepeatEvent(
+        physicalKey: PhysicalKeyboardKey.contextMenu,
+        logicalKey: LogicalKeyboardKey.contextMenu,
+        timeStamp: Duration.zero,
+      );
+      expect(isCruxContextMenuKey(repeat, shiftPressed: false), isTrue);
+    });
+  });
+
   group('trailingBuilder', () {
     late int builds;
 

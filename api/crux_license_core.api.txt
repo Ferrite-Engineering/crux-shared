@@ -14,6 +14,7 @@ enum BetaExpiryStatus
   static const notApplicable: BetaExpiryStatus
 abstract class CruxEduNoticeStrings
   const CruxEduNoticeStrings()
+  factory CruxEduNoticeStrings.forLanguage(String locale)
   exportMark(String productName) -> String
   get statusLabel -> String
   statusTooltip({String? email, String? validUntil}) -> String

@@ -465,29 +465,29 @@ class CruxLicensePanelStringsEn extends CruxLicensePanelStrings {
 
   @override
   String get licenseStateOpenCoreBody =>
-      'You are running Open Core — the complete free edition. Enter a license '
+      'You are running Open Core, the complete free edition. Enter a license '
       'key below to unlock what it covers: Educational, Pro or Enterprise.';
 
   @override
   String licenseStateActive(String date) => 'Active until $date';
 
   @override
-  String get licenseStatePerpetual => 'Active — no expiry';
+  String get licenseStatePerpetual => 'Active: no expiry';
 
   @override
   String get licenseStateNotActivated =>
-      'Valid license — this machine is not registered yet';
+      'Valid license: this machine is not registered yet';
 
   @override
   String licenseStateGrace(int days) =>
-      'Renewal overdue — $days days of grace remaining';
+      'Renewal overdue: $days days of grace remaining';
 
   @override
-  String get licenseStateExpired => 'Expired — running as Open Core';
+  String get licenseStateExpired => 'Expired: running as Open Core';
 
   @override
   String get licenseStateInvalid =>
-      'The stored license is no longer valid — running as Open Core';
+      'The stored license is no longer valid: running as Open Core';
 
   @override
   String licenseSeatsInUse(int used, int total) =>
@@ -506,7 +506,7 @@ class CruxLicensePanelStringsEn extends CruxLicensePanelStrings {
   String licenseLastChecked(String time) => 'Last checked $time';
 
   @override
-  String get licenseNeverChecked => 'Never checked online — works offline';
+  String get licenseNeverChecked => 'Never checked online: works offline';
 
   @override
   String get licenseKeyFieldLabel => 'License key or license file';
@@ -518,8 +518,8 @@ class CruxLicensePanelStringsEn extends CruxLicensePanelStrings {
 
   @override
   String get licenseKeyFieldHelperActive =>
-      'Replacing a license? Paste the new key here — after upgrading to Pro '
-      'or Enterprise, for example. The one above keeps working until you do.';
+      'Replacing a license? Paste the new key here (after upgrading to Pro '
+      'or Enterprise, for example). The one above keeps working until you do.';
 
   @override
   String get licenseActivateButton => 'Activate';

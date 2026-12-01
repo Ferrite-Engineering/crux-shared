@@ -15,6 +15,9 @@ dependencies:
     path: ../crux_ide_layout
   crux_shortcut_action:
     path: ../crux_shortcut_action
+  # kCruxTechnicalValueStyle, the suite's face for the shortcut chips.
+  crux_theme:
+    path: ../crux_theme
   # Reads the X server's vendor, extensions and keycode table through libX11
   # (`x_display_probe_ffi.dart`), to recognise an XQuartz display.
   ffi: ^2.1.0

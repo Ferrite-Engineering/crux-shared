@@ -14,6 +14,9 @@ environment:
 resolution: workspace
 
 dependencies:
+  # kCruxTechnicalValueStyle, the face of the segment values.
+  crux_theme:
+    path: ../crux_theme
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.3.1

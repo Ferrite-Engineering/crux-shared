@@ -3,6 +3,7 @@
 
 import 'package:crux_keybindings/src/shortcut_label.dart';
 import 'package:crux_keybindings/src/widgets/key_binding_editor_metrics.dart';
+import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -313,8 +314,7 @@ class _BindingChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontFamily: 'monospace',
+        style: kCruxTechnicalValueStyle.copyWith(
           fontSize: fontSize,
           color: isPlaceholder
               ? theme.colorScheme.onSurfaceVariant

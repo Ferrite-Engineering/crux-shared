@@ -87,7 +87,7 @@ class CruxProjectParser {
     if (rawVersion > kCruxProjectSchemaVersion) {
       warnings.add(
         'manifest declares version $rawVersion; this build understands '
-        '$kCruxProjectSchemaVersion. Reading what it can — fields introduced '
+        '$kCruxProjectSchemaVersion. Reading what it can; fields introduced '
         'later are ignored.',
       );
     }
@@ -114,14 +114,14 @@ class CruxProjectParser {
           if (entry is String && entry.trim().isNotEmpty) {
             sources.add(entry.trim());
           } else {
-            warnings.add('design.sources[$i] is not a path — skipped');
+            warnings.add('design.sources[$i] is not a path: skipped');
           }
         }
       } else if (rawSources != null) {
-        warnings.add('design.sources must be a list — ignored');
+        warnings.add('design.sources must be a list: ignored');
       }
     } else if (design != null) {
-      warnings.add('design must be a mapping — ignored');
+      warnings.add('design must be a mapping: ignored');
     }
 
     final artifacts = <String, String>{};
@@ -130,7 +130,7 @@ class CruxProjectParser {
       for (final entry in rawArtifacts.entries) {
         final key = entry.key;
         if (key is! String) {
-          warnings.add('artifacts key ${entry.key} is not a string — skipped');
+          warnings.add('artifacts key ${entry.key} is not a string: skipped');
           continue;
         }
         final value = entry.value;
@@ -139,11 +139,11 @@ class CruxProjectParser {
           // introduces is kept verbatim rather than rejected or dropped.
           artifacts[key] = value.trim();
         } else {
-          warnings.add('artifacts.$key is not a path — skipped');
+          warnings.add('artifacts.$key is not a path: skipped');
         }
       }
     } else if (rawArtifacts != null) {
-      warnings.add('artifacts must be a mapping — ignored');
+      warnings.add('artifacts must be a mapping: ignored');
     }
 
     return CruxProjectManifest(
@@ -260,7 +260,7 @@ class CruxProjectParser {
   ) {
     if (value == null) return null;
     if (value is String && value.trim().isNotEmpty) return value.trim();
-    warnings.add('$label must be a non-empty string — ignored');
+    warnings.add('$label must be a non-empty string: ignored');
     return null;
   }
 
