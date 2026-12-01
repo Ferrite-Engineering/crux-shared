@@ -129,6 +129,8 @@ class McpServer {
   /// Reads requests from [input] until it ends and writes each answer to
   /// [output] as one line. Completes when the input has ended, every request
   /// read has been answered, and the [telemetry]'s `close` has finished.
+  /// When reading [input] fails, it stops reading, does the same, and then
+  /// completes with the input's error, so the process can exit.
   Future<void> serve(Stream<List<int>> input, StreamSink<List<int>> output) {
     final done = Completer<void>();
     var queue = Future<void>.value();
@@ -138,6 +140,26 @@ class McpServer {
     final cancelledEarly = <String>{};
 
     void write(String line) => output.add(utf8.encode('$line\n'));
+
+    // Answers every request already read, closes the telemetry, then
+    // completes: normally when the input ended, with [error] when it failed.
+    void finish([Object? error, StackTrace? stack]) {
+      unawaited(
+        queue.whenComplete(() async {
+          try {
+            await telemetry?.close?.call();
+          } on Object catch (error) {
+            _log('${program.name} mcp: telemetry: $error');
+          }
+          if (done.isCompleted) return;
+          if (error == null) {
+            done.complete();
+          } else {
+            done.completeError(error, stack);
+          }
+        }),
+      );
+    }
 
     mcpReadLines(input).listen(
       (line) {
@@ -205,21 +227,14 @@ class McpServer {
           if (reply != null) write(reply);
         });
       },
-      onError: (Object error) {
-        _log('mcp: the input failed: $error');
+      onError: (Object error, StackTrace stack) {
+        _log('${program.name} mcp: the input failed: $error');
+        // cancelOnError ends the subscription here and onDone never runs, so
+        // the requests already read are drained and serve ends with the
+        // input's error.
+        finish(error, stack);
       },
-      onDone: () {
-        unawaited(
-          queue.whenComplete(() async {
-            try {
-              await telemetry?.close?.call();
-            } on Object catch (error) {
-              _log('${program.name} mcp: telemetry: $error');
-            }
-            done.complete();
-          }),
-        );
-      },
+      onDone: finish,
       cancelOnError: true,
     );
     return done.future;
