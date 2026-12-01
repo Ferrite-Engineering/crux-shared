@@ -160,6 +160,12 @@ class CruxInspector<T extends Object> extends StatefulWidget {
 
   /// Actions beside the heading, such as a Pro "Go to source" button with its
   /// tier badge.
+  ///
+  /// They are laid out in one row of their own, which takes at most half the
+  /// header's width beside a heading (all of it without one), so a narrow
+  /// dock never pushes the object's name out. An action with a text label
+  /// that should shrink rather than overflow is wrapped in a [Flexible], its
+  /// label ellipsized on one line.
   final List<Widget> Function(BuildContext context, T selection)? headerActions;
 
   /// The identity the body is keyed by. Null keys by the selection itself.
@@ -472,36 +478,47 @@ class _CruxInspectorState<T extends Object> extends State<CruxInspector<T>> {
         if (heading != null || actions.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: heading == null
-                      ? const SizedBox.shrink()
-                      // Its own node: merged upward, the heading would
-                      // rename the dock region around it.
-                      : Semantics(
-                          container: true,
-                          header: true,
-                          child: Focus(
-                            focusNode: _heading,
-                            child: Text(
-                              heading,
-                              style: theme.textTheme.titleSmall,
-                              overflow: TextOverflow.ellipsis,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Row(
+                children: <Widget>[
+                  Expanded(
+                    child: heading == null
+                        ? const SizedBox.shrink()
+                        // Its own node: merged upward, the heading would
+                        // rename the dock region around it.
+                        : Semantics(
+                            container: true,
+                            header: true,
+                            child: Focus(
+                              focusNode: _heading,
+                              child: Text(
+                                heading,
+                                style: theme.textTheme.titleSmall,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
-                        ),
-                ),
-                if (actions.isNotEmpty)
-                  Focus(
-                    focusNode: _actions,
-                    includeSemantics: false,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: actions,
-                    ),
                   ),
-              ],
+                  if (actions.isNotEmpty)
+                    // Bounded, so a Flexible action can shrink: unbounded,
+                    // a narrow dock overflowed the header instead.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: heading == null
+                            ? constraints.maxWidth
+                            : constraints.maxWidth / 2,
+                      ),
+                      child: Focus(
+                        focusNode: _actions,
+                        includeSemantics: false,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: actions,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         if (notice != null)

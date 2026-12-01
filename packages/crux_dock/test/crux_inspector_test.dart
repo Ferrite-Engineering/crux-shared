@@ -10,6 +10,7 @@ import 'package:crux_ide_layout/crux_ide_layout.dart'
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -584,6 +585,129 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('header actions in a narrow dock', () {
+    Widget inspector({
+      required double width,
+      String? heading = 'Cell u_nand',
+    }) => _app(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          height: 300,
+          child: CruxInspector<String>(
+            selection: 'u_nand',
+            emptyMessage: 'Nothing selected.',
+            title: heading == null ? null : (_) => heading,
+            headerActions: (context, id) => <Widget>[
+              Flexible(
+                child: TextButton.icon(
+                  key: const Key('goToSource'),
+                  onPressed: () {},
+                  icon: const Icon(Icons.code, size: 14),
+                  label: const Text(
+                    'Go to source',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              const SizedBox(key: Key('badge'), width: 32, height: 16),
+            ],
+            sections: <CruxInspectorSectionBuilder<String>>[
+              (context, id) => const CruxInspectorSection(
+                title: 'Cell',
+                children: <Widget>[
+                  CruxInspectorValueRow(label: 'Type', value: 'NAND2'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('shrink the action, not the header, at 200 px', (
+      tester,
+    ) async {
+      await tester.pumpWidget(inspector(width: 200));
+      expect(tester.takeException(), isNull);
+      // Every action stays inside the inspector.
+      expect(
+        tester.getTopRight(find.byKey(const Key('badge'))).dx,
+        lessThanOrEqualTo(200),
+      );
+      expect(
+        tester.getTopRight(find.byKey(const Key('goToSource'))).dx,
+        lessThanOrEqualTo(200),
+      );
+      // The heading keeps half the header (200 less the 20 px of padding).
+      expect(
+        tester.getSize(find.text('Cell u_nand')).width,
+        greaterThanOrEqualTo(90),
+      );
+      // Ellipsized on screen, the action keeps its whole name for a screen
+      // reader and stays a Tab stop.
+      expect(
+        tester.getSemantics(find.byKey(const Key('goToSource'))),
+        matchesSemantics(
+          label: 'Go to source',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      var reached = false;
+      for (var i = 0; i < 6 && !reached; i++) {
+        final focused = FocusManager.instance.primaryFocus?.context;
+        reached =
+            focused != null &&
+            find
+                .ancestor(
+                  of: find.byWidget(focused.widget),
+                  matching: find.byKey(const Key('goToSource')),
+                )
+                .evaluate()
+                .isNotEmpty;
+        if (!reached) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+      }
+      expect(reached, isTrue);
+    });
+
+    testWidgets('without a heading the actions may use the whole header', (
+      tester,
+    ) async {
+      await tester.pumpWidget(inspector(width: 200, heading: null));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byKey(const Key('goToSource'))).width,
+        greaterThan(90),
+      );
+    });
+
+    testWidgets('actions that fit leave the layout as it was', (tester) async {
+      await tester.pumpWidget(inspector(width: 600));
+      expect(tester.takeException(), isNull);
+      // Natural width: the label is not ellipsized, and the actions sit at
+      // the header's end (600 less the 8 px end padding).
+      expect(tester.getTopRight(find.byKey(const Key('badge'))).dx, 592);
+      final label = tester.renderObject<RenderParagraph>(
+        find.text('Go to source'),
+      );
+      expect(label.didExceedMaxLines, isFalse);
+    });
   });
 
   testWidgets('a new controller with a pending open takes over; cancel '
