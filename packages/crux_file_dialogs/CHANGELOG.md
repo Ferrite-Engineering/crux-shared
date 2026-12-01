@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `OwnedFilePicker` and `useOwnedFileDialogsOnWindows`, lifted from WaveCrux,
+  where they shipped first: every pick, save and folder dialog on Windows
+  passes `lockParentWindow: true`, so it is owned by the app window and
+  cannot open behind it. `useCruxFileDialogs` is the one call a product's
+  `bootstrap()` makes: owned dialogs on Windows, GTK choosers on Linux,
+  file_picker unchanged elsewhere; a second call changes nothing.
 - `crux_refuse_to_start_without_display`: an app started from an ssh session
   or a tty session with neither `DISPLAY` nor `WAYLAND_DISPLAY` set now exits
   with status 1 and a line on standard error ("No display: DISPLAY is not

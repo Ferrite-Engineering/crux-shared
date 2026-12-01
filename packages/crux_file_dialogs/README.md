@@ -1,6 +1,7 @@
 # crux_file_dialogs
 
-File dialogs on Linux that work on a remote display.
+File dialogs on Linux that work on a remote display, and on Windows that
+never open behind the app window.
 
 ## The problem
 
@@ -72,6 +73,32 @@ implementation, so a build without the runner half behaves as before.
 
 `GtkFileChooserNative` would not do: it goes through the same portal when
 `GTK_USE_PORTAL` is set, and inside a Flatpak or Snap sandbox.
+
+## Windows: owned dialogs
+
+file_picker's Windows code shows its dialog from a background isolate and
+gives it the app window as owner only when a call passes
+`lockParentWindow: true`. An unowned dialog is a free-standing top-level
+window that Windows may place behind the app, so File > Open appears to do
+nothing. `OwnedFilePicker` wraps file_picker's Windows implementation and
+passes the flag on every pick, save and folder dialog, whatever the call
+asked; `useOwnedFileDialogsOnWindows()` installs it on Windows and does
+nothing elsewhere.
+
+## One call from `bootstrap()`
+
+```dart
+import 'package:crux_file_dialogs/crux_file_dialogs.dart';
+
+void bootstrap() {
+  WidgetsFlutterBinding.ensureInitialized();
+  useCruxFileDialogs(); // owned on Windows, GTK on Linux, as is elsewhere
+  // ...
+}
+```
+
+`useCruxFileDialogs()` calls both installers; a second call changes nothing.
+With it in place no call site needs to pass `lockParentWindow`.
 
 ## Guarding it
 

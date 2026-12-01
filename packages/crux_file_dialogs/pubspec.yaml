@@ -1,9 +1,9 @@
 name: crux_file_dialogs
 description: >-
-  File dialogs on Linux that work on a remote display, for the EDACrux suite:
-  a file_picker platform that asks the product's own Linux runner for an
-  in-process GTK file chooser instead of the DBus desktop portal, and the
-  runner-side C++ every product compiles.
+  File dialogs for the EDACrux suite: on Windows every dialog owned by the app
+  window, so none opens behind it; on Linux a file_picker platform that asks
+  the product's own runner for an in-process GTK file chooser instead of the
+  DBus desktop portal, and the runner-side C++ every product compiles.
 version: 0.1.0
 publish_to: 'none'
 

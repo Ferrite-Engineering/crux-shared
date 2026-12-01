@@ -14,5 +14,17 @@ class GtkFilePicker extends FilePickerPlatform
   getDirectoryPath({AndroidSAFOptions? androidSafOptions, String? dialogTitle, String? initialDirectory, bool lockParentWindow}) -> Future<String?>
   pickFiles({AndroidSAFOptions? androidSafOptions, FileType type, List<String>? allowedExtensions, String? dialogTitle, String? initialDirectory, bool allowMultiple, bool cancelUploadOnWindowBlur, bool lockParentWindow, bool readSequential, bool withData, bool withReadStream, int compressionQuality, void Function(FilePickerStatus)? onFileLoading}) -> Future<FilePickerResult?>
   saveFile({FileType type, List<String>? allowedExtensions, String? dialogTitle, String? initialDirectory, bool lockParentWindow, required String fileName, required Uint8List bytes, void Function(FilePickerStatus)? onFileLoading}) -> Future<String?>
+class OwnedFilePicker extends FilePickerPlatform
+  OwnedFilePicker(FilePickerPlatform inner)
+  clearTemporaryFiles() -> Future<bool?>
+  final inner: FilePickerPlatform
+  getDirectoryPath({AndroidSAFOptions? androidSafOptions, String? dialogTitle, String? initialDirectory, bool lockParentWindow}) -> Future<String?>
+  pickFileAndDirectoryPaths({FileType type, List<String>? allowedExtensions, String? dialogTitle, String? initialDirectory}) -> Future<List<String>?>
+  pickFiles({AndroidSAFOptions? androidSafOptions, FileType type, List<String>? allowedExtensions, String? dialogTitle, String? initialDirectory, bool allowMultiple, bool cancelUploadOnWindowBlur, bool lockParentWindow, bool readSequential, bool withData, bool withReadStream, int compressionQuality, void Function(FilePickerStatus)? onFileLoading}) -> Future<FilePickerResult?>
+  releaseSAFGrant(String uri) -> Future<void>
+  saveFile({FileType type, List<String>? allowedExtensions, String? dialogTitle, String? initialDirectory, bool lockParentWindow, required String fileName, required Uint8List bytes, void Function(FilePickerStatus)? onFileLoading}) -> Future<String?>
+  skipEntitlementsChecks() -> Future<void>
 get kCruxFileDialogChannel -> String
+useCruxFileDialogs() -> void
 useGtkFileDialogsOnLinux() -> void
+useOwnedFileDialogsOnWindows() -> void
