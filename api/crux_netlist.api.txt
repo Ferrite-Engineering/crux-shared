@@ -84,16 +84,21 @@ class Module
   toJson() -> Map<String, Object?>
   toString() -> String
 class Net
-  const Net({bool hideName, required List<BitRef> bits, required Map<String, String> attributes, required String name})
+  const Net({bool hideName, bool upto, int offset, required List<BitRef> bits, required Map<String, String> attributes, required String name})
   factory Net.fromJson(String name, Map<String, Object?> json)
   ==(Object other) -> bool
-  copyWith({List<BitRef>? bits, Map<String, String>? attributes, String? name, bool? hideName}) -> Net
+  copyWith({List<BitRef>? bits, Map<String, String>? attributes, String? name, bool? hideName, bool? upto, int? offset}) -> Net
   final attributes: Map<String, String>
   final bits: List<BitRef>
   final hideName: bool
   final name: String
+  final offset: int
+  final upto: bool
+  get declaredRange -> String
   get hashCode -> int
   get width -> int
+  hdlIndex(int position) -> int
+  positionOf(int index) -> int?
   toJson() -> Map<String, Object?>
   toString() -> String
 final class NetBit extends BitRef
