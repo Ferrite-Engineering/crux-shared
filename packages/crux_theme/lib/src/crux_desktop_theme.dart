@@ -62,9 +62,9 @@ ThemeData cruxThemeForDevice({
 ///   are a 1 px `outlineVariant` border with one shadow; `surfaceTint` is
 ///   transparent, so elevation never tints.
 /// - **Type.** 13 px body, 12 px secondary, 14 px semibold titles, in the
-///   operating system's UI font: no `fontFamily` is set. Products that use a
-///   monospace face for technical values (signal values, times, paths) set
-///   those text slots themselves, after this.
+///   operating system's UI font: no `fontFamily` is set. Technical values
+///   (signal names, values, times, paths) use the bundled JetBrains Mono
+///   through `kCruxTechnicalValueStyle` or `cruxTechnicalValueTextStyle`.
 ///   Values and menu items are regular weight. Material's `DropdownButton`
 ///   draws its value in `titleMedium`, the heading slot, which no theme can
 ///   lighten without lightening every heading: the desktop replacement is

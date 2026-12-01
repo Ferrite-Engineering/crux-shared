@@ -34,6 +34,14 @@
 /// theme, by host platform. Both install `CruxDesktopTokens`, which the
 /// dialog, toast and overflow-menu helpers in `crux_ide_layout` read.
 ///
+/// **Technical values:** `crux_theme` bundles JetBrains Mono (the
+/// no-ligature cut, SIL Open Font License 1.1). `kCruxTechnicalValueStyle`
+/// (or `cruxTechnicalValueTextStyle(context)` at the body size) is the one
+/// style for signal names, values, times and paths; `kCruxMonoFontFamily`
+/// names the family where only a family is taken; and
+/// `cruxRegisterBundledFontLicenses()` adds its license to the app's
+/// license page.
+///
 /// `CruxChromeColors` and `CruxDesktopTokens` are declared in
 /// `crux_ide_layout` (whose chrome reads them) and re-exported here, so
 /// importing either package names the same types.
@@ -48,6 +56,8 @@ export 'src/chrome_theme_data.dart';
 export 'src/crux_color_theme.dart';
 export 'src/crux_desktop_theme.dart'
     hide cruxDesktopTheme, cruxUsesDesktopLayer;
+export 'src/crux_technical_text.dart'
+    hide debugResetCruxBundledFontLicenses, kCruxMonoFontLicenseAsset;
 export 'src/crux_theme_extension.dart';
 export 'src/directory_theme_pack_store.dart';
 export 'src/preset_token_overlay.dart';

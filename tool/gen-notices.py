@@ -46,6 +46,17 @@ PATTERNS = [
 ]
 
 
+# Third-party files a package carries in its own tree rather than resolves
+# through pubspec.lock: (section title, component, version, licence file
+# relative to the repository root). The licence file is the one shipped
+# beside the files, so it is the artifact, as a LICENSE is for a package.
+VENDORED = [
+    ('Fonts bundled in crux_theme (SIL Open Font License 1.1)',
+     'JetBrains Mono (NL cut, Regular and Bold)', '2.304',
+     'packages/crux_theme/assets/fonts/jetbrains_mono/OFL.txt'),
+]
+
+
 def parse_lock(path):
     """Minimal pubspec.lock reader: name -> {version, source, ...}."""
     pkgs, name, cur, inpkgs = {}, None, {}, False
@@ -182,6 +193,21 @@ def render(rows):
         rep = sorted(items)[0]
         for line in licence_text(rep[0], rep[1]).splitlines():
             add(('    ' + line).rstrip())
+
+    for title, component, version, licence_path in VENDORED:
+        n += 1
+        add('')
+        add(bar)
+        add(f'{n}. {title}')
+        add(bar)
+        add('')
+        add(f'  - {component:<42} {version}')
+        add('')
+        add(f'License text (as distributed, {licence_path}):')
+        add('')
+        with open(os.path.join(ROOT, licence_path), encoding='utf-8') as f:
+            for line in f.read().strip().splitlines():
+                add(('    ' + line).rstrip())
 
     sdk = sorted(r for r in rows if r[2] == 'SDK')
     if sdk:

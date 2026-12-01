@@ -354,8 +354,13 @@ get chromeTokens -> ThemeTokenCategory
 get cruxColorThemeProvider -> NotifierProvider<CruxColorThemeNotifier, CruxColorTheme>
 get cruxDarkPresetId -> String
 get cruxLightPresetId -> String
+cruxRegisterBundledFontLicenses({AssetBundle? bundle}) -> void
+cruxTechnicalValueTextStyle(BuildContext context, {Color? color, FontWeight? fontWeight, double? fontSize}) -> TextStyle
 cruxThemeForDevice({TargetPlatform? platform, bool isWeb, required ColorScheme colorScheme, required ThemeData Function() mobile, required bool highContrast}) -> ThemeData
 defaultBuiltinPreset() -> CruxColorTheme
+get kCruxMonoFontFamily -> String
+get kCruxMonoFontFamilyFallback -> List<String>
+get kCruxTechnicalValueStyle -> TextStyle
 registerCruxThemeChromeTokens() -> void
 showColorPickerDialog({List<ColorPickerPaletteSection> paletteSections, ThemeAppearanceStrings strings, required BuildContext context, required Color initialColor}) -> Future<Color?>
 themeModeFromBrightness(CruxColorTheme theme) -> ThemeMode

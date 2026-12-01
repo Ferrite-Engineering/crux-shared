@@ -1,5 +1,13 @@
 ## Unreleased
 
+- **JetBrains Mono is bundled, once, for every product.** The no-ligature
+  cut of JetBrains Mono 2.304 (Regular and Bold, SIL Open Font License 1.1,
+  from the official release) ships in this package as the family
+  `kCruxMonoFontFamily` (`packages/crux_theme/JetBrainsMono`).
+  `kCruxTechnicalValueStyle` (the family and its fallbacks, merged onto any
+  style) and `cruxTechnicalValueTextStyle(context)` (at the body size) are the
+  one technical-value style; `cruxRegisterBundledFontLicenses()` adds the
+  font's license to the app's license page. NOTICES lists it.
 - **The colour picker's hex field keeps its label while it holds a value**
   (crux-shared#74). The label was an `InputDecoration.labelText`, which the
   Crux Desktop theme draws only while the field is empty, and the field is
