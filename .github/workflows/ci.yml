@@ -189,10 +189,14 @@ jobs:
       # checks, ASIC mapping, compare parity and their fuzz tests added 98:
       # raised by 97. Re-measured: 5483 ran on this runner, plus five
       # crux_flow tests for runs holding named pipes and links to devices,
-      # 5488; the floor is that less 0.5%.
+      # 5488; the floor is that less 0.5%. Re-measured after the MCP server,
+      # headless license resolver and telemetry core tests: 6375 ran on this
+      # runner (run 46291544524), and the floor is that less 0.5%, 6343. The
+      # nine skips are the nine real-Yosys tests named above, so the ceiling
+      # stays nine: one new skip is a test that stopped running.
       - name: Test count did not shrink
         env:
-          MIN_TESTS: '5460'
+          MIN_TESTS: '6343'
           MAX_SKIPPED: '9'
         run: |
           python3 - <<'PY'
