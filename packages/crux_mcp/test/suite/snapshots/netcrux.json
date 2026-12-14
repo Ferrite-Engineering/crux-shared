@@ -16,7 +16,8 @@
             "description": "Source files, one Yosys JSON netlist, or one .crux-project."
           },
           "top": {
-            "type": "string"
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
           }
         },
         "required": [
@@ -38,7 +39,8 @@
             "description": "Source files, one Yosys JSON netlist, or one .crux-project."
           },
           "top": {
-            "type": "string"
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
           },
           "query": {
             "type": "string"
@@ -80,7 +82,8 @@
             "description": "Source files, one Yosys JSON netlist, or one .crux-project."
           },
           "top": {
-            "type": "string"
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
           },
           "name": {
             "type": "string",
@@ -107,7 +110,8 @@
             "description": "Source files, one Yosys JSON netlist, or one .crux-project."
           },
           "top": {
-            "type": "string"
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
           },
           "name": {
             "type": "string"
@@ -148,7 +152,8 @@
             "description": "Source files, one Yosys JSON netlist, or one .crux-project."
           },
           "top": {
-            "type": "string"
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
           },
           "name": {
             "type": "string"
