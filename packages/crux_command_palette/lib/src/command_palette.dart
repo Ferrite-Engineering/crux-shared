@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxDialog;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Number of times the palette has scored a candidate action since the last

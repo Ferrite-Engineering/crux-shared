@@ -4,7 +4,7 @@
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show CruxDesktopTokens, CruxSegmentedControl;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// The label column width a [CruxFormSection] gives its rows by default.
 const double kCruxFormLabelWidth = 140;

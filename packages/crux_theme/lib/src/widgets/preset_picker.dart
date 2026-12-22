@@ -1,11 +1,11 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
 import 'package:crux_theme/src/providers.dart';
 import 'package:crux_theme/src/widgets/preset_card.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Responsive grid of [PresetCard]s for the supplied preset set.

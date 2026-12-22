@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show cruxMenuPosition;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart'
     show CruxChromeColors, kCruxTechnicalValueStyle;
 import 'package:crux_workspace/src/multi_window.dart';
@@ -14,7 +15,6 @@ import 'package:crux_workspace/src/widgets/viewer_tab_bar_strings.dart';
 import 'package:crux_workspace/src/workspace.dart';
 import 'package:crux_workspace/src/workspace_notifier.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

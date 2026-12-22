@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Tracks whether the Windows/Linux menu-bar mnemonic underlines should be
 /// shown, mirroring the native "Alt access key" behaviour:

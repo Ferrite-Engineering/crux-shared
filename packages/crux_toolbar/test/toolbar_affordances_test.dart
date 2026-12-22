@@ -3,10 +3,10 @@
 
 import 'dart:ui' as ui;
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kLongPressTimeout, kSecondaryButton;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 

@@ -19,6 +19,8 @@ dependencies:
   # The send-failure toast.
   crux_ide_layout:
     path: ../crux_ide_layout
+  crux_material:
+    path: ../crux_material
   # SettingsCodec / SettingsService, under which the CXP settings persist.
   crux_settings:
     path: ../crux_settings

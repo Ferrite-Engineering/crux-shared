@@ -6,7 +6,7 @@ import 'package:crux_keybindings/crux_keybindings.dart';
 // and is deliberately absent from the barrel, so this test imports it from
 // src directly.
 import 'package:crux_keybindings/src/widgets/shortcut_capture_field.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

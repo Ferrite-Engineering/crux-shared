@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
-import 'package:flutter/material.dart';
 
 /// A collapsible third-party attribution block for the `CruxAboutDialog` body.
 ///

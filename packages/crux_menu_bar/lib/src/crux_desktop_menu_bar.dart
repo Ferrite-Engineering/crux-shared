@@ -1,13 +1,13 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_menu_bar/src/edit_commands.dart';
 import 'package:crux_menu_bar/src/menu_layout.dart';
 import 'package:crux_menu_bar/src/menu_shortcut.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
 import 'package:crux_window_chrome/crux_window_chrome.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 
 /// The one desktop menu bar every EDACrux product renders.
 ///

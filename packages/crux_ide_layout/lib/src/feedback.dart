@@ -6,7 +6,7 @@ import 'dart:async';
 import 'package:crux_ide_layout/src/crux_desktop_tokens.dart';
 import 'package:crux_ide_layout/src/crux_dialog.dart';
 import 'package:crux_ide_layout/src/crux_toast.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/semantics.dart';
 
 /// Standard duration for informational snack bars shown by

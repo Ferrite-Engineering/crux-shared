@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:crux_keybindings/src/linux_key_event_repair.dart';
 import 'package:crux_keybindings/src/x_display_facts.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

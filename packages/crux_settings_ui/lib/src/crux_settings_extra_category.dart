@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_settings_category.dart';
-import 'package:flutter/material.dart';
 
 /// A settings category contributed from outside an app's open-core list —
 /// the suite's ONE extension seam for Pro-overlay settings.

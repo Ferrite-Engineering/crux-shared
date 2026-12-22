@@ -1,10 +1,10 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_stats_strip/src/models/crux_stat_segment.dart';
 import 'package:crux_stats_strip/src/widgets/crux_sparkline.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Height of the expanded strip in logical pixels.

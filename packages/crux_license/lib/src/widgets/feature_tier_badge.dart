@@ -4,7 +4,7 @@
 import 'package:crux_license/src/license_tier.dart';
 import 'package:crux_license/src/widgets/edition_badge.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Small colored chip displayed next to a FEATURE that requires a higher
 /// product tier than [LicenseTier.openCore] — "this needs PRO/ENT".

@@ -4,8 +4,8 @@
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show CruxDialog, CruxDialogAction, CruxDialogActionRole, showCruxDialog;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Minimal modal color picker built from Material 3 primitives.

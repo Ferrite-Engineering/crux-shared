@@ -3,12 +3,12 @@
 
 import 'dart:io';
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_theme/src/crux_desktop_theme.dart' show cruxDesktopTheme;
 import 'package:crux_theme/src/crux_technical_text.dart'
     show debugResetCruxBundledFontLicenses, kCruxMonoFontLicenseAsset;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

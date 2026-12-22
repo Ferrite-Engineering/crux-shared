@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_stats_strip/crux_stats_strip.dart';
 import 'package:crux_stats_strip/src/providers/crux_memory_stats_provider.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show FrameTiming;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';

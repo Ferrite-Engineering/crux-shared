@@ -4,7 +4,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:crux_a11y/crux_a11y.dart' show kCruxFocusRingGap;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// The button shape of keyboard focus under `cruxDesktopTheme`: the
 /// control's rounded rectangle with its own [side], plus the Crux Desktop

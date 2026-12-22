@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/src/pane_container_manager.dart';
 import 'package:crux_workspace/src/pane_id.dart';
 import 'package:crux_workspace/src/tab_container_manager.dart';
@@ -12,7 +13,6 @@ import 'package:crux_workspace/src/widgets/viewer_tab_bar.dart';
 import 'package:crux_workspace/src/widgets/viewer_tab_bar_strings.dart';
 import 'package:crux_workspace/src/workspace.dart';
 import 'package:crux_workspace/src/workspace_notifier.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Builder for the per-tab content widget rendered inside the

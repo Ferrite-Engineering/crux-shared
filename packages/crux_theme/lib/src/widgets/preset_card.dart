@@ -1,10 +1,10 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
 import 'package:crux_theme/src/widgets/preset_preview.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
-import 'package:flutter/material.dart';
 
 /// Tappable card representing a single [CruxColorTheme] in the preset
 /// grid.

@@ -1,10 +1,10 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/theme_token_category.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
 import 'package:crux_theme/src/widgets/token_editor.dart';
-import 'package:flutter/material.dart';
 
 /// Expandable card that groups every [TokenEditor] inside one
 /// [ThemeTokenCategory].

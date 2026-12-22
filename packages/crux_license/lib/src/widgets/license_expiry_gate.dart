@@ -10,7 +10,7 @@ import 'package:crux_license/src/license_panel_providers.dart';
 import 'package:crux_license/src/widgets/beta_expiry_banner.dart';
 import 'package:crux_license/src/widgets/license_date_format.dart';
 import 'package:crux_license/src/widgets/license_expiry_banner_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The strings the expiry banner renders, resolved from the context it is

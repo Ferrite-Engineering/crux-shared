@@ -1,13 +1,13 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
 // `ColorPickerDialog`, `colorFromHex` and `hexFromColor` are no longer
 // exported from the barrel (no consumer referenced them). Testing
 // an internal helper through its own library is the intended pattern.
 import 'package:crux_theme/src/crux_desktop_theme.dart' show cruxDesktopTheme;
 import 'package:crux_theme/src/widgets/color_picker_dialog.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

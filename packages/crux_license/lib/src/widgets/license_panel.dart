@@ -25,10 +25,10 @@ import 'package:crux_license/src/widgets/edition_badge.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
 import 'package:crux_license/src/widgets/license_date_format.dart';
 import 'package:crux_license/src/widgets/license_panel_strings.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_policy/crux_policy.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

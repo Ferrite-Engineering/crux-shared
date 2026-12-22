@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
-import 'package:flutter/material.dart';
 
 /// Flutter [ThemeExtension] that wraps the active [CruxColorTheme] so
 /// widgets can read named tokens through `Theme.of(context)`.

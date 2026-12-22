@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_settings_control_tile.dart';
-import 'package:flutter/material.dart';
 
 /// The suite's four shipped UI languages, as `CoreSettings.locale` codes
 /// mapped to their self-named display labels.

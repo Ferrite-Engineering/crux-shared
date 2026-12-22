@@ -1,10 +1,10 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_table/src/column_layout_providers.dart';
 import 'package:crux_table/src/table_metrics.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
-import 'package:flutter/material.dart';
 
 /// The divider on a header cell's right edge: drag it to move width between
 /// this column and the next, double-click it to restore the default widths.

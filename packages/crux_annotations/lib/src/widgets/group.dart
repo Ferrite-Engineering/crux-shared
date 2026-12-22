@@ -1,7 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// A labelled group of annotation rows in a panel: an adopted layer, "Not
 /// displayed", "Not in this file", "Outside the current scope".

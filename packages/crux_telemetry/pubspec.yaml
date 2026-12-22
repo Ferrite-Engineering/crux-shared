@@ -28,6 +28,8 @@ dependencies:
   # first, and the envelope is incomplete without the second.
   crux_license:
     path: ../crux_license
+  crux_material:
+    path: ../crux_material
   # `CruxSettingsCard` / `CruxSettingsControlTile` — the shared grouped-row
   # chrome every product's Settings screen already renders. The Privacy section
   # ships here so the four products' telemetry toggles cannot drift apart.

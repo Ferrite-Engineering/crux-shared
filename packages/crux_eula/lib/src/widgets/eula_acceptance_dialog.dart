@@ -6,7 +6,7 @@ import 'package:crux_eula/src/crux_eula_strings.dart';
 import 'package:crux_eula/src/eula_document.dart';
 import 'package:crux_eula/src/widgets/eula_metrics.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDialog;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// The first-launch licence agreement — shown until the user accepts it.
 ///

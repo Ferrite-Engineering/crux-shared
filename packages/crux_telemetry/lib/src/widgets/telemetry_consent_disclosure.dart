@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:crux_telemetry/src/crux_telemetry_strings.dart';
 import 'package:crux_telemetry/src/widgets/telemetry_consent_metrics.dart';
-import 'package:flutter/material.dart';
 
 /// The first-launch telemetry disclosure — shown until the user answers it,
 /// and never again after.

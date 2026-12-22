@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_keybindings/crux_keybindings.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show CruxChromeColors;
 import 'package:crux_toolbar/src/toolbar_metrics.dart';
-import 'package:flutter/material.dart';
 
 /// Builds the tooltip text for a toolbar button: the label, plus the user's
 /// *current* binding for the action when it has one.

@@ -3,8 +3,8 @@
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_form_row.dart';
-import 'package:flutter/material.dart';
 
 /// The width of a settings slider and its readout on desktop.
 const double kCruxSettingsSliderWidth = 280;

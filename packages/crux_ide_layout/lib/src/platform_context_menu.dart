@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 
 /// A transparent wrapper that fires [onContextMenu] on both right-click
 /// (desktop) and long-press (touch platforms), unifying the two interaction

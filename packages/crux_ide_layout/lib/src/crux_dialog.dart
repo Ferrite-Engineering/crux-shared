@@ -7,7 +7,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:crux_ide_layout/src/modal_guard.dart';
 import 'package:crux_ide_layout/src/pushed_route.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 
 /// The gutter a dialog keeps from every edge of the window.

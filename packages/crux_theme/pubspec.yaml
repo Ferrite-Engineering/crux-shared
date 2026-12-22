@@ -20,6 +20,8 @@ dependencies:
     path: ../crux_ide_layout
   crux_io:
     path: ../crux_io
+  crux_material:
+    path: ../crux_material
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.3.1

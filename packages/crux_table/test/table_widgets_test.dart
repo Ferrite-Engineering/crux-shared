@@ -4,12 +4,12 @@
 import 'dart:convert';
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_settings/crux_settings.dart';
 import 'package:crux_table/crux_table.dart';
 import 'package:crux_table/src/column_resize_handle.dart';
 import 'package:crux_table/src/table_metrics.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -147,7 +147,7 @@ Future<SharedPreferences> _pump(
         locale: locale,
         localizationsDelegates: locale == null
             ? null
-            : GlobalMaterialLocalizations.delegates,
+            : cruxSdkLocalizationsDelegates,
         supportedLocales: locale == null
             ? const <Locale>[Locale('en')]
             : <Locale>[locale],

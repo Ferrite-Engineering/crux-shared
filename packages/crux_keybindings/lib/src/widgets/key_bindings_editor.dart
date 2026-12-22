@@ -12,8 +12,8 @@ import 'package:crux_keybindings/src/widgets/key_binding_editor_metrics.dart';
 import 'package:crux_keybindings/src/widgets/key_binding_row.dart';
 import 'package:crux_keybindings/src/widgets/key_bindings_editor_strings.dart';
 import 'package:crux_keybindings/src/widgets/shortcut_capture_field.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Wraps one category's rows in the host application's grouped-settings

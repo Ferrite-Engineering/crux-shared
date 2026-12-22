@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_license/src/widgets/beta_expiry_banner_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Sizing for [CruxBetaExpiryBanner].
 ///

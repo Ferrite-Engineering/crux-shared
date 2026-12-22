@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'package:crux_a11y/crux_a11y.dart' show CruxFocusRingPainter;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_license/src/widgets/license_date_format.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

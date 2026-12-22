@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/src/crux_desktop_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// The metrics and colours the owned Crux Desktop controls draw with, all
 /// taken from the ambient theme: sizes from [CruxDesktopTokens] (their

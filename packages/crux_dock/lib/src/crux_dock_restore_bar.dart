@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_dock/src/crux_dock.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Thickness of a [CruxDockRestoreBar] (its cross-axis extent).
 const double kCruxDockRestoreBarThickness = 28;

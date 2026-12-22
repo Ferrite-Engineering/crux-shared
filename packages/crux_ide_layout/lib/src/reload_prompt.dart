@@ -4,7 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/src/feedback.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Key on the [MaterialBanner] that [showCruxReloadPrompt] shows.
 const Key kCruxReloadPromptKey = ValueKey<String>('cruxReloadPrompt');

@@ -20,6 +20,8 @@ dependencies:
     path: ../crux_ide_layout
   crux_license:
     path: ../crux_license
+  crux_material:
+    path: ../crux_material
   # kCruxTechnicalValueStyle, the face of the build facts and license text.
   crux_theme:
     path: ../crux_theme

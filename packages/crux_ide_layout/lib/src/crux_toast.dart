@@ -7,8 +7,8 @@ import 'package:crux_ide_layout/src/crux_desktop_tokens.dart';
 import 'package:crux_ide_layout/src/debug_stderr_stub.dart'
     if (dart.library.io) 'package:crux_ide_layout/src/debug_stderr_io.dart';
 import 'package:crux_ide_layout/src/feedback.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 /// The desktop toast stack behind `showCruxInfoSnack` / `showCruxErrorSnack`.

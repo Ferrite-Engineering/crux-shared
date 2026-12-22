@@ -11,8 +11,8 @@ import 'package:crux_cxp_ui/src/cxp_settings_controls.dart';
 import 'package:crux_cxp_ui/src/runtime/cxp_providers.dart';
 import 'package:crux_cxp_ui/src/send/cross_probe_surfaces.dart';
 import 'package:crux_cxp_ui/src/send/cross_probe_targets.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The shared cross-probe panel bound to the shared runtime: the peers, the

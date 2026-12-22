@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_form_row.dart';
-import 'package:flutter/material.dart';
 
 /// A settings row around a control that is not a plain switch: a
 /// `SegmentedButton`, a dropdown.

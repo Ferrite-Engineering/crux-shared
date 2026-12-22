@@ -41,6 +41,8 @@ dependencies:
   # its property.
   crux_io:
     path: ../crux_io
+  crux_material:
+    path: ../crux_material
   # `CruxSettingsSectionCard` for the licence panel's section bodies. The
   # dependency goes this way round deliberately: crux_settings_ui is kept to
   # The signed org-wide configuration file. Pure Dart, and deliberately

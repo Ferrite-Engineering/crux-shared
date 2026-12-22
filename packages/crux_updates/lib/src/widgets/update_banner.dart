@@ -3,13 +3,13 @@
 
 import 'dart:async' show unawaited;
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_updates/src/models/update_status.dart';
 import 'package:crux_updates/src/providers/update_seam_providers.dart';
 import 'package:crux_updates/src/providers/update_status_provider.dart';
 import 'package:crux_updates/src/widgets/update_available_banner.dart';
 import 'package:crux_updates/src/widgets/update_banner_metrics.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mounts the in-app update notification above the routed app content.

@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/widgets/color_picker_dialog.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
-import 'package:flutter/material.dart';
 
 /// Small clickable color swatch that opens [ColorPickerDialog] on tap
 /// and reports the picked color back via [onColorPicked].

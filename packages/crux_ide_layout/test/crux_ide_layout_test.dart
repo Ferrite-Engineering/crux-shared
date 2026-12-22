@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The barrel deliberately re-exports only `PaneSize` / `IdePaneBuilder`; these
 // tests reach the live controller, so they import `panes` directly.
@@ -54,9 +54,9 @@ Widget _app(
   return MaterialApp(
     locale: locale,
     localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
+      cruxMaterialLocalizationsDelegate,
       GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
+      cruxCupertinoLocalizationsDelegate,
     ],
     supportedLocales: const [
       Locale('en'),

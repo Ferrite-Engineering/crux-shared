@@ -3,7 +3,7 @@
 
 import 'package:crux_keybindings/src/key_binding.dart';
 import 'package:crux_keybindings/src/widgets/key_binding_editor_metrics.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 
 /// An inline key-capture field: while focused it listens for the next chord and

@@ -1,11 +1,11 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_toolbar/src/toolbar_button.dart';
 import 'package:crux_toolbar/src/toolbar_item.dart';
 import 'package:crux_toolbar/src/toolbar_metrics.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
 
 /// A grouped tool button.
 ///

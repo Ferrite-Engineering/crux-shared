@@ -3,8 +3,8 @@
 
 import 'dart:math' as math;
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/src/widgets/window_caption_buttons.dart';
-import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// VS Code-style custom title bar for the frameless Windows/Linux window:

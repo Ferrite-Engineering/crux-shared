@@ -3,10 +3,10 @@
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show hideCruxSnack, showCruxErrorSnack, showCruxInfoSnack;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_updates/src/models/update_status.dart';
 import 'package:crux_updates/src/providers/update_seam_providers.dart';
 import 'package:crux_updates/src/providers/update_status_provider.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Runs a manual "Check for Updates" and surfaces the result.

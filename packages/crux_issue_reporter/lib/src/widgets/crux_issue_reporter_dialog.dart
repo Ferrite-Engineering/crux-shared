@@ -11,12 +11,12 @@ import 'package:crux_issue_reporter/src/platform_utils.dart';
 import 'package:crux_issue_reporter/src/providers/crux_issue_reporter_providers.dart';
 import 'package:crux_issue_reporter/src/services/crux_issue_reporter_log_buffer.dart';
 import 'package:crux_issue_reporter/src/services/crux_issue_reporter_service.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart'
     show CruxFormRow, CruxFormSection;
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

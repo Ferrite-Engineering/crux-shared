@@ -7,9 +7,9 @@
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
 import 'package:crux_ide_layout/src/crux_toast.dart' show registerCruxToastHost;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 
@@ -48,7 +48,7 @@ Widget _app({Locale locale = const Locale('en')}) => MaterialApp(
     Locale('ko'),
     Locale('zh'),
   ],
-  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  localizationsDelegates: cruxSdkLocalizationsDelegates,
   theme: ThemeData(
     extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],
   ),

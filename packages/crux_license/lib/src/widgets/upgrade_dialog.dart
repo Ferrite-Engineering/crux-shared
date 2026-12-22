@@ -14,7 +14,7 @@ import 'package:crux_license/src/license_tier.dart';
 import 'package:crux_license/src/widgets/feature_tier_badge.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
 import 'package:crux_license/src/widgets/upgrade_dialog_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// [featureName] as it reads inside a sentence: the upgrade dialog's body,
 /// and the "“{feature}” requires LintCrux Pro." snack every product shows

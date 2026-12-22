@@ -5,9 +5,9 @@ import 'package:crux_a11y/crux_a11y_testing.dart';
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override, ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
@@ -508,7 +508,7 @@ void main() {
         child: MaterialApp(
           locale: const Locale('ja'),
           supportedLocales: const [Locale('en'), Locale('ja')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          localizationsDelegates: cruxSdkLocalizationsDelegates,
           home: Scaffold(
             body: CruxCrossProbePanel(
               selection: () => _selection,

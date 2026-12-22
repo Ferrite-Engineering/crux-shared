@@ -5,7 +5,7 @@ import 'package:crux_license/src/license_tier.dart';
 import 'package:crux_license/src/license_tier_provider.dart';
 import 'package:crux_license/src/widgets/feature_tier_badge.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Small colored chip stating the edition the user is RUNNING — "you have

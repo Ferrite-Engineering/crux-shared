@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_focus_ring_borders.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 
 /// Whether a host gets the Crux Desktop layer: macOS, Windows, Linux and
 /// every web build get it at any window size; iOS and Android keep the

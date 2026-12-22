@@ -6,7 +6,7 @@ import 'dart:math' as math;
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_ide_layout/src/crux_control_style.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 
 /// One choice of a [CruxPopUpButton].

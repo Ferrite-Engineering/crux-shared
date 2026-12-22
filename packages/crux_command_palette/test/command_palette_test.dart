@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_command_palette/src/command_palette.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Minimal product-style action enum used to exercise the generic widget.
@@ -98,7 +98,7 @@ Future<_PaletteHarness> _pumpPaletteRoute(
     MaterialApp(
       locale: locale,
       supportedLocales: _localeSweep,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      localizationsDelegates: cruxSdkLocalizationsDelegates,
       home: Builder(
         builder: (context) => Scaffold(
           key: const Key('palette-host-route'),

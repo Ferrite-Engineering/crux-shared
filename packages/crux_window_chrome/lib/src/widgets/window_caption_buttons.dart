@@ -3,7 +3,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// The minimize / maximize-restore / close buttons drawn at the right edge of

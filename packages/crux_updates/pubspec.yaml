@@ -19,6 +19,8 @@ dependencies:
   # The suite toasts the manual check reports through.
   crux_ide_layout:
     path: ../crux_ide_layout
+  crux_material:
+    path: ../crux_material
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.3.1

@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_table/src/table_metrics.dart';
-import 'package:flutter/material.dart';
 
 /// A text cell in a table's body row, sized by [flex] like its header.
 ///

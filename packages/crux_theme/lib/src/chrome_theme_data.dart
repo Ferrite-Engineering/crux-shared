@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxChromeColors;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
 import 'package:crux_theme/src/crux_theme_extension.dart';
 import 'package:crux_theme/src/theme_registry.dart';
 import 'package:crux_theme/src/theme_token_category.dart';
-import 'package:flutter/material.dart';
 
 /// The conventional `chrome` token category id used by suite presets.
 ///

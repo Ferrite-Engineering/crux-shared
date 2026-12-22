@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_policy/crux_policy.dart' show PolicySource;
 import 'package:crux_settings_ui/src/crux_policy_lock_note.dart';
-import 'package:flutter/material.dart';
 
 /// The English lock sentence, used when no [CruxPolicyLockScope] is mounted.
 ///

@@ -8,10 +8,10 @@ import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show CruxDialog, showCruxDialog;
 import 'package:crux_license/crux_license.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The cross-suite About dialog / screen.

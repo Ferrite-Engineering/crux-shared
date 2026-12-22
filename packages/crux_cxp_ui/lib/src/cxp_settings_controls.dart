@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart'
     show CruxFormRow, CruxFormSection;
-import 'package:flutter/material.dart';
 
 /// Localized strings for [CruxCxpSettingsControls]. Every user-visible
 /// string arrives from the host app's `L10N`, so the shared widget stays

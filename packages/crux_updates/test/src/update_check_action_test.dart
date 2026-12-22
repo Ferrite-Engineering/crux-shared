@@ -4,8 +4,8 @@
 import 'dart:async';
 
 import 'package:crux_app_info/crux_app_info.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_updates/crux_updates.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_dock/src/dock_entry.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Height of the dock's tab strip / header row, in logical pixels.
 const double kCruxDockStripHeight = 32;

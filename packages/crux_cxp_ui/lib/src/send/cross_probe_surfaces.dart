@@ -10,7 +10,7 @@ import 'package:crux_cxp_ui/src/runtime/cxp_runtime.dart';
 import 'package:crux_cxp_ui/src/send/cross_probe_dispatcher.dart';
 import 'package:crux_cxp_ui/src/send/cross_probe_targets.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Lets a product reword a shared line that is genuinely its own (the port

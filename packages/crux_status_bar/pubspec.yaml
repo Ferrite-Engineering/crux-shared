@@ -16,6 +16,8 @@ environment:
 resolution: workspace
 
 dependencies:
+  crux_material:
+    path: ../crux_material
   crux_theme:
     path: ../crux_theme
   flutter:

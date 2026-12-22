@@ -55,7 +55,7 @@ import 'package:crux_a11y/crux_a11y.dart'
         CruxScrollRegion,
         CruxSwitch,
         holdFocusRingUntilKeyboardNavigation;
-import 'package:flutter/material.dart' show Slider;
+import 'package:crux_material/crux_material.dart' show Slider;
 
 export 'src/crux_pressable.dart' hide cruxFocusRingWidth;
 export 'src/crux_slider.dart';

@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_updates/src/crux_update_strings.dart';
 import 'package:crux_updates/src/widgets/update_banner_metrics.dart';
-import 'package:flutter/material.dart';
 
 /// Non-intrusive "an update is available" strip rendered above the routed app
 /// content when `updateStatusProvider` reports an available version.

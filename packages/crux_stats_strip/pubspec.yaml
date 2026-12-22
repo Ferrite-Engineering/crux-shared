@@ -14,6 +14,8 @@ environment:
 resolution: workspace
 
 dependencies:
+  crux_material:
+    path: ../crux_material
   # kCruxTechnicalValueStyle, the face of the segment values.
   crux_theme:
     path: ../crux_theme

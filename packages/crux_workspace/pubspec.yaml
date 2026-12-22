@@ -18,6 +18,8 @@ dependencies:
     path: ../crux_ide_layout
   crux_io:
     path: ../crux_io
+  crux_material:
+    path: ../crux_material
   crux_theme:
     path: ../crux_theme
   flutter:

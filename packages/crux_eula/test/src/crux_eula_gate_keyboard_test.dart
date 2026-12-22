@@ -19,7 +19,7 @@
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_a11y/crux_a11y_testing.dart';
 import 'package:crux_eula/crux_eula.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -3,11 +3,11 @@
 
 import 'dart:async';
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_projects/crux_projects.dart';
 import 'package:crux_projects_ui/src/crux_projects_ui_strings.dart';
 import 'package:crux_projects_ui/src/project_activation_observer.dart';
 import 'package:crux_projects_ui/src/recent_project_reopen.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Cross-suite recent-projects panel.

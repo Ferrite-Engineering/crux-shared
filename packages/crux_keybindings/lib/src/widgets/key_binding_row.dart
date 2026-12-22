@@ -3,8 +3,8 @@
 
 import 'package:crux_keybindings/src/shortcut_label.dart';
 import 'package:crux_keybindings/src/widgets/key_binding_editor_metrics.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// One editable row in a keyboard-shortcut list: an action label and its

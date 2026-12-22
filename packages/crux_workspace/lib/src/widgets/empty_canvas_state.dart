@@ -5,7 +5,7 @@ import 'dart:async';
 
 import 'package:crux_a11y/crux_a11y.dart'
     show holdFocusRingUntilKeyboardNavigation;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Centered "nothing is open yet" splash rendered when the workspace has zero
 /// tabs.

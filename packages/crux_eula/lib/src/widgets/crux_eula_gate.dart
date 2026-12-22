@@ -10,7 +10,7 @@ import 'package:crux_eula/src/providers/eula_acceptance_store.dart';
 import 'package:crux_eula/src/providers/eula_seam_providers.dart';
 import 'package:crux_eula/src/widgets/eula_acceptance_dialog.dart';
 import 'package:crux_eula/src/widgets/eula_metrics.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mounts the licence agreement over the routed app content until it is

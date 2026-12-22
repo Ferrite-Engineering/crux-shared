@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/src/window_bounds.dart';
-import 'package:flutter/material.dart';
 
 /// Web (no `dart:io`) stub of the window-chrome facade. Selected by the
 /// conditional export in `window_chrome.dart` when `dart:io` is unavailable,

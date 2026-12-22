@@ -18,6 +18,8 @@ dependencies:
   # rows read to choose their layout.
   crux_ide_layout:
     path: ../crux_ide_layout
+  crux_material:
+    path: ../crux_material
   # Pure Dart, for PolicySource: CruxPolicyLock is keyed on the resolved
   # source. The edge runs this way only; crux_policy never imports UI.
   crux_policy:

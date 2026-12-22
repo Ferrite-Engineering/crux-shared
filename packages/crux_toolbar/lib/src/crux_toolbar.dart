@@ -1,12 +1,12 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show CruxChromeColors;
 import 'package:crux_toolbar/src/toolbar_button.dart';
 import 'package:crux_toolbar/src/toolbar_item.dart';
 import 'package:crux_toolbar/src/toolbar_metrics.dart';
 import 'package:crux_toolbar/src/toolbar_split_button.dart';
-import 'package:flutter/material.dart';
 
 /// The application toolbar every EDACrux product renders.
 ///

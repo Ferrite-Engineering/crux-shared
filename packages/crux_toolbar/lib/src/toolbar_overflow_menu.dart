@@ -3,9 +3,9 @@
 
 import 'package:crux_keybindings/crux_keybindings.dart'
     show formatShortcutLabel;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show CruxChromeColors;
 import 'package:crux_toolbar/src/toolbar_metrics.dart';
-import 'package:flutter/material.dart';
 
 /// One labelled block of actions in a [CruxToolbarOverflowMenu].
 ///

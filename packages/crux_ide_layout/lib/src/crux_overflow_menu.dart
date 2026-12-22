@@ -5,7 +5,7 @@ import 'dart:async';
 
 import 'package:crux_ide_layout/src/crux_desktop_tokens.dart';
 import 'package:crux_ide_layout/src/platform_context_menu.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 
 /// One line of a Crux menu: a [CruxMenuItem], a [CruxSubmenu] or a

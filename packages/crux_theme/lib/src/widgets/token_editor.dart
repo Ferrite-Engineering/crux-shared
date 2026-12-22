@@ -1,13 +1,13 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
 import 'package:crux_theme/src/providers.dart';
 import 'package:crux_theme/src/theme_registry.dart';
 import 'package:crux_theme/src/theme_token_category.dart';
 import 'package:crux_theme/src/widgets/color_swatch.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Single-row editor for one themable color token.

@@ -5,8 +5,8 @@ import 'package:crux_license/src/license_tier.dart';
 import 'package:crux_license/src/widgets/gated_settings_body.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
 import 'package:crux_license/src/widgets/upgrade_dialog_strings.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 
 /// Build a tier-gated `pro.*` Settings category for a Pro overlay's
 /// `extraSettingsCategories` list.

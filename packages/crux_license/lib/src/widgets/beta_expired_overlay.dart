@@ -3,7 +3,7 @@
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_license/src/widgets/beta_expiry_banner.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// Localized strings consumed by [CruxBetaExpiredOverlay].
 ///

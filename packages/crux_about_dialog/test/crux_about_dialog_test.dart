@@ -4,9 +4,9 @@
 import 'package:crux_about_dialog/crux_about_dialog.dart';
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_license/crux_license.dart';
+import 'package:crux_material/crux_material.dart';
+import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -47,9 +47,9 @@ Future<void> _pumpDialog(
       child: MaterialApp(
         locale: locale,
         localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         supportedLocales: const [
           Locale('en'),
@@ -83,9 +83,9 @@ Future<void> _pumpShowHarness(WidgetTester tester) async {
     ProviderScope(
       child: MaterialApp(
         localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
+          cruxMaterialLocalizationsDelegate,
           GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          cruxCupertinoLocalizationsDelegate,
         ],
         home: Builder(
           builder: (context) => TextButton(

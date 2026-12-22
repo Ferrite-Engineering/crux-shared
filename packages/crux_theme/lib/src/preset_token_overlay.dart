@@ -1,8 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart' show Color;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show Color;
 
 /// A product-supplied set of token values layered onto the shared
 /// built-in presets.

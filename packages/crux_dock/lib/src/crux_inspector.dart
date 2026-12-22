@@ -3,8 +3,8 @@
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show CruxPanelEmptyState, announceCrux;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormSection;
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 

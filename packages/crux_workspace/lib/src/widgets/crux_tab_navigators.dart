@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/src/tab_id.dart';
 import 'package:crux_workspace/src/workspace_scopes.dart';
-import 'package:flutter/material.dart';
 
 /// One nested [Navigator] per tab, inside that tab's provider scope.
 ///

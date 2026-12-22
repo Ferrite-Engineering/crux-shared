@@ -3,8 +3,8 @@
 
 import 'dart:convert';
 
+import 'package:crux_material/crux_material.dart' show Brightness, Color;
 import 'package:crux_theme/src/theme_pack.dart';
-import 'package:flutter/material.dart' show Brightness, Color;
 
 /// JSON-document codec for `.crux-theme.json` theme packs.
 ///

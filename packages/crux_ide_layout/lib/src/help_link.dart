@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/src/external_open.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// A small, unobtrusive help icon that opens [url] in the system browser —
 /// the suite-standard contextual documentation link. A link no browser opens

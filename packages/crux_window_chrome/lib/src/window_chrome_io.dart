@@ -4,11 +4,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/src/exit_on_termination_signal.dart';
 import 'package:crux_window_chrome/src/exit_on_window_close.dart';
 import 'package:crux_window_chrome/src/widgets/window_title_bar.dart';
 import 'package:crux_window_chrome/src/window_bounds.dart';
-import 'package:flutter/material.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 

@@ -4,8 +4,8 @@
 import 'dart:math' as math;
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxDialog;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_settings_master_detail.dart';
-import 'package:flutter/material.dart';
 
 /// Opens the suite's Settings surface with the shared chrome: a modal
 /// dialog on desktop, a pushed full-screen route on mobile.

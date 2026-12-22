@@ -5,8 +5,8 @@ import 'package:crux_license/src/crux_product.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
 import 'package:crux_license/src/widgets/license_panel.dart';
 import 'package:crux_license/src/widgets/license_panel_strings.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
-import 'package:flutter/material.dart';
 
 /// Rail icon for the License category. A key, because that is the noun the
 /// purchase email uses and the thing the user is looking for.

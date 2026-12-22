@@ -21,6 +21,8 @@ dependencies:
   # screenshot and say so when no browser or file manager could.
   crux_ide_layout:
     path: ../crux_ide_layout
+  crux_material:
+    path: ../crux_material
   # `CruxFormRow.checkbox`, the category rows.
   crux_settings_ui:
     path: ../crux_settings_ui

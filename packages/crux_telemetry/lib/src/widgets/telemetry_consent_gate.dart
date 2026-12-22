@@ -4,13 +4,13 @@
 import 'dart:async' show unawaited;
 
 import 'package:crux_a11y/crux_a11y.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_telemetry/src/models/telemetry_consent_state.dart';
 import 'package:crux_telemetry/src/providers/telemetry_consent_store.dart';
 import 'package:crux_telemetry/src/providers/telemetry_consent_ui_providers.dart';
 import 'package:crux_telemetry/src/providers/telemetry_seam_providers.dart';
 import 'package:crux_telemetry/src/widgets/telemetry_consent_disclosure.dart';
 import 'package:crux_telemetry/src/widgets/telemetry_consent_metrics.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mounts the first-launch telemetry disclosure over the routed app content.

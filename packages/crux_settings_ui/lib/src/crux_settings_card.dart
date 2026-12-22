@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// A rounded, bordered "grouped list" card for a Settings detail pane.
 ///

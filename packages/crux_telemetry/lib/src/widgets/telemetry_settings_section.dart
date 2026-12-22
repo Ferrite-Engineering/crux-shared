@@ -4,6 +4,7 @@
 import 'dart:async' show unawaited;
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxInfoSnack;
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:crux_telemetry/src/crux_telemetry_strings.dart';
 import 'package:crux_telemetry/src/models/telemetry_consent_state.dart';
@@ -12,7 +13,6 @@ import 'package:crux_telemetry/src/providers/telemetry_consent_ui_providers.dart
 import 'package:crux_telemetry/src/providers/telemetry_installation_id.dart';
 import 'package:crux_telemetry/src/providers/telemetry_seam_providers.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings/crux_settings.dart';
 import 'package:crux_settings_ui/src/crux_settings_control_tile.dart';
-import 'package:flutter/material.dart';
 
 /// The auto-reload mode selector for the General settings category — one
 /// shared control so every Crux app presents the same segmented

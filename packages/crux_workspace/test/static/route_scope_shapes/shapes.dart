@@ -16,7 +16,7 @@
 // This file is deliberately outside `lib/`, so the production scan never sees
 // it; it is resolved on its own by the shape test.
 
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Stands in for a per-tab provider — `hierarchyTreeProvider` in the NetCrux

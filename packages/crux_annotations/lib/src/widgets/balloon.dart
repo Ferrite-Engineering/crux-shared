@@ -4,7 +4,7 @@
 import 'package:crux_annotations/src/widgets/double_tap_region.dart';
 import 'package:crux_annotations/src/widgets/inline_editor.dart';
 import 'package:crux_annotations/src/widgets/number_dot.dart';
-import 'package:flutter/material.dart';
+import 'package:crux_material/crux_material.dart';
 
 /// The key of a balloon's text, the double-tap target that opens its editor.
 const ValueKey<String> kCruxCalloutBalloonTextKey = ValueKey<String>(

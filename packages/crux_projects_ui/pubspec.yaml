@@ -17,6 +17,8 @@ dependencies:
   # showCruxDialog / CruxDialog, the frame the switcher opens in.
   crux_ide_layout:
     path: ../crux_ide_layout
+  crux_material:
+    path: ../crux_material
   crux_projects:
     path: ../crux_projects
   flutter:

@@ -3,8 +3,8 @@
 
 import 'dart:ui';
 
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_focus_ring_borders.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _ring = BorderSide(color: Color(0xFF00AAFF), width: 2);

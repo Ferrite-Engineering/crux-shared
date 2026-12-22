@@ -5,8 +5,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/crux_workspace.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

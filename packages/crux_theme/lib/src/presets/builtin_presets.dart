@@ -1,9 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_material/crux_material.dart' show Brightness, Color;
 import 'package:crux_theme/src/crux_color_theme.dart';
 import 'package:crux_theme/src/theme_registry.dart';
-import 'package:flutter/material.dart' show Brightness, Color;
 
 /// Returns the six built-in `CruxColorTheme` presets keyed by id.
 ///
