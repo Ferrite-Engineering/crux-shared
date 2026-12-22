@@ -43,6 +43,19 @@ void main() {
     });
   });
 
+  group('LicenseTierNames.englishName', () {
+    test('names every tier in fixed English', () {
+      expect(
+        [for (final tier in LicenseTier.values) tier.englishName],
+        ['Open Core', 'EDU', 'Pro', 'Enterprise'],
+      );
+    });
+
+    test('an EDU-gated refusal reads as Pro through featureEquivalent', () {
+      expect(LicenseTier.edu.featureEquivalent.englishName, 'Pro');
+    });
+  });
+
   group('NoopLicenseValidator', () {
     test('grants nothing, whatever it is handed', () async {
       const validator = NoopLicenseValidator();

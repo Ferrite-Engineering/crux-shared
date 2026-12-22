@@ -422,6 +422,8 @@ enum LicenseTier
 extension LicenseTierFeatures on LicenseTier
   get featureEquivalent -> LicenseTier
   get isEducational -> bool
+extension LicenseTierNames on LicenseTier
+  get englishName -> String
 sealed class LicenseValidation
   const LicenseValidation()
   get grant -> LicenseGrant?

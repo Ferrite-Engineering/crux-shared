@@ -73,3 +73,22 @@ extension LicenseTierFeatures on LicenseTier {
   /// tier — EDU is not a feature-required tier (see [featureEquivalent]).
   bool get isEducational => this == LicenseTier.edu;
 }
+
+/// Fixed English names for [LicenseTier] values.
+extension LicenseTierNames on LicenseTier {
+  /// The tier's English name: `Open Core`, `EDU`, `Pro` or `Enterprise`.
+  ///
+  /// For text that is not localized: headless CLI notes, remote-control
+  /// protocol errors, and the Pro, EDU and Enterprise edition labels, which
+  /// are proper nouns in every locale. `Open Core` is translated, so a
+  /// user-facing label takes the localized string for that tier. A refusal
+  /// that names the tier a feature needs passes
+  /// [LicenseTierFeatures.featureEquivalent] first, so an EDU-gated feature
+  /// reads as Pro.
+  String get englishName => switch (this) {
+    LicenseTier.openCore => 'Open Core',
+    LicenseTier.edu => 'EDU',
+    LicenseTier.pro => 'Pro',
+    LicenseTier.enterprise => 'Enterprise',
+  };
+}

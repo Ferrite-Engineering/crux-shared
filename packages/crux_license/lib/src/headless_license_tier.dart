@@ -295,7 +295,7 @@ class HeadlessLicenseTierResolver {
     switch (validation) {
       case LicenseAccepted(:final grant):
         return _resolved(grant.tier, <String>[
-          'license: ${_tierName(grant.tier)} from $label.',
+          'license: ${grant.tier.englishName} from $label.',
         ]);
       case LicenseExpired(:final grant):
         final expiry = grant.expiry;
@@ -307,7 +307,7 @@ class HeadlessLicenseTierResolver {
             evaluation: grant.isEvaluation,
           );
           final note =
-              'license: ${_tierName(kept)} from $label expired on '
+              'license: ${kept.englishName} from $label expired on '
               '${_date(expiry)}; its grace period ends on ${_date(ends)}.';
           return _resolved(kept, <String>[note]);
         }
@@ -381,13 +381,6 @@ class HeadlessLicenseTierResolver {
         notes: List<String>.unmodifiable(notes),
         betaPeriod: betaPeriod,
       );
-
-  static String _tierName(LicenseTier tier) => switch (tier) {
-    LicenseTier.openCore => 'Open Core',
-    LicenseTier.edu => 'EDU',
-    LicenseTier.pro => 'Pro',
-    LicenseTier.enterprise => 'Enterprise',
-  };
 
   static String _date(DateTime at) =>
       at.toUtc().toIso8601String().substring(0, 10);
