@@ -30,11 +30,20 @@ import 'package:flutter/widgets.dart';
 ///
 /// **Keyboard.** The router's `Navigator` (go_router's, and
 /// `MaterialApp.router`'s generally) hands Tab to the enclosing scope at a
-/// route's first and last control (`TraversalEdgeBehavior.parentScope`), and
-/// the enclosing scope is the window's, so Tab and Shift+Tab run from the
-/// page through every strip and back without a strip ever taking focus on its
-/// own. `MaterialApp(home: ...)` is different: it wraps its `Navigator` in a
-/// closed-loop scope of its own, which keeps Tab inside the routes.
+/// route's first and last control (`TraversalEdgeBehavior.parentScope`), so
+/// Tab and Shift+Tab run from the page through every strip and back without a
+/// strip ever taking focus on its own.
+///
+/// Since Flutter 3.50 (flutter/flutter#192601) `WidgetsApp` wraps the routed
+/// content in a `FocusScope` ('Navigator Scope') for the router as well as for
+/// `home:`, and that scope is closed-loop, so Tab wrapped inside the routes and
+/// never reached a strip. This widget releases that one scope: when the
+/// builder's `child` is the framework's `FocusScope`, its node is set to
+/// `TraversalEdgeBehavior.parentScope` after each build, so at its edge Tab
+/// moves on to the window's scope and the strips, as it did on 3.47. Only the
+/// scope the builder hands over is touched; a route's own scope, a dialog's
+/// included, keeps its edge behaviour. The same release applies to
+/// `MaterialApp(home: ...)`, whose `Navigator` has had that scope all along.
 ///
 /// **Dialogs.** A dialog keeps Tab inside itself
 /// (`TraversalEdgeBehavior.closedLoop`, which `showDialog` and
@@ -59,6 +68,15 @@ class CruxRoutedContent extends StatefulWidget {
 }
 
 class _CruxRoutedContentState extends State<CruxRoutedContent> {
+  /// A plain, unfocusable node around the routed content, so the framework's
+  /// 'Navigator Scope' is its direct child in the focus tree and can be found
+  /// without relying on a debug label.
+  final FocusNode _anchor = FocusNode(
+    debugLabel: 'CruxRoutedContent',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -70,12 +88,36 @@ class _CruxRoutedContentState extends State<CruxRoutedContent> {
   }
 
   @override
+  void dispose() {
+    _anchor.dispose();
+    super.dispose();
+  }
+
+  /// Opens the framework's closed-loop 'Navigator Scope' to its parent; see
+  /// "Keyboard" on [CruxRoutedContent]. Runs after the frame because that
+  /// scope's node is created while its element mounts, after this build.
+  void _releaseRouterScope() {
+    if (!mounted || widget.child is! FocusScope) return;
+    for (final node in _anchor.children) {
+      if (node is FocusScopeNode &&
+          node.traversalEdgeBehavior == TraversalEdgeBehavior.closedLoop) {
+        node.traversalEdgeBehavior = TraversalEdgeBehavior.parentScope;
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final child = widget.child;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _releaseRouterScope());
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: child ?? const SizedBox.shrink(),
+      child: Focus(
+        focusNode: _anchor,
+        includeSemantics: false,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }
