@@ -174,13 +174,74 @@ class _Barrel {
       '${basename.substring(0, basename.length - '.dart'.length)}.api.txt';
 }
 
+/// Packages that ship inside the Flutter SDK. A barrel that re-exports one of
+/// their libraries directly (`crux_material` re-exports
+/// `package:flutter/material.dart`) is recorded by that `export` line, not by
+/// the thousands of SDK symbols behind it: the golden tracks what crux-shared
+/// decides, and a Flutter bump is reviewed as a Flutter bump.
+const _sdkPackages = {'flutter', 'flutter_localizations'};
+
+bool _isSdkLibrary(LibraryElement? library) {
+  final uri = library?.uri;
+  return uri != null &&
+      uri.scheme == 'package' &&
+      uri.pathSegments.isNotEmpty &&
+      _sdkPackages.contains(uri.pathSegments.first);
+}
+
+/// Whether [name] (a getter, or a setter as `name=`) passes [combinators].
+bool _passesCombinators(List<NamespaceCombinator> combinators, String name) {
+  final base = name.endsWith('=') ? name.substring(0, name.length - 1) : name;
+  for (final c in combinators) {
+    if (c is ShowElementCombinator && !c.shownNames.contains(base)) {
+      return false;
+    }
+    if (c is HideElementCombinator && c.hiddenNames.contains(base)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+String _renderSdkExport(LibraryExport export) {
+  final buffer = StringBuffer('export ${export.exportedLibrary!.uri}');
+  for (final c in export.combinators) {
+    if (c is ShowElementCombinator) {
+      buffer.write(' show ${(c.shownNames.toList()..sort()).join(', ')}');
+    } else if (c is HideElementCombinator) {
+      buffer.write(' hide ${(c.hiddenNames.toList()..sort()).join(', ')}');
+    }
+  }
+  return buffer.toString();
+}
+
 String _renderLibrary(String importUri, LibraryElement library) {
   final lines = <String>[];
   final namespace = library.exportNamespace.definedNames2;
   final names = namespace.keys.toList()..sort();
 
+  // Direct re-exports of Flutter SDK libraries: one line each, and the
+  // symbols they bring in are not expanded below.
+  final sdkExports =
+      library.firstFragment.libraryExports
+          .where((e) => _isSdkLibrary(e.exportedLibrary))
+          .toList()
+        ..sort((a, b) => _renderSdkExport(a).compareTo(_renderSdkExport(b)));
+  final collapsed = <String>{};
+  for (final export in sdkExports) {
+    lines.add(_renderSdkExport(export));
+    final exported = export.exportedLibrary!.exportNamespace.definedNames2;
+    for (final entry in exported.entries) {
+      if (_passesCombinators(export.combinators, entry.key) &&
+          identical(namespace[entry.key], entry.value)) {
+        collapsed.add(entry.key);
+      }
+    }
+  }
+
   for (final name in names) {
     if (name.startsWith('_')) continue;
+    if (collapsed.contains(name)) continue;
     final element = namespace[name]!;
     lines.addAll(_renderTopLevel(name, element));
   }

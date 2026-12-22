@@ -55,6 +55,7 @@ workspace:
   - packages/crux_a11y
   - packages/crux_table
   - packages/crux_annotations
+  - packages/crux_material
 
 dev_dependencies:
   melos: ^8.6.0

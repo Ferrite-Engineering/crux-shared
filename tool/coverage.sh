@@ -78,6 +78,7 @@ fi
 # crux_a11y, crux_audit, crux_policy, crux_signing and crux_sqlite were added
 # later and seeded the same way, from measured minus two points.
 # crux_shortcut_action is `none`: two declarations, zero executable lines.
+# crux_material is `none` too: a re-export and three constants.
 #
 # crux_projects was re-seeded (measured minus two) when the persistent
 # registry left the package for the Pro overlays' private shared code. Nothing
@@ -109,6 +110,7 @@ crux_issue_reporter:87
 crux_keybindings:95
 crux_license:94
 crux_linux_integration:81
+crux_material:none
 crux_mcp:95
 crux_menu_bar:94
 crux_netlist:96

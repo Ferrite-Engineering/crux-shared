@@ -1,0 +1,26 @@
+name: crux_material
+description: >-
+  The suite's one import of Flutter's in-SDK Material library. Flutter 3.50
+  deprecates package:flutter/material.dart in favour of package:material_ui, a
+  diverged fork with its own ThemeData; every suite file imports this package
+  instead, so the in-SDK widgets (and today's pixels) stay until the suite
+  moves to material_ui deliberately, in one place.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.0.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.0.0

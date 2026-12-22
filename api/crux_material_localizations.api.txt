@@ -1,0 +1,13 @@
+# Public API surface of package:crux_material/crux_material_localizations.dart
+#
+# GENERATED — do not edit by hand.
+# Regenerate with: tool/api-snapshot.sh --write
+#
+# Every line is a symbol a consuming product can reach. A line that
+# disappears or changes shape is a breaking change for all four
+# products; a line that appears is new public surface to justify.
+
+export package:flutter_localizations/flutter_localizations.dart show GlobalWidgetsLocalizations
+get cruxCupertinoLocalizationsDelegate -> LocalizationsDelegate<CupertinoLocalizations>
+get cruxMaterialLocalizationsDelegate -> LocalizationsDelegate<MaterialLocalizations>
+get cruxSdkLocalizationsDelegates -> List<LocalizationsDelegate<Object?>>
