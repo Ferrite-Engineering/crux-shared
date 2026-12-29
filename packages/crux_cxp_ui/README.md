@@ -150,6 +150,20 @@ of asking for attention, and asks for attention when the window did not come
 forward. The handler never sees the key. A broadcast, the fire-and-forget
 `sendTo` and a `notify_selection` never hand the foreground over.
 
+**Cursor following and signal values** (CXP §9.12 to §9.14). A peer's
+`notify_cursor` reaches `CruxCxpRequestHandler.cursor` (the connector
+subscribes to it); a product that follows the cursor never broadcasts a
+`notify_cursor` for the move it makes there. A peer's `request_signal_values`
+reaches `CruxCxpRequestHandler.signalValues`, whose default declines, so every
+product acknowledges it; the product answers with a
+`CruxCxpSignalValuesResult` built with `matchCxpSignalPaths` and
+`CxpSignalValue.fromBits`, and an answer that does not answer the request one
+for one is declined with `handlerFailedReason`. To ask a peer,
+`CruxCxpRuntime.requestSignalValues` sends the request and waits for the
+acknowledgement that answers it, one request in flight per peer; show the
+values with the acknowledgement's `time`. Cursor moves and value requests stay
+out of the event log.
+
 ```dart
 cruxCxpForegroundHandoffProvider.overrideWithValue(
   CruxCxpForegroundHandoff(
