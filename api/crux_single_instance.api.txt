@@ -8,17 +8,56 @@
 # products; a line that appears is new public surface to justify.
 
 class SingleInstance
-  SingleInstance({Duration timeout, Map<String, String>? environment, SingleInstanceTransport? transport, String? directory, required SingleInstanceLinkPolicy policy, required String appId})
-  claim({String? link}) -> Future<SingleInstanceClaim>
+  SingleInstance({Duration timeout, Map<String, String>? environment, SingleInstanceFilePolicy? filePolicy, SingleInstanceTransport? transport, String? directory, required SingleInstanceLinkPolicy policy, required String appId})
+  claim({List<String>? files, String? link, bool activateIfRunning}) -> Future<SingleInstanceClaim>
   final appId: String
   final directory: String?
   final environment: Map<String, String>?
+  final filePolicy: SingleInstanceFilePolicy?
   final policy: SingleInstanceLinkPolicy
   final timeout: Duration
   final transport: SingleInstanceTransport?
+final class SingleInstanceActivate extends SingleInstanceDelivery
+  const SingleInstanceActivate()
+  ==(Object other) -> bool
+  get hashCode -> int
+  toString() -> String
 sealed class SingleInstanceClaim
   const SingleInstanceClaim()
 final class SingleInstanceDelivered extends SingleInstanceClaim
+sealed class SingleInstanceDelivery
+  const SingleInstanceDelivery()
+class SingleInstanceFilePolicy
+  SingleInstanceFilePolicy({int maxFiles, int maxPathBytes, required Iterable<String> extensions})
+  accepts(List<String> paths) -> bool
+  check(List<String> paths) -> SingleInstanceFileRejection?
+  checkWithout(List<String> paths, SingleInstanceFileRejection skipped) -> SingleInstanceFileRejection?
+  final extensions: Set<String>
+  final maxFiles: int
+  final maxPathBytes: int
+  static const defaultMaxFiles: int
+  static const defaultMaxPathBytes: int
+enum SingleInstanceFileRejection
+  static const badLength: SingleInstanceFileRejection
+  static const extensionNotDeclared: SingleInstanceFileRejection
+  static const forbiddenCharacter: SingleInstanceFileRejection
+  static const noFiles: SingleInstanceFileRejection
+  static const notAFile: SingleInstanceFileRejection
+  static const notAbsolute: SingleInstanceFileRejection
+  static const notFound: SingleInstanceFileRejection
+  static const tooMany: SingleInstanceFileRejection
+final class SingleInstanceFiles extends SingleInstanceDelivery
+  SingleInstanceFiles(Iterable<String> paths)
+  ==(Object other) -> bool
+  final paths: List<String>
+  get hashCode -> int
+  toString() -> String
+final class SingleInstanceLink extends SingleInstanceDelivery
+  const SingleInstanceLink(String link)
+  ==(Object other) -> bool
+  final link: String
+  get hashCode -> int
+  toString() -> String
 class SingleInstanceLinkPolicy
   SingleInstanceLinkPolicy({int maxLinkBytes, required Iterable<String> schemes})
   accepts(String link) -> bool
@@ -34,6 +73,7 @@ enum SingleInstanceLinkRejection
 final class SingleInstancePrimary extends SingleInstanceClaim
   close() -> Future<void>
   get address -> InternetAddress
+  get deliveries -> Stream<SingleInstanceDelivery>
   get links -> Stream<String>
 final class SingleInstanceStandalone extends SingleInstanceClaim
   final detail: String?
@@ -42,7 +82,10 @@ final class SingleInstanceStandalone extends SingleInstanceClaim
 enum SingleInstanceStandaloneReason
   static const anotherInstanceRuns: SingleInstanceStandaloneReason
   static const failed: SingleInstanceStandaloneReason
+  static const filesRejected: SingleInstanceStandaloneReason
   static const linkRejected: SingleInstanceStandaloneReason
+  static const notAccepted: SingleInstanceStandaloneReason
+  static const refused: SingleInstanceStandaloneReason
   static const timedOut: SingleInstanceStandaloneReason
   static const unavailable: SingleInstanceStandaloneReason
 enum SingleInstanceTransport

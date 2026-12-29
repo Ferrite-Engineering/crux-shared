@@ -1,6 +1,6 @@
 name: crux_single_instance
-description: Single-instance link delivery for the EDACrux desktop apps on Windows and Linux — a second launch hands its URL to the running instance over a user-private socket and exits.
-version: 0.1.0
+description: Single-instance delivery for the EDACrux desktop apps on Windows and Linux. A second launch hands its link or files to the running instance, or asks it to come forward, over a user-private socket and exits.
+version: 0.2.0
 publish_to: 'none'
 
 environment:

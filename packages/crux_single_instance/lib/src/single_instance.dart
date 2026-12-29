@@ -4,8 +4,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:crux_single_instance/src/delivery.dart';
 import 'package:crux_single_instance/src/file_mode.dart';
+import 'package:crux_single_instance/src/file_policy.dart';
 import 'package:crux_single_instance/src/link_policy.dart';
 import 'package:crux_single_instance/src/protocol.dart';
 import 'package:crux_single_instance/src/rendezvous.dart';
@@ -15,18 +18,34 @@ sealed class SingleInstanceClaim {
   const SingleInstanceClaim();
 }
 
-/// This process is the running instance: links other launches receive arrive
-/// on [links]. A link this process was itself launched with is not among
-/// them; the caller opens that one.
+/// This process is the running instance: what later launches hand over
+/// arrives on [deliveries], or, for an application that takes only links, on
+/// [links]. What this process was itself launched with is not among them; the
+/// caller opens that.
 final class SingleInstancePrimary extends SingleInstanceClaim {
   SingleInstancePrimary._(this._host);
 
   final _PrimaryHost _host;
 
-  /// Links handed over by later launches, each one accepted by the policy.
-  /// Single-subscription, and buffered until listened to, so a link that
-  /// arrives during startup waits rather than being lost.
-  Stream<String> get links => _host.links.stream;
+  /// Everything later launches hand over, each delivery accepted by the
+  /// policy for its kind: [SingleInstanceLink]s; [SingleInstanceFiles] when
+  /// the [SingleInstance] has a `filePolicy`; and [SingleInstanceActivate]
+  /// when this process claimed with `activateIfRunning`. Single-subscription,
+  /// and buffered until listened to, so a delivery that arrives during
+  /// startup waits rather than being lost.
+  ///
+  /// Listen to this or to [links], not both.
+  Stream<SingleInstanceDelivery> get deliveries => _host.deliveries.stream;
+
+  /// The links among [deliveries], for an application that takes nothing
+  /// else: one that gives no `filePolicy` and never claims with
+  /// `activateIfRunning` is handed nothing but links. Single-subscription and
+  /// buffered, as [deliveries] is.
+  ///
+  /// Listen to this or to [deliveries], not both.
+  Stream<String> get links => deliveries.expand(
+    (delivery) => [if (delivery case SingleInstanceLink(:final link)) link],
+  );
 
   /// The address the running instance listens on: a Unix domain socket path
   /// or `127.0.0.1`, never anything wider.
@@ -38,23 +57,41 @@ final class SingleInstancePrimary extends SingleInstanceClaim {
   Future<void> close() => _host.close();
 }
 
-/// The link was handed to the running instance. The caller exits.
+/// The link, the files or the activation request was handed to the running
+/// instance, which took it. The caller exits.
 final class SingleInstanceDelivered extends SingleInstanceClaim {
   const SingleInstanceDelivered._();
 }
 
 /// Why a launch runs on its own.
 enum SingleInstanceStandaloneReason {
-  /// Another instance is running and this launch carried no link, so there
-  /// was nothing to hand over: an ordinary second window.
+  /// Another instance is running and this launch carried no link and no
+  /// files and did not ask it to come forward, so there was nothing to hand
+  /// over: an ordinary second window.
   anotherInstanceRuns,
 
   /// This launch's link failed the policy. The caller opens it, so the
   /// application's own parser reports it to the user.
   linkRejected,
 
-  /// Another instance holds the lock but did not take the link in time: it
-  /// is busy, still starting, or not one this version can talk to.
+  /// This launch's files failed the file policy, or the [SingleInstance] has
+  /// no file policy. The caller opens them, so the application reports what
+  /// is wrong with them to the user.
+  filesRejected,
+
+  /// The running instance does not take this kind of delivery: it is an
+  /// older version that takes only links, it has no file policy, or it did
+  /// not claim with `activateIfRunning`. Nothing was sent. The caller opens
+  /// what it was launched with, or a second window.
+  notAccepted,
+
+  /// The running instance proved it holds the token and then refused the
+  /// delivery: its policy, which decides, did not accept it. The caller opens
+  /// what it was launched with.
+  refused,
+
+  /// Another instance holds the lock but did not take the delivery in time:
+  /// it is busy, still starting, or not one this version can talk to.
   timedOut,
 
   /// No directory private to this user could be found or made, an
@@ -67,7 +104,7 @@ enum SingleInstanceStandaloneReason {
 }
 
 /// This launch runs on its own, as it would without this package. If it was
-/// launched with a link, the caller opens it.
+/// launched with a link or files, the caller opens them.
 final class SingleInstanceStandalone extends SingleInstanceClaim {
   const SingleInstanceStandalone._(this.reason, [this.detail]);
 
@@ -104,8 +141,10 @@ const int _maxSocketPathBytes = 103;
 final Map<String, RandomAccessFile?> _locksHeldHere =
     <String, RandomAccessFile?>{};
 
-/// One link per desktop session: a launch that carries a link hands it to the
-/// instance already running and exits, instead of opening a second window.
+/// One instance per desktop session: a launch that carries a link or files
+/// hands them to the instance already running and exits, instead of opening a
+/// second window, and a launch with nothing to open can ask the running
+/// instance to come forward.
 ///
 /// Call [claim] early in startup, before any window is shown:
 ///
@@ -126,14 +165,16 @@ final Map<String, RandomAccessFile?> _locksHeldHere =
 ///
 /// The design, and what it trusts, is in this package's README.
 class SingleInstance {
-  /// Coordinates the instances of [appId], accepting links under [policy].
+  /// Coordinates the instances of [appId], accepting links under [policy]
+  /// and, when [filePolicy] is given, files under it.
   ///
   /// [timeout] bounds how long a launch waits for a running instance to take
-  /// its link. [directory], [transport] and [environment] replace what is
+  /// its delivery. [directory], [transport] and [environment] replace what is
   /// otherwise read from the platform; they exist for tests.
   SingleInstance({
     required this.appId,
     required this.policy,
+    this.filePolicy,
     this.timeout = const Duration(seconds: 3),
     this.directory,
     this.transport,
@@ -144,10 +185,14 @@ class SingleInstance {
   /// `.`, `_` and `-`, as a reverse-DNS id is.
   final String appId;
 
-  /// What a running instance accepts.
+  /// What a running instance accepts as a link.
   final SingleInstanceLinkPolicy policy;
 
-  /// How long a launch waits for a running instance to take its link.
+  /// What a running instance accepts as files, or null when it takes none:
+  /// a launch with files then runs on its own and opens them itself.
+  final SingleInstanceFilePolicy? filePolicy;
+
+  /// How long a launch waits for a running instance to take its delivery.
   final Duration timeout;
 
   /// The rendezvous directory, in place of the platform's. Still made and
@@ -164,17 +209,55 @@ class SingleInstance {
   /// The overhead a link line carries beyond the link: a proof and a space.
   static const int _linkLineOverhead = 65;
 
-  /// Becomes the running instance, hands [link] to the one already running,
-  /// or says why this launch runs on its own. Never throws.
+  /// Becomes the running instance, hands [link], [files] or an activation
+  /// request to the one already running, or says why this launch runs on its
+  /// own. Never throws.
   ///
-  /// Without a [link], a launch never waits: it becomes the running instance
-  /// when there is none, and runs on its own when there is.
-  Future<SingleInstanceClaim> claim({String? link}) async {
+  /// A launch carries a [link] or [files], not both; an empty [files] is
+  /// none. With [activateIfRunning], a launch with neither asks the running
+  /// instance to come forward and exits once it has agreed; and a launch that
+  /// becomes the running instance agrees to such requests from later
+  /// launches, which arrive on [SingleInstancePrimary.deliveries] as
+  /// [SingleInstanceActivate]. Pass it only from an application that brings
+  /// its window forward when asked.
+  ///
+  /// A launch with nothing to hand over never waits: it becomes the running
+  /// instance when there is none, and runs on its own when there is.
+  Future<SingleInstanceClaim> claim({
+    String? link,
+    List<String>? files,
+    bool activateIfRunning = false,
+  }) async {
     try {
-      if (link != null && !policy.accepts(link)) {
+      final paths = files == null || files.isEmpty
+          ? null
+          : List<String>.unmodifiable(files);
+      if (link != null && paths != null) {
         return const SingleInstanceStandalone._(
-          SingleInstanceStandaloneReason.linkRejected,
+          SingleInstanceStandaloneReason.failed,
+          'a launch hands over a link or files, not both',
         );
+      }
+      final SingleInstanceDelivery? delivery;
+      if (link != null) {
+        if (!policy.accepts(link)) {
+          return const SingleInstanceStandalone._(
+            SingleInstanceStandaloneReason.linkRejected,
+          );
+        }
+        delivery = SingleInstanceLink(link);
+      } else if (paths != null) {
+        final allowed = filePolicy;
+        if (allowed == null || !allowed.accepts(paths)) {
+          return const SingleInstanceStandalone._(
+            SingleInstanceStandaloneReason.filesRejected,
+          );
+        }
+        delivery = SingleInstanceFiles(paths);
+      } else if (activateIfRunning) {
+        delivery = const SingleInstanceActivate();
+      } else {
+        delivery = null;
       }
       final rendezvous = _resolve();
       if (rendezvous == null) {
@@ -186,16 +269,33 @@ class SingleInstance {
       var pause = const Duration(milliseconds: 10);
       while (true) {
         final lock = await _tryLock(rendezvous.lockPath);
-        if (lock != null) return await _becomePrimary(rendezvous, lock);
-        if (link == null) {
+        if (lock != null) {
+          return await _becomePrimary(
+            rendezvous,
+            lock,
+            acceptsActivation: activateIfRunning,
+          );
+        }
+        if (delivery == null) {
           return const SingleInstanceStandalone._(
             SingleInstanceStandaloneReason.anotherInstanceRuns,
           );
         }
         final remaining = deadline.difference(DateTime.now());
         if (remaining <= Duration.zero) break;
-        if (await _deliver(rendezvous, link, remaining)) {
-          return const SingleInstanceDelivered._();
+        switch (await _deliver(rendezvous, delivery, remaining)) {
+          case _Outcome.delivered:
+            return const SingleInstanceDelivered._();
+          case _Outcome.refused:
+            return const SingleInstanceStandalone._(
+              SingleInstanceStandaloneReason.refused,
+            );
+          case _Outcome.notAccepted:
+            return const SingleInstanceStandalone._(
+              SingleInstanceStandaloneReason.notAccepted,
+            );
+          case _Outcome.unreached:
+            break;
         }
         if (!DateTime.now().isBefore(deadline)) break;
         await Future<void>.delayed(pause);
@@ -262,8 +362,9 @@ class SingleInstance {
 
   Future<SingleInstanceClaim> _becomePrimary(
     SingleInstanceRendezvous rendezvous,
-    RandomAccessFile lock,
-  ) async {
+    RandomAccessFile lock, {
+    required bool acceptsActivation,
+  }) async {
     ServerSocket? server;
     try {
       // The lock was free, so whatever socket and advert are here belong to
@@ -284,19 +385,23 @@ class SingleInstance {
         setPosixFileMode(rendezvous.socketPath, 0x180); // 0o600
       }
       final token = generateSingleInstanceSecret();
-      SingleInstanceAdvert(
-        token: token,
-        port: rendezvous.transport == SingleInstanceTransport.loopbackTcp
-            ? server.port
-            : null,
-      ).write(rendezvous.advertPath);
       final host = _PrimaryHost(
         rendezvous: rendezvous,
         lock: lock,
         server: server,
         token: token,
         policy: policy,
-      )..start();
+        filePolicy: filePolicy,
+        acceptsActivation: acceptsActivation,
+      );
+      SingleInstanceAdvert(
+        token: token,
+        port: rendezvous.transport == SingleInstanceTransport.loopbackTcp
+            ? server.port
+            : null,
+        accepts: host.acceptedKinds,
+      ).write(rendezvous.advertPath);
+      host.start();
       return SingleInstancePrimary._(host);
     } on Object catch (e) {
       await server?.close();
@@ -308,16 +413,34 @@ class SingleInstance {
     }
   }
 
-  /// Hands [link] to the running instance. True only when it said it took
-  /// it; any other outcome, including a running instance that cannot prove
-  /// it holds the token, is false and the link is not sent.
-  Future<bool> _deliver(
+  /// Hands [delivery] to the running instance.
+  ///
+  /// The advert says which exchange to speak: the second version when the
+  /// running instance lists it and takes this kind; the first version for a
+  /// link when it lists only that; otherwise nothing is sent and the answer
+  /// is [_Outcome.notAccepted]. [_Outcome.delivered] and [_Outcome.refused]
+  /// are the running instance's answer, and count only after it has proved it
+  /// holds the token; anything else, including a listener that cannot prove
+  /// that, is [_Outcome.unreached], and the delivery is not sent to it.
+  Future<_Outcome> _deliver(
     SingleInstanceRendezvous rendezvous,
-    String link,
+    SingleInstanceDelivery delivery,
     Duration remaining,
   ) async {
     final advert = SingleInstanceAdvert.read(rendezvous.advertPath);
-    if (advert == null) return false;
+    if (advert == null) return _Outcome.unreached;
+    final kinds = advert.accepts;
+    final bool second;
+    if (kinds != null) {
+      if (!kinds.contains(singleInstanceKindName(delivery))) {
+        return _Outcome.notAccepted;
+      }
+      second = true;
+    } else if (delivery is SingleInstanceLink) {
+      second = false;
+    } else {
+      return _Outcome.notAccepted;
+    }
     final InternetAddress address;
     final int port;
     if (rendezvous.transport == SingleInstanceTransport.unixSocket) {
@@ -328,7 +451,7 @@ class SingleInstance {
       port = 0;
     } else {
       final advertised = advert.port;
-      if (advertised == null) return false;
+      if (advertised == null) return _Outcome.unreached;
       address = InternetAddress.loopbackIPv4;
       port = advertised;
     }
@@ -341,37 +464,62 @@ class SingleInstance {
         maxBuffered: kSingleInstanceMaxHandshakeLine,
       );
       final clientNonce = generateSingleInstanceSecret();
-      socket.write('$kSingleInstanceProtocol $clientNonce\n');
+      final greeting = second
+          ? kSingleInstanceProtocolV2
+          : kSingleInstanceProtocolV1;
+      socket.write('$greeting $clientNonce\n');
       final challenge = await reader
           .next(kSingleInstanceMaxHandshakeLine)
           .timeout(remaining);
       final parts = challenge.split(' ');
-      if (parts.length != 2) return false;
+      if (parts.length != 2) return _Outcome.unreached;
       final [serverNonce, serverProof] = parts;
-      if (!isSingleInstanceSecret(serverNonce)) return false;
+      if (!isSingleInstanceSecret(serverNonce)) return _Outcome.unreached;
       final expected = singleInstanceServerProof(
         token: advert.token,
         clientNonce: clientNonce,
         serverNonce: serverNonce,
       );
       if (!singleInstanceConstantTimeEquals(serverProof, expected)) {
-        // Whatever answered does not hold the token: not ours, so the link
-        // is not sent to it.
-        return false;
+        // Whatever answered does not hold the token: not ours, so nothing
+        // is sent to it.
+        return _Outcome.unreached;
       }
-      final clientProof = singleInstanceClientProof(
-        token: advert.token,
-        clientNonce: clientNonce,
-        serverNonce: serverNonce,
-        link: link,
-      );
-      socket.write('$clientProof $link\n');
+      if (second) {
+        final items = singleInstanceDeliveryItems(delivery);
+        final proof = singleInstanceClientProof(
+          token: advert.token,
+          clientNonce: clientNonce,
+          serverNonce: serverNonce,
+          delivery: delivery,
+        );
+        final out = StringBuffer(
+          '$proof ${singleInstanceKindName(delivery)} ${items.length}\n',
+        );
+        for (final item in items) {
+          out.write('$item\n');
+        }
+        socket.write(out);
+      } else {
+        final link = (delivery as SingleInstanceLink).link;
+        final proof = singleInstanceClientProofV1(
+          token: advert.token,
+          clientNonce: clientNonce,
+          serverNonce: serverNonce,
+          link: link,
+        );
+        socket.write('$proof $link\n');
+      }
       final answer = await reader
           .next(kSingleInstanceMaxHandshakeLine)
           .timeout(remaining);
-      return answer == kSingleInstanceAccepted;
+      return switch (answer) {
+        kSingleInstanceAccepted => _Outcome.delivered,
+        kSingleInstanceRefused => _Outcome.refused,
+        _ => _Outcome.unreached,
+      };
     } on Object {
-      return false;
+      return _Outcome.unreached;
     } finally {
       await reader?.cancel();
       socket?.destroy();
@@ -409,6 +557,25 @@ void _deleteQuietly(String path) {
   }
 }
 
+/// What one attempt to hand over a delivery came to.
+enum _Outcome {
+  /// The running instance took it.
+  delivered,
+
+  /// The running instance, having proved it holds the token, refused it.
+  refused,
+
+  /// The advert shows the running instance does not take this kind; nothing
+  /// was sent.
+  notAccepted,
+
+  /// No answer from a listener that proved it holds the token: try again
+  /// until the deadline.
+  unreached,
+}
+
+final RegExp _countPattern = RegExp(r'^(0|[1-9][0-9]{0,5})$');
+
 /// The running instance's listener.
 class _PrimaryHost {
   _PrimaryHost({
@@ -417,6 +584,8 @@ class _PrimaryHost {
     required this.server,
     required this.token,
     required this.policy,
+    required this.filePolicy,
+    required this.acceptsActivation,
   });
 
   /// Connections served at once; more are closed on arrival.
@@ -430,8 +599,33 @@ class _PrimaryHost {
   final ServerSocket server;
   final String token;
   final SingleInstanceLinkPolicy policy;
-  final StreamController<String> links = StreamController<String>();
+  final SingleInstanceFilePolicy? filePolicy;
+  final bool acceptsActivation;
+  final StreamController<SingleInstanceDelivery> deliveries =
+      StreamController<SingleInstanceDelivery>();
   final Set<Socket> _open = <Socket>{};
+
+  /// The kinds the second exchange may carry here, as the advert lists them.
+  Set<String> get acceptedKinds => {
+    'link',
+    if (filePolicy != null) 'files',
+    if (acceptsActivation) 'activate',
+  };
+
+  /// The most a peer may have sent that has not been read yet: every line a
+  /// legitimate launch sends after the server's challenge, at their bounds.
+  int get _maxBuffered {
+    final files = filePolicy;
+    final itemLines = max(
+      policy.maxLinkBytes + 1,
+      files == null ? 0 : files.maxFiles * (files.maxPathBytes + 1),
+    );
+    return max(
+      SingleInstance._maxLinkLine(policy) + 1,
+      kSingleInstanceMaxHandshakeLine + 1 + itemLines,
+    );
+  }
+
   StreamSubscription<Socket>? _accepting;
   bool _closed = false;
 
@@ -452,23 +646,28 @@ class _PrimaryHost {
   }
 
   Future<void> _serve(Socket socket) async {
-    final reader = BoundedLineReader(
-      socket,
-      maxBuffered: SingleInstance._maxLinkLine(policy) + 1,
-    );
+    final reader = BoundedLineReader(socket, maxBuffered: _maxBuffered);
     var accepted = false;
     try {
       await () async {
         final hello = await reader.next(kSingleInstanceMaxHandshakeLine);
         final greeting = hello.split(' ');
-        if (greeting.length != 2 ||
-            greeting[0] != kSingleInstanceProtocol ||
-            !isSingleInstanceSecret(greeting[1])) {
+        if (greeting.length != 2 || !isSingleInstanceSecret(greeting[1])) {
           return;
         }
+        final second = switch (greeting[0]) {
+          kSingleInstanceProtocolV1 => false,
+          kSingleInstanceProtocolV2 => true,
+          _ => null,
+        };
+        if (second == null) return;
         final clientNonce = greeting[1];
         final serverNonce = generateSingleInstanceSecret();
-        final reply = reader.next(SingleInstance._maxLinkLine(policy));
+        final reply = reader.next(
+          second
+              ? kSingleInstanceMaxHandshakeLine
+              : SingleInstance._maxLinkLine(policy),
+        );
         socket.write(
           '$serverNonce ${singleInstanceServerProof(
             token: token,
@@ -477,21 +676,12 @@ class _PrimaryHost {
           )}\n',
         );
         final line = await reply;
-        final space = line.indexOf(' ');
-        if (space < 0) return;
-        final proof = line.substring(0, space);
-        final link = line.substring(space + 1);
-        if (!isSingleInstanceProof(proof)) return;
-        final expected = singleInstanceClientProof(
-          token: token,
-          clientNonce: clientNonce,
-          serverNonce: serverNonce,
-          link: link,
-        );
-        if (!singleInstanceConstantTimeEquals(proof, expected)) return;
-        if (!policy.accepts(link)) return;
+        final delivery = second
+            ? await _readSecond(reader, line, clientNonce, serverNonce)
+            : _readFirst(line, clientNonce, serverNonce);
+        if (delivery == null) return;
         accepted = true;
-        if (!_closed) links.add(link);
+        if (!_closed) deliveries.add(delivery);
       }().timeout(connectionTimeout);
     } on Object {
       // A malformed, oversized, slow or unauthenticated peer is refused.
@@ -507,6 +697,84 @@ class _PrimaryHost {
     await reader.cancel();
     socket.destroy();
     _open.remove(socket);
+  }
+
+  /// The first exchange's third line, `<proof> <link>`: the link, when the
+  /// proof binds it and the link policy accepts it; otherwise null.
+  SingleInstanceLink? _readFirst(
+    String line,
+    String clientNonce,
+    String serverNonce,
+  ) {
+    final space = line.indexOf(' ');
+    if (space < 0) return null;
+    final proof = line.substring(0, space);
+    final link = line.substring(space + 1);
+    if (!isSingleInstanceProof(proof)) return null;
+    final expected = singleInstanceClientProofV1(
+      token: token,
+      clientNonce: clientNonce,
+      serverNonce: serverNonce,
+      link: link,
+    );
+    if (!singleInstanceConstantTimeEquals(proof, expected)) return null;
+    if (!policy.accepts(link)) return null;
+    return SingleInstanceLink(link);
+  }
+
+  /// The second exchange from its third line, `<proof> <kind> <count>`, and
+  /// the count lines after it: the delivery, when this instance takes the
+  /// kind, the count fits it, the proof binds the kind and every item, and
+  /// the kind's policy accepts the items; otherwise null.
+  ///
+  /// The proof is checked before the policy, so nothing about the file system
+  /// is looked at for a peer that cannot prove it holds the token.
+  Future<SingleInstanceDelivery?> _readSecond(
+    BoundedLineReader reader,
+    String header,
+    String clientNonce,
+    String serverNonce,
+  ) async {
+    final parts = header.split(' ');
+    if (parts.length != 3) return null;
+    final [proof, kind, countText] = parts;
+    if (!isSingleInstanceProof(proof)) return null;
+    if (!acceptedKinds.contains(kind)) return null;
+    if (!_countPattern.hasMatch(countText)) return null;
+    final count = int.parse(countText);
+    final files = filePolicy;
+    final int itemBound;
+    switch (kind) {
+      case 'link' when count == 1:
+        itemBound = policy.maxLinkBytes;
+      case 'files' when files != null && count >= 1 && count <= files.maxFiles:
+        itemBound = files.maxPathBytes;
+      case 'activate' when count == 0:
+        itemBound = 0;
+      default:
+        return null;
+    }
+    final items = <String>[
+      for (var i = 0; i < count; i++) await reader.next(itemBound),
+    ];
+    final delivery = switch (kind) {
+      'link' => SingleInstanceLink(items.single),
+      'files' => SingleInstanceFiles(items),
+      _ => const SingleInstanceActivate(),
+    };
+    final expected = singleInstanceClientProof(
+      token: token,
+      clientNonce: clientNonce,
+      serverNonce: serverNonce,
+      delivery: delivery,
+    );
+    if (!singleInstanceConstantTimeEquals(proof, expected)) return null;
+    final allowed = switch (delivery) {
+      SingleInstanceLink(:final link) => policy.accepts(link),
+      SingleInstanceFiles(:final paths) => files?.accepts(paths) ?? false,
+      SingleInstanceActivate() => acceptsActivation,
+    };
+    return allowed ? delivery : null;
   }
 
   Future<void> close() async {
@@ -525,6 +793,6 @@ class _PrimaryHost {
     await _releaseLock(rendezvous.lockPath, lock);
     // Not awaited: the returned future completes only once a listener has
     // seen the stream end, and nobody may be listening.
-    unawaited(links.close());
+    unawaited(deliveries.close());
   }
 }

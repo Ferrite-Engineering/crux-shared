@@ -1,6 +1,47 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+- **Protocol 2: a second launch hands over files, or brings the running
+  instance forward, not only a link.** On Windows and Linux a double-clicked
+  document, or a file named on the command line, starts a new process, and a
+  launch with nothing to open started a second window. A delivery now has a
+  kind:
+  - `link`, under `SingleInstanceLinkPolicy` as before;
+  - `files`: one to `maxFiles` paths under the new
+    `SingleInstanceFilePolicy` (declared extensions, a count bound, a bound
+    per path in UTF-8 bytes). Each path is absolute, names an existing
+    regular file, and has no control character, line separator or
+    bidirectional formatting character. Both sides check; the running
+    instance's answer decides;
+  - `activate`, with no payload.
+
+  `SingleInstance` takes an optional `filePolicy`; `claim` takes `files` and
+  `activateIfRunning` (default false). `SingleInstancePrimary.deliveries`
+  carries every delivery as a sealed `SingleInstanceDelivery`
+  (`SingleInstanceLink`, `SingleInstanceFiles`, `SingleInstanceActivate`);
+  `links` keeps working and carries the links among them. A running instance
+  takes files only with a file policy and activation requests only when it
+  claimed with `activateIfRunning`, and says so in its advert, so an
+  application that adopts this version without using either behaves as
+  before.
+  - The client proof binds the kind and every item through a length-prefixed
+    canonical encoding (`crux-single-instance/2`, `client`, the nonces, the
+    kind, the count, each item), so no two deliveries share a proof. The
+    running instance checks the proof before it looks at the file system.
+  - Older launchers keep working: the advert's `protocol` still names
+    `crux-single-instance/1` and the running instance still accepts that
+    exchange, so their link arrives. A launch that meets an older running
+    instance speaks the first exchange for a link and runs on its own for
+    files or an activation request (reason `notAccepted`).
+  - New standalone reasons: `filesRejected` (the launch's own file policy
+    refused, or there is none), `notAccepted`, and `refused` (the running
+    instance proved it holds the token and refused). A refusal from a
+    running instance that has proved itself now ends the launch's attempt at
+    once instead of retrying until `timeout`; the launch still opens what it
+    was given.
+
+## 0.1.0
 
 - **The running instance keeps its lock in an ahead-of-time build that never
   calls `SingleInstancePrimary.close`.** The open file holding the lock was

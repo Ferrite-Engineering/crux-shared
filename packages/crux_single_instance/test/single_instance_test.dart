@@ -366,7 +366,7 @@ Future<String?> _exchange(
   );
   try {
     final clientNonce = generateSingleInstanceSecret();
-    socket.write('$kSingleInstanceProtocol $clientNonce\n');
+    socket.write('$kSingleInstanceProtocolV1 $clientNonce\n');
     if (!await lines.moveNext()) return null;
     final [serverNonce, serverProof] = lines.current.split(' ');
     final proofMatches =
@@ -376,7 +376,7 @@ Future<String?> _exchange(
           clientNonce: clientNonce,
           serverNonce: serverNonce,
         );
-    final proof = singleInstanceClientProof(
+    final proof = singleInstanceClientProofV1(
       token: token,
       clientNonce: clientNonce,
       serverNonce: serverNonce,

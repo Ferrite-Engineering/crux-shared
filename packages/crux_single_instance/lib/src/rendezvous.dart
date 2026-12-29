@@ -140,10 +140,22 @@ class SingleInstanceRendezvous {
 
 /// What the running instance publishes in
 /// [SingleInstanceRendezvous.advertPath].
+///
+/// The `protocol` field always names [kSingleInstanceProtocolV1], which every
+/// running instance accepts, so a launcher that knows only the first version
+/// still reads the advert and still delivers its link. A running instance
+/// that also accepts the second version adds `protocols`, naming both, and
+/// `accepts`, the kinds of delivery it takes; a first-version reader ignores
+/// both fields.
 @immutable
 class SingleInstanceAdvert {
-  /// An advert carrying [token] and, over TCP, [port].
-  const SingleInstanceAdvert({required this.token, this.port});
+  /// An advert carrying [token], over TCP [port], and, from a running
+  /// instance that accepts the second version, the kinds it [accepts].
+  SingleInstanceAdvert({
+    required this.token,
+    this.port,
+    Iterable<String>? accepts,
+  }) : accepts = accepts == null ? null : Set.unmodifiable(accepts);
 
   /// The secret both sides prove they hold. Never sent on the socket.
   final String token;
@@ -151,32 +163,68 @@ class SingleInstanceAdvert {
   /// The loopback port, or null over a Unix domain socket.
   final int? port;
 
+  /// The kinds of delivery the second version may carry to this instance
+  /// (`link`, `files`, `activate`), or null when it accepts the first
+  /// version only.
+  final Set<String>? accepts;
+
   /// The largest advert file read, in bytes.
   static const int maxBytes = 1024;
 
   /// The file's JSON text.
-  String encode() => jsonEncode({
-    'protocol': kSingleInstanceProtocol,
-    'token': token,
-    'port': ?port,
-  });
+  String encode() {
+    final kinds = accepts;
+    return jsonEncode({
+      'protocol': kSingleInstanceProtocolV1,
+      'token': token,
+      'port': ?port,
+      if (kinds != null) ...{
+        'protocols': [kSingleInstanceProtocolV1, kSingleInstanceProtocolV2],
+        'accepts': [
+          for (final kind in kSingleInstanceKindNames)
+            if (kinds.contains(kind)) kind,
+        ],
+      },
+    });
+  }
 
   /// Reads the advert at [path], or null when it is absent, too large or not
-  /// one this version wrote.
+  /// one this version can read. Protocols and kinds this version does not
+  /// know are passed over; a malformed field refuses the whole advert.
   static SingleInstanceAdvert? read(String path) {
     try {
       final file = File(path);
       if (file.lengthSync() > maxBytes) return null;
       final decoded = jsonDecode(file.readAsStringSync());
       if (decoded is! Map<String, Object?>) return null;
-      if (decoded['protocol'] != kSingleInstanceProtocol) return null;
+      if (decoded['protocol'] != kSingleInstanceProtocolV1) return null;
       final token = decoded['token'];
       final port = decoded['port'];
       if (token is! String || !isSingleInstanceSecret(token)) return null;
       if (port != null && (port is! int || port <= 0 || port > 65535)) {
         return null;
       }
-      return SingleInstanceAdvert(token: token, port: port as int?);
+      final protocols = decoded['protocols'];
+      Set<String>? accepts;
+      if (protocols != null) {
+        if (protocols is! List || protocols.any((e) => e is! String)) {
+          return null;
+        }
+        if (!protocols.contains(kSingleInstanceProtocolV1)) return null;
+        if (protocols.contains(kSingleInstanceProtocolV2)) {
+          final kinds = decoded['accepts'];
+          if (kinds is! List || kinds.any((e) => e is! String)) return null;
+          accepts = {
+            for (final kind in kinds.cast<String>())
+              if (kSingleInstanceKindNames.contains(kind)) kind,
+          };
+        }
+      }
+      return SingleInstanceAdvert(
+        token: token,
+        port: port as int?,
+        accepts: accepts,
+      );
     } on Object {
       return null;
     }

@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crux_single_instance/src/file_mode.dart';
@@ -147,18 +148,67 @@ void main() {
       skip: Platform.isWindows ? 'POSIX modes' : false,
     );
 
+    test('a first-version advert takes links only', () {
+      final token = generateSingleInstanceSecret();
+      File(path()).writeAsStringSync(
+        '{"protocol":"crux-single-instance/1","token":"$token","port":9}',
+      );
+
+      final read = SingleInstanceAdvert.read(path())!;
+
+      expect(read.token, token);
+      expect(read.accepts, isNull);
+    });
+
+    test('a second-version advert names both protocols and its kinds', () {
+      SingleInstanceAdvert(
+        token: generateSingleInstanceSecret(),
+        accepts: const ['activate', 'link'],
+      ).write(path());
+
+      final json =
+          jsonDecode(File(path()).readAsStringSync()) as Map<String, Object?>;
+      expect(json['protocol'], 'crux-single-instance/1');
+      expect(json['protocols'], [
+        'crux-single-instance/1',
+        'crux-single-instance/2',
+      ]);
+      expect(json['accepts'], ['link', 'activate']);
+      expect(SingleInstanceAdvert.read(path())!.accepts, {'link', 'activate'});
+    });
+
+    test('protocols and kinds it does not know are passed over', () {
+      File(path()).writeAsStringSync(
+        '{"protocol":"crux-single-instance/1","token":"${'a' * 32}",'
+        '"protocols":["crux-single-instance/1","crux-single-instance/2",'
+        '"crux-single-instance/9"],"accepts":["files","teleport"]}',
+      );
+
+      expect(SingleInstanceAdvert.read(path())!.accepts, {'files'});
+    });
+
+    const v1 = kSingleInstanceProtocolV1;
+    const v2 = kSingleInstanceProtocolV2;
+    final token = 'a' * 32;
     final invalid = <String, String>{
       'not JSON': '{',
       'not an object': '[]',
-      'another protocol': '{"protocol":"x","token":"${'a' * 32}"}',
-      'a short token': '{"protocol":"$kSingleInstanceProtocol","token":"abc"}',
-      'a port out of range':
-          '{"protocol":"$kSingleInstanceProtocol","token":"${'a' * 32}",'
-          '"port":70000}',
+      'another protocol': '{"protocol":"x","token":"$token"}',
+      'a short token': '{"protocol":"$v1","token":"abc"}',
+      'a port out of range': '{"protocol":"$v1","token":"$token","port":70000}',
       'a port that is not a number':
-          '{"protocol":"$kSingleInstanceProtocol","token":"${'a' * 32}",'
-          '"port":"80"}',
+          '{"protocol":"$v1","token":"$token","port":"80"}',
       'too large': ' ' * 2000,
+      'protocols that are not a list':
+          '{"protocol":"$v1","token":"$token","protocols":"$v2"}',
+      'protocols without the first version':
+          '{"protocol":"$v1","token":"$token","protocols":["$v2"],'
+          '"accepts":["link"]}',
+      'the second version without its kinds':
+          '{"protocol":"$v1","token":"$token","protocols":["$v1","$v2"]}',
+      'kinds that are not names':
+          '{"protocol":"$v1","token":"$token","protocols":["$v1","$v2"],'
+          '"accepts":[1]}',
     };
     for (final MapEntry(key: name, value: text) in invalid.entries) {
       test('refuses $name', () {
@@ -186,7 +236,7 @@ void main() {
         clientNonce: 'c',
         serverNonce: 's',
       );
-      final client = singleInstanceClientProof(
+      final client = singleInstanceClientProofV1(
         token: token,
         clientNonce: 'c',
         serverNonce: 's',
@@ -198,7 +248,7 @@ void main() {
       expect(
         client,
         isNot(
-          singleInstanceClientProof(
+          singleInstanceClientProofV1(
             token: token,
             clientNonce: 'c',
             serverNonce: 's',
