@@ -5,7 +5,7 @@
 /// same-machine protocol the EDACrux desktop apps (WaveCrux, NetCrux,
 /// LintCrux and SimCrux) use to share a user's focus.
 ///
-/// This package implements CXP 1.3, specification revision 12
+/// This package implements CXP 1.3, specification revision 13
 /// (`cxpProtocolVersion`, `cxpSpecificationRevision`); the specification is
 /// published at <https://edacrux.app/cxp>.
 ///
@@ -42,7 +42,11 @@
 ///   `Goodbye`, `Subscribe`, `Unsubscribe`, `NotifySelection`,
 ///   `RequestHighlight`, `RequestHighlightAck`, `RequestOpenSource`,
 ///   `RequestOpenSourceAck`, `RequestOpenArtifact`,
-///   `RequestOpenArtifactAck`, `ErrorResponse`) and `decodeCxpMessage`.
+///   `RequestOpenArtifactAck`, `NotifyCursor`, `RequestSignalValues`,
+///   `RequestSignalValuesAck`, `ErrorResponse`) and `decodeCxpMessage`.
+/// - `CxpSignalValue` (one signal's value at an instant, with
+///   `CxpSignalValue.fromBits` to encode one) and `matchCxpSignalPaths`, the
+///   path matching a peer answering `request_signal_values` applies.
 /// - `CxpClient` / `LocalCxpClient`: one connection to one peer, with the
 ///   handshake and the mutual authentication of CXP 1.3.
 /// - `CxpDiscovery` / `CxpPeerManifest` / `CxpManifestWriter` and
@@ -77,6 +81,7 @@ export 'src/messages/highlight.dart';
 export 'src/messages/open_artifact.dart';
 export 'src/messages/open_source.dart';
 export 'src/messages/selection.dart';
+export 'src/messages/signal_values.dart';
 export 'src/messages/subscribe.dart';
 export 'src/name_resolver.dart';
 export 'src/peer_identity.dart';

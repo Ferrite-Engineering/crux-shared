@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Cursor following and signal values (CXP §9.12 to §9.14, rev. 13).**
+  `CruxCxpRequestHandler.signalValues` answers a peer's
+  `request_signal_values` with a `CruxCxpSignalValuesResult` (values read,
+  or declined); its default declines, so every product acknowledges the
+  request where, with `crux_cxp` 0.15.0 decoding it, the runtime would
+  otherwise have sent nothing. An answer that is not a valid
+  acknowledgement, or whose values do not answer the request one for one,
+  is declined with `handlerFailedReason`. `CruxCxpRequestHandler.cursor`
+  hears a peer's `notify_cursor` (the connector now subscribes to it).
+  `CruxCxpRuntime.requestSignalValues` sends a request and waits for the
+  acknowledgement that answers it, one request in flight per peer, skipping
+  an honoured answer whose values do not match. Cursor moves and value
+  requests stay out of the event log; at up to ten a second they would bury
+  every other row.
 - **One product wiring for the hand-off and the funnel event.**
   `cruxCxpDesktopForegroundHandoff()` (over `kCruxCxpWindowForegroundHandoff`,
   which reads `crux_window_chrome`'s `windowForegroundHandoff` at each call)

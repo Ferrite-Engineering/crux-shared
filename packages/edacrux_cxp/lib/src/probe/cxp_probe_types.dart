@@ -219,7 +219,9 @@ final class CxpRequestReceived extends CxpProbeEvent {
   /// The peer that asked.
   final CxpProbePeer peer;
 
-  /// The request: a `RequestHighlight` or a `RequestOpenSource`.
+  /// The request: a `RequestHighlight` or a `RequestOpenSource`, or a
+  /// `RequestOpenArtifact` or `RequestSignalValues`, which a probe always
+  /// declines.
   final Object request;
 
   /// What the probe answered.

@@ -54,14 +54,18 @@ const String cxpProtocolVersion = '1.3';
 /// The specification is a Working Draft with numbered revisions; a revision
 /// that only registers vocabulary (element kinds, stream ids, metadata
 /// keys) or adds an optional, ignorable payload field does not change
-/// [cxpProtocolVersion]. This is revision 12 of CXP 1.3
-/// (<https://edacrux.app/cxp>): rev. 9's formal properties, timing paths and
-/// netlist cells as element kinds and the optional `active_document` field
-/// of a peer identity, rev. 10's `crux.time_ps` metadata key
-/// (`cxpTimePsMetadataKey`), rev. 11's optional `time` field on
-/// `request_highlight` and `notify_selection` (`CxpTime`), and rev. 12's
-/// `crux.bring_forward` metadata key ([cxpBringForwardMetadataKey]).
-const int cxpSpecificationRevision = 12;
+/// [cxpProtocolVersion]. Neither does a revision that adds a message kind a
+/// peer may answer `unknown_kind`, which a sender already had to handle.
+/// This is revision 13 of CXP 1.3 (<https://edacrux.app/cxp>): rev. 9's
+/// formal properties, timing paths and netlist cells as element kinds and the
+/// optional `active_document` field of a peer identity, rev. 10's
+/// `crux.time_ps` metadata key (`cxpTimePsMetadataKey`), rev. 11's optional
+/// `time` field on `request_highlight` and `notify_selection` (`CxpTime`),
+/// rev. 12's `crux.bring_forward` metadata key
+/// ([cxpBringForwardMetadataKey]), and rev. 13's `notify_cursor`,
+/// `request_signal_values` and `request_signal_values_ack` kinds
+/// (`NotifyCursor`, `RequestSignalValues`, `RequestSignalValuesAck`).
+const int cxpSpecificationRevision = 13;
 
 /// True when [version]'s major component matches this implementation's
 /// major version - the acceptance test of the version policy documented
@@ -117,6 +121,17 @@ abstract final class CxpMessageKind {
 
   /// Acknowledgment of a [requestOpenArtifact].
   static const String requestOpenArtifactAck = 'request_open_artifact_ack';
+
+  /// Peer announces where its time cursor is (CXP §9.12, specification
+  /// revision 13). Sent only to subscribers; never a selection.
+  static const String notifyCursor = 'notify_cursor';
+
+  /// Peer asks another for the values of signals at one instant of a trace it
+  /// has open (CXP §9.13, specification revision 13).
+  static const String requestSignalValues = 'request_signal_values';
+
+  /// Acknowledgment of a [requestSignalValues], carrying the values.
+  static const String requestSignalValuesAck = 'request_signal_values_ack';
 
   /// Error envelope returned in response to a malformed or unprocessable
   /// message.

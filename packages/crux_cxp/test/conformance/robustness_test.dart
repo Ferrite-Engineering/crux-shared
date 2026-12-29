@@ -1155,7 +1155,7 @@ void main() {
         )
         // An unknown kind after it is answered, which bounds the silence.
         ..sendEnvelope(
-          kind: 'notify_cursor',
+          kind: 'request_layout',
           payload: const <String, Object?>{},
           messageId: 'unknown-1',
         );
@@ -1328,7 +1328,7 @@ void main() {
           )
           ..writeEnvelope(
             fake.sockets.single,
-            kind: 'notify_cursor',
+            kind: 'request_layout',
             payload: const <String, Object?>{},
             messageId: 'unknown-2',
           );
@@ -1397,7 +1397,7 @@ void main() {
         fake
           ..writeEnvelope(
             fake.sockets.single,
-            kind: 'notify_cursor',
+            kind: 'request_layout',
             payload: const <String, Object?>{'t': 1},
             messageId: 'unknown-3',
           )

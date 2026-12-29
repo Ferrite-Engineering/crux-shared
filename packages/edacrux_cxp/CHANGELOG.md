@@ -14,6 +14,41 @@ only registers vocabulary (element kinds, stream ids, metadata keys) changes
 neither version on the wire; `cxpSpecificationRevision` says which revision
 this release implements.
 
+## 0.4.0
+
+Implements CXP 1.3, specification revision 13. Wire version unchanged
+(`cxpProtocolVersion` stays `1.3`): the revision adds three message kinds,
+and a peer that does not know them answers `unknown_kind`, as it always had
+to. Package **minor**, because the public API grows.
+
+- `NotifyCursor` (`notify_cursor`, §9.12): where a peer's time cursor is, a
+  `CxpTime` or null for no cursor, with an optional `designId` and an opaque
+  `traceId`. It names no element, so it is never a selection.
+  `cxpSubscribeToAll` now subscribes to it (with no element filter, the only
+  form it can satisfy). `kCxpCursorMinInterval` is the 100 ms a sender
+  coalesces to.
+- `RequestSignalValues` (`request_signal_values`, §9.13) and
+  `RequestSignalValuesAck` (§9.14): the values of 1 to 256 signals at one
+  instant of a trace the receiver has open, each answered as a
+  `CxpSignalValue` with a state (`CxpSignalState`: `known`, `x`, `z`,
+  `unknown_path`, `ambiguous_path`, `unavailable`) and, when read, a value
+  string in a radix (`CxpSignalRadix`: `binary`, `octal`, `hex`, `unsigned`,
+  `signed`) and a width. Every bound and type rule of the specification is a
+  `FormatException` on decode (answered `malformed_payload`) and an
+  `ArgumentError` on construction; `cxpSignalValueProblem` checks a value
+  against its radix, width and state. `RequestSignalValuesAck.answers`
+  checks that an acknowledgement answers a request one for one.
+- `CxpSignalValue.fromBits` encodes bits (`0`, `1`, `x`, `z`, and the
+  nine-valued `L`, `H`, `U`, `W`, `-`) as §9.14.1 says, falling back to hex,
+  then `unavailable`, past 1,024 characters.
+- `matchCxpSignalPaths` and `cxpSplitSignalPath` (§9.13.2): the first segment
+  of a path names the design top; every path of a request is read under one
+  root, the request's or the one serving the most paths, and a tie is
+  ambiguous, never a guess. A trailing bit or part select is resolved
+  against the vector.
+- `CxpProbe` answers a `request_signal_values` with `honored: false`.
+- `cxpSpecificationRevision` is 13.
+
 ## 0.3.0
 
 Implements CXP 1.3, specification revision 12. Wire version unchanged

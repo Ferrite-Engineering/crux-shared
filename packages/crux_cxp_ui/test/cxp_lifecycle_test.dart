@@ -58,6 +58,24 @@ class _Handler extends CruxCxpRequestHandler {
     if (!_firstSelection.isCompleted) _firstSelection.complete();
   }
 
+  /// How a `request_signal_values` is answered; null keeps the default.
+  Future<CruxCxpSignalValuesResult> Function(RequestSignalValues request)?
+  answer;
+
+  final List<NotifyCursor> cursors = <NotifyCursor>[];
+
+  @override
+  Future<CruxCxpSignalValuesResult> signalValues(
+    RequestSignalValues request,
+    PeerIdentity from,
+  ) {
+    final answer = this.answer;
+    return answer == null ? super.signalValues(request, from) : answer(request);
+  }
+
+  @override
+  void cursor(NotifyCursor message, PeerIdentity from) => cursors.add(message);
+
   @override
   Future<CruxCxpHandlerResult> highlight(
     RequestHighlight request,
@@ -523,6 +541,165 @@ void main() {
         wave.read(cruxCxpEventLogProvider).map((e) => e.kind),
         contains(CrossProbeEventKind.selectionSent),
       );
+    });
+
+    // CXP §9.12 to §9.14 (rev. 13): cursor following and signal values.
+    group('cursor and signal values', () {
+      final at = CxpTime.parse('41250ps');
+      RequestSignalValues request(List<String> paths) => RequestSignalValues(
+        time: at,
+        elements: <ElementId>[
+          for (final p in paths) ElementId(kind: ElementKind.net, path: p),
+        ],
+      );
+      bool logsContinuous(ProviderContainer c) => c
+          .read(cruxCxpEventLogProvider)
+          .any(
+            (e) =>
+                e.messageKind == CxpMessageKind.notifyCursor ||
+                e.messageKind == CxpMessageKind.requestSignalValues ||
+                e.messageKind == CxpMessageKind.requestSignalValuesAck,
+          );
+
+      test('a product that reads no trace still acknowledges, declining, '
+          'and neither side logs it', () async {
+        final runtime = (await runtimeOf(wave))!;
+        final delivery = await runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.a']),
+        );
+        expect(delivery.delivered, isTrue);
+        expect(delivery.ack, isNotNull, reason: 'never silence');
+        expect(delivery.ack!.honored, isFalse);
+        expect(delivery.ack!.reason, 'unsupported');
+        expect(logsContinuous(wave), isFalse);
+        expect(logsContinuous(net), isFalse);
+      });
+
+      test("a product's values come back as it answered them", () async {
+        handler.answer = (r) async => CruxCxpSignalValuesResult.read(
+          time: at,
+          root: 'testbench.uut',
+          traceId: 'tab-1',
+          values: <CxpSignalValue>[
+            CxpSignalValue.fromBits(
+              path: r.elements[0].path,
+              bits: '00001111',
+              radix: CxpSignalRadix.hex,
+            ),
+            CxpSignalValue.unread(
+              path: r.elements[1].path,
+              state: CxpSignalState.unknownPath,
+            ),
+          ],
+        );
+        final runtime = (await runtimeOf(wave))!;
+        final asked = request(['top.a', 'top.b']);
+        final ack = (await runtime.requestSignalValues(
+          netPeer.peerId,
+          asked,
+        )).ack!;
+        expect(ack.honored, isTrue);
+        expect(ack.answers(asked), isTrue);
+        expect(ack.time, at);
+        expect(ack.root, 'testbench.uut');
+        expect(ack.traceId, 'tab-1');
+        expect(ack.values.first.value, '0f');
+        expect(ack.values.last.state, CxpSignalState.unknownPath);
+      });
+
+      test('an answer that does not answer the request, or a handler that '
+          'throws, is declined with the fixed reason', () async {
+        final runtime = (await runtimeOf(wave))!;
+        handler.answer = (r) async => CruxCxpSignalValuesResult.read(
+          time: at,
+          values: <CxpSignalValue>[
+            CxpSignalValue.unread(path: 'top.other', state: 'unknown_path'),
+          ],
+        );
+        var ack = (await runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.a']),
+        )).ack!;
+        expect(ack.honored, isFalse);
+        expect(ack.reason, CruxCxpRuntime.handlerFailedReason);
+
+        handler.answer = (r) async => CruxCxpSignalValuesResult.read(
+          time: at,
+          values: <CxpSignalValue>[
+            CxpSignalValue.fromBits(
+              path: 'top.a',
+              bits: '1',
+              radix: CxpSignalRadix.binary,
+            ),
+          ],
+        );
+        ack = (await runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.a']),
+        )).ack!;
+        expect(ack.honored, isFalse, reason: 'a read value needs its root');
+        expect(ack.reason, CruxCxpRuntime.handlerFailedReason);
+
+        handler.answer = (r) async =>
+            throw const FileSystemException('x', '/home/user/secret.vcd');
+        ack = (await runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.a']),
+        )).ack!;
+        expect(ack.honored, isFalse);
+        expect(ack.reason, CruxCxpRuntime.handlerFailedReason);
+      });
+
+      test('requests to one peer go one at a time, each answered by its own '
+          'acknowledgement', () async {
+        final release = Completer<void>();
+        var inFlight = 0;
+        var most = 0;
+        handler.answer = (r) async {
+          inFlight++;
+          if (inFlight > most) most = inFlight;
+          if (r.elements.single.path == 'top.first') await release.future;
+          inFlight--;
+          return CruxCxpSignalValuesResult.read(
+            time: at,
+            values: <CxpSignalValue>[
+              CxpSignalValue.unread(
+                path: r.elements.single.path,
+                state: CxpSignalState.unavailable,
+              ),
+            ],
+          );
+        };
+        final runtime = (await runtimeOf(wave))!;
+        final first = runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.first']),
+        );
+        final second = runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.second']),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        release.complete();
+        final answers = await Future.wait([first, second]);
+        expect(most, 1, reason: 'never two outstanding to one peer');
+        expect(answers[0].ack!.values.single.path, 'top.first');
+        expect(answers[1].ack!.values.single.path, 'top.second');
+      });
+
+      test("a cursor broadcast reaches the subscribed peer's handler and "
+          'stays out of both logs', () async {
+        (await runtimeOf(wave))!.broadcast(
+          NotifyCursor(time: at, traceId: 'tab-1'),
+        );
+        await _until(() => handler.cursors.isNotEmpty, reason: 'the cursor');
+        expect(handler.cursors.single.time, at);
+        expect(handler.cursors.single.traceId, 'tab-1');
+        expect(handler.selections, isEmpty, reason: 'never a selection');
+        expect(logsContinuous(wave), isFalse);
+        expect(logsContinuous(net), isFalse);
+      });
     });
 
     test('the attention request follows its setting', () async {

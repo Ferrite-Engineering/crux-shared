@@ -17,6 +17,7 @@ import 'package:edacrux_cxp/src/messages/highlight.dart';
 import 'package:edacrux_cxp/src/messages/open_artifact.dart';
 import 'package:edacrux_cxp/src/messages/open_source.dart';
 import 'package:edacrux_cxp/src/messages/selection.dart';
+import 'package:edacrux_cxp/src/messages/signal_values.dart';
 import 'package:edacrux_cxp/src/messages/subscribe.dart';
 import 'package:edacrux_cxp/src/peer_identity.dart';
 import 'package:edacrux_cxp/src/probe/cxp_probe_types.dart';
@@ -663,6 +664,8 @@ class _ProbeSink implements CxpLinkSink {
         unawaited(_serve(link, inbound.envelope.messageId, message));
       case RequestOpenArtifact():
         _declineArtifact(link, inbound.envelope.messageId, message);
+      case RequestSignalValues():
+        _declineSignalValues(link, inbound.envelope.messageId, message);
       default:
         // A message kind this client has no use for (a peer's broadcast of
         // another's request, say) is ignored, as CXP §6.1 allows.
@@ -734,6 +737,29 @@ class _ProbeSink implements CxpLinkSink {
       RequestOpenArtifactAck(
         inReplyTo: messageId,
         honored: false,
+        reason: result.reason,
+      ),
+    );
+    _probe._emit(
+      CxpRequestReceived(peer: link.peer, request: request, result: result),
+    );
+  }
+
+  /// A probe reads no trace, so it answers every `request_signal_values`
+  /// with `honored: false`: CXP §9.13 asks for an acknowledgement of every
+  /// request a peer accepts, and a peer that waited for one would otherwise
+  /// time out.
+  void _declineSignalValues(
+    _Link link,
+    String messageId,
+    RequestSignalValues request,
+  ) {
+    const result = CxpHandlerResult.declined(
+      'this program reads no trace to give signal values from',
+    );
+    link.client.send(
+      RequestSignalValuesAck.declined(
+        inReplyTo: messageId,
         reason: result.reason,
       ),
     );

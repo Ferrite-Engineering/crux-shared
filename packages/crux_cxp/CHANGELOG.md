@@ -1,3 +1,27 @@
+## 0.15.0
+
+Specification revision 13 (`cxpSpecificationRevision` is `13`), through
+`edacrux_cxp` 0.4.0, which also carries revision 12's `crux.bring_forward`
+key. Wire version unchanged (`cxpProtocolVersion` stays `1.3`); no library
+change of its own.
+
+- Re-exports cursor following and signal values: `NotifyCursor`
+  (`notify_cursor`, §9.12), `RequestSignalValues` (§9.13) and
+  `RequestSignalValuesAck` (§9.14), `CxpSignalValue`, `CxpSignalState`,
+  `CxpSignalRadix`, the bounds (`kCxpSignalValuesMaxElements`,
+  `kCxpSignalPathMaxLength`, `kCxpSignalValueMaxLength`,
+  `kCxpTraceIdMaxLength`, `kCxpSignalRootMaxLength`, `kCxpCursorMinInterval`),
+  `cxpSignalValueProblem`, and the path matching of §9.13.2
+  (`matchCxpSignalPaths`, `cxpSplitSignalPath`, `CxpSignalPathMatch`,
+  `CxpSignalPathMatches`, `CxpSignalPathOutcome`).
+- `LocalCxpServer` and `LocalCxpClient` now decode the three kinds instead of
+  answering them `unknown_kind`, and answer a payload that breaks one of
+  their rules with `malformed_payload`. A product that does not handle a
+  `request_signal_values` still has to acknowledge it; `crux_cxp_ui`'s
+  runtime does that for the four products.
+- `cxpSubscribeToAll` gains `notify_cursor`, so a connector link subscribes to
+  a peer's cursor moves.
+
 ## 0.14.0
 
 Specification revision 11 (`cxpSpecificationRevision` is `11`), through

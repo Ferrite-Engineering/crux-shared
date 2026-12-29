@@ -14,8 +14,14 @@ import 'package:meta/meta.dart';
 /// `goodbye`, `subscribe`, `unsubscribe`) are transport-level and never
 /// subscription-routed, so they are not listed. The wire format has no
 /// wildcard kind - "all" is this explicit enumeration.
+///
+/// `notify_cursor` (CXP §9.12) is in it with no element filter, which is the
+/// only form of subscription it can satisfy: it references no element.
+/// `request_signal_values` and its acknowledgement are not: they are only
+/// ever directed at one peer, never broadcast (§9.13).
 const List<CxpSubscription> cxpSubscribeToAll = <CxpSubscription>[
   CxpSubscription(messageKind: CxpMessageKind.notifySelection),
+  CxpSubscription(messageKind: CxpMessageKind.notifyCursor),
   CxpSubscription(messageKind: CxpMessageKind.requestHighlight),
   CxpSubscription(messageKind: CxpMessageKind.requestHighlightAck),
   CxpSubscription(messageKind: CxpMessageKind.requestOpenSource),

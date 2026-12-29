@@ -8,6 +8,7 @@ import 'package:edacrux_cxp/src/messages/highlight.dart';
 import 'package:edacrux_cxp/src/messages/open_artifact.dart';
 import 'package:edacrux_cxp/src/messages/open_source.dart';
 import 'package:edacrux_cxp/src/messages/selection.dart';
+import 'package:edacrux_cxp/src/messages/signal_values.dart';
 import 'package:edacrux_cxp/src/messages/subscribe.dart';
 
 /// Decode a CXP message body of the given [kind] from its [payload].
@@ -42,6 +43,12 @@ CxpMessage? decodeCxpMessage(String kind, Map<String, Object?> payload) {
       return RequestOpenArtifact.fromJson(payload);
     case CxpMessageKind.requestOpenArtifactAck:
       return RequestOpenArtifactAck.fromJson(payload);
+    case CxpMessageKind.notifyCursor:
+      return NotifyCursor.fromJson(payload);
+    case CxpMessageKind.requestSignalValues:
+      return RequestSignalValues.fromJson(payload);
+    case CxpMessageKind.requestSignalValuesAck:
+      return RequestSignalValuesAck.fromJson(payload);
     case CxpMessageKind.errorResponse:
       return ErrorResponse.fromJson(payload);
     default:

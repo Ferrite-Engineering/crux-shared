@@ -123,4 +123,65 @@ class CruxCxpRequestHandler {
 
   /// A peer announced its selection. No acknowledgement exists for this.
   void selection(NotifySelection message, PeerIdentity from) {}
+
+  /// A peer asked this product for the values of signals at one instant of a
+  /// trace it has open (CXP §9.13). The runtime acknowledges what this
+  /// answers; by default, `honored: false`, so a product that reads no trace
+  /// still answers every request.
+  Future<CruxCxpSignalValuesResult> signalValues(
+    RequestSignalValues request,
+    PeerIdentity from,
+  ) async => CruxCxpSignalValuesResult.unsupported;
+
+  /// A peer announced where its time cursor is (CXP §9.12). No
+  /// acknowledgement exists for this. A product that follows the cursor
+  /// never broadcasts a `notify_cursor` for the move it makes here.
+  void cursor(NotifyCursor message, PeerIdentity from) {}
+}
+
+/// What a product answered a `request_signal_values` with. Maps onto the
+/// acknowledgement the runtime sends back (CXP §9.14).
+@immutable
+class CruxCxpSignalValuesResult {
+  /// Values read: [time] is the instant they are for, [values] one per
+  /// requested element in order, [root] the root they were read under
+  /// (`matchCxpSignalPaths`), [traceId] the trace read.
+  const CruxCxpSignalValuesResult.read({
+    required CxpTime this.time,
+    required this.values,
+    this.root,
+    this.traceId,
+  }) : honored = true,
+       reason = null;
+
+  /// Nothing read, saying why. The reason never repeats a path, design id,
+  /// trace id or root the request carried (CXP §9.13).
+  const CruxCxpSignalValuesResult.declined(String this.reason)
+    : honored = false,
+      time = null,
+      values = const <CxpSignalValue>[],
+      root = null,
+      traceId = null;
+
+  /// A request this product does not answer.
+  static const CruxCxpSignalValuesResult unsupported =
+      CruxCxpSignalValuesResult.declined('unsupported');
+
+  /// Whether values were read.
+  final bool honored;
+
+  /// Why not, when [honored] is false.
+  final String? reason;
+
+  /// The instant the values are for.
+  final CxpTime? time;
+
+  /// One value per requested element, in order.
+  final List<CxpSignalValue> values;
+
+  /// The root the values were read under.
+  final String? root;
+
+  /// The trace read, in this product's own naming.
+  final String? traceId;
 }

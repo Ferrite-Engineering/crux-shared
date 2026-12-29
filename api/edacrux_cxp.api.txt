@@ -118,6 +118,7 @@ final abstract class CxpMessageKind
   static const goodbye: String
   static const hello: String
   static const helloAck: String
+  static const notifyCursor: String
   static const notifySelection: String
   static const requestHighlight: String
   static const requestHighlightAck: String
@@ -125,6 +126,8 @@ final abstract class CxpMessageKind
   static const requestOpenArtifactAck: String
   static const requestOpenSource: String
   static const requestOpenSourceAck: String
+  static const requestSignalValues: String
+  static const requestSignalValuesAck: String
   static const subscribe: String
   static const unsubscribe: String
 class CxpPeerConnector
@@ -228,6 +231,55 @@ final class CxpSelectionReceived extends CxpProbeEvent
   final peer: CxpProbePeer
   final time: CxpTime?
   get isRetraction -> bool
+  toString() -> String
+class CxpSignalPathMatch
+  const CxpSignalPathMatch({String? traceSignal, int? selectFrom, int? selectTo, required CxpSignalPathOutcome outcome})
+  ==(Object other) -> bool
+  final outcome: CxpSignalPathOutcome
+  final selectFrom: int?
+  final selectTo: int?
+  final traceSignal: String?
+  get hashCode -> int
+  toString() -> String
+class CxpSignalPathMatches
+  const CxpSignalPathMatches({required List<CxpSignalPathMatch> matches, required String? root})
+  final matches: List<CxpSignalPathMatch>
+  final root: String?
+enum CxpSignalPathOutcome
+  static const ambiguousPath: CxpSignalPathOutcome
+  static const matched: CxpSignalPathOutcome
+  static const unknownPath: CxpSignalPathOutcome
+final abstract class CxpSignalRadix
+  static const binary: String
+  static const hex: String
+  static const octal: String
+  static const registered: List<String>
+  static const signed: String
+  static const unsigned: String
+final abstract class CxpSignalState
+  static const ambiguousPath: String
+  static const known: String
+  static const registered: List<String>
+  static const unavailable: String
+  static const unknownPath: String
+  static const x: String
+  static const z: String
+  static isRead(String state) -> bool
+final class CxpSignalValue
+  factory CxpSignalValue.fromBits({required String bits, required String path, required String radix})
+  factory CxpSignalValue.fromJson(Object? json)
+  factory CxpSignalValue.read({required String path, required String radix, required String state, required String value, required int width})
+  factory CxpSignalValue.unread({required String path, required String state})
+  ==(Object other) -> bool
+  final path: String
+  final radix: String?
+  final state: String
+  final value: String?
+  final width: int?
+  get effectiveState -> String
+  get hashCode -> int
+  get isRead -> bool
+  toJson() -> Map<String, Object?>
   toString() -> String
 class CxpStreamCoordinate
   CxpStreamCoordinate({Map<String, String> attributes, String? subId, required String streamId, required int sequenceIndex})
@@ -398,6 +450,17 @@ class NoopNameResolver implements NameResolver
   const NoopNameResolver()
   toCanonical({required ElementKind kind, required String local}) -> ElementId?
   toLocal(ElementId id) -> String?
+class NotifyCursor extends CxpMessage
+  NotifyCursor({String? designId, String? traceId, required CxpTime? time})
+  factory NotifyCursor.fromJson(Map<String, Object?> json)
+  ==(Object other) -> bool
+  final designId: String?
+  final time: CxpTime?
+  final traceId: String?
+  get hashCode -> int
+  get kind -> String
+  toJson() -> Map<String, Object?>
+  toString() -> String
 class NotifySelection extends CxpMessage
   const NotifySelection({CxpStreamCoordinate? coordinate, CxpTime? time, Map<String, Object?> metadata, String? displayName, required List<ElementId> elements})
   factory NotifySelection.fromJson(Map<String, Object?> json)
@@ -494,6 +557,37 @@ class RequestOpenSourceAck extends CxpMessage
   get kind -> String
   toJson() -> Map<String, Object?>
   toString() -> String
+class RequestSignalValues extends CxpMessage
+  RequestSignalValues({String? designId, String? radixHint, String? root, String? traceId, required CxpTime time, required List<ElementId> elements})
+  factory RequestSignalValues.fromJson(Map<String, Object?> json)
+  ==(Object other) -> bool
+  final designId: String?
+  final elements: List<ElementId>
+  final radixHint: String?
+  final root: String?
+  final time: CxpTime
+  final traceId: String?
+  get hashCode -> int
+  get kind -> String
+  toJson() -> Map<String, Object?>
+  toString() -> String
+class RequestSignalValuesAck extends CxpMessage
+  RequestSignalValuesAck({CxpTime? time, List<CxpSignalValue> values, String? reason, String? root, String? traceId, required String inReplyTo, required bool honored})
+  factory RequestSignalValuesAck.declined({String? reason, required String inReplyTo})
+  factory RequestSignalValuesAck.fromJson(Map<String, Object?> json)
+  ==(Object other) -> bool
+  answers(RequestSignalValues request) -> bool
+  final honored: bool
+  final inReplyTo: String
+  final reason: String?
+  final root: String?
+  final time: CxpTime?
+  final traceId: String?
+  final values: List<CxpSignalValue>
+  get hashCode -> int
+  get kind -> String
+  toJson() -> Map<String, Object?>
+  toString() -> String
 class Subscribe extends CxpMessage
   const Subscribe({required List<CxpSubscription> subscriptions})
   factory Subscribe.fromJson(Map<String, Object?> json)
@@ -531,7 +625,9 @@ get cxpMappingValues -> List<String>
 get cxpProbeDefaultSubscriptions -> List<CxpSubscription>
 get cxpProcessAuthToken -> String
 get cxpProtocolVersion -> String
+cxpSignalValueProblem({required String radix, required String state, required String value, required int width}) -> String?
 get cxpSpecificationRevision -> int
+cxpSplitSignalPath(String path) -> List<String>
 get cxpSubscribeToAll -> List<CxpSubscription>
 get cxpTimePsMetadataKey -> String
 cxpVersionHasMutualAuth(String? cxpVersion) -> bool
@@ -541,5 +637,12 @@ generateCxpAuthToken() -> String
 isCompatibleCxpVersion(String version) -> bool
 isCxpLoopbackHost(String host) -> bool
 get kCxpActiveDocumentMaxLength -> int
+get kCxpCursorMinInterval -> Duration
+get kCxpSignalPathMaxLength -> int
+get kCxpSignalRootMaxLength -> int
+get kCxpSignalValueMaxLength -> int
+get kCxpSignalValuesMaxElements -> int
 get kCxpTimeMaxLength -> int
+get kCxpTraceIdMaxLength -> int
+matchCxpSignalPaths({String? root, required Iterable<String> traceSignals, required List<String> paths}) -> CxpSignalPathMatches
 sharedCxpManifestDirectory({Map<String, String>? environment, String? operatingSystem}) -> String

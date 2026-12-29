@@ -371,6 +371,26 @@ void main() {
         const RequestOpenSourceAck(inReplyTo: 'x', honored: true),
         const RequestOpenArtifact(designId: 'd', artifactKind: 'waveform'),
         const RequestOpenArtifactAck(inReplyTo: 'x', honored: true),
+        NotifyCursor(time: CxpTime.parse('5ns')),
+        RequestSignalValues(
+          time: CxpTime.parse('5ns'),
+          elements: const [ElementId(kind: ElementKind.net, path: 'top.a')],
+        ),
+        RequestSignalValuesAck(
+          inReplyTo: 'x',
+          honored: true,
+          time: CxpTime.parse('5ns'),
+          root: '',
+          values: [
+            CxpSignalValue.read(
+              path: 'top.a',
+              state: CxpSignalState.known,
+              value: '1',
+              radix: CxpSignalRadix.binary,
+              width: 1,
+            ),
+          ],
+        ),
         const ErrorResponse(code: 'x', message: 'x'),
       ];
       for (final original in cases) {

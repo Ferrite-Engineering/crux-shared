@@ -822,6 +822,32 @@ void main() {
         );
       },
     );
+
+    test(
+      'a request_signal_values is declined: a probe reads no trace (§9.13 '
+      'asks for an acknowledgement of every request)',
+      () async {
+        final net = await peer(productName: 'netcrux');
+        final p = await probe();
+        await p.waitForPeer();
+        net.send('request_signal_values', {
+          'time': '41250ps',
+          'elements': [
+            {'kind': 'net', 'path': 'top.a'},
+          ],
+        });
+        await pollUntil(
+          () => net.receivedOf('request_signal_values_ack').isNotEmpty,
+          reason: 'the peer is answered',
+        );
+        final ack =
+            net.receivedOf('request_signal_values_ack').single['payload']!
+                as Map;
+        expect(ack['honored'], isFalse);
+        expect(ack['in_reply_to'], startsWith('peer-'));
+        expect(ack.containsKey('values'), isFalse);
+      },
+    );
   });
 
   group('the capability convention', () {
@@ -857,10 +883,17 @@ void main() {
 
   test('the probe announces the revision it implements', () {
     expect(cxpProtocolVersion, '1.3');
-    expect(cxpSpecificationRevision, 12);
+    expect(cxpSpecificationRevision, 13);
     expect(cxpTimePsMetadataKey, 'crux.time_ps');
     // CXP §9.3.1, rev. 12: the key name as the specification registers it.
     expect(cxpBringForwardMetadataKey, 'crux.bring_forward');
+    // CXP §9, rev. 13: the three kinds' wire names.
+    expect(CxpMessageKind.notifyCursor, 'notify_cursor');
+    expect(CxpMessageKind.requestSignalValues, 'request_signal_values');
+    expect(
+      CxpMessageKind.requestSignalValuesAck,
+      'request_signal_values_ack',
+    );
     // The wire form of a hello is JSON the spec shows; round-trip a decode.
     final line = jsonEncode({
       'cxp_version': cxpProtocolVersion,

@@ -162,10 +162,12 @@ class CruxCxpProductBinding
 typedef CruxCxpReader = T Function<T>(ProviderListenable<T>)
 class CruxCxpRequestHandler
   const CruxCxpRequestHandler()
+  cursor(NotifyCursor message, PeerIdentity from) -> void
   highlight(RequestHighlight request, PeerIdentity from) -> Future<CruxCxpHandlerResult>
   openArtifact(RequestOpenArtifact request, PeerIdentity from) -> Future<CruxCxpHandlerResult>
   openSource(RequestOpenSource request, PeerIdentity from) -> Future<CruxCxpHandlerResult>
   selection(NotifySelection message, PeerIdentity from) -> void
+  signalValues(RequestSignalValues request, PeerIdentity from) -> Future<CruxCxpSignalValuesResult>
 class CruxCxpRuntime
   CruxCxpRuntime({CruxCxpForegroundHandoff? Function()? _foregroundHandoff, CxpDiscovery Function(String, String)? discoveryFactory, CxpManifestWriter Function(String)? manifestWriterFactory, DateTime Function()? clock, LocalCxpServer Function(PeerIdentity)? _serverFactory, bool Function()? _attentionEnabled, bool Function()? _bringForwardEnabled, int? processId, required CruxCxpProductBinding binding, required CruxCxpRequestHandler Function() _handler, required String manifestDirectory, required String productVersion, required int port, void Function()? _onAttention})
   broadcast(CxpMessage message, {String? summary}) -> void
@@ -186,6 +188,7 @@ class CruxCxpRuntime
   get unreachableChanges -> Stream<List<CxpDialFailure>>
   get unreachablePeers -> List<CxpDialFailure>
   requestHighlight(String peerId, RequestHighlight request, {Duration timeout, String? summary}) -> Future<({RequestHighlightAck? ack, bool delivered})>
+  requestSignalValues(String peerId, RequestSignalValues request, {Duration timeout}) -> Future<({RequestSignalValuesAck? ack, bool delivered})>
   sendTo(String peerId, CxpMessage message, {String? summary}) -> bool
   setActiveDocument(String? document) -> Future<void>
   start() -> Future<void>
@@ -257,6 +260,17 @@ class CruxCxpSettingsStrings
   final portError: String
   final portHelp: String
   final portLabel: String
+typedef CruxCxpSignalValuesDelivery = ({RequestSignalValuesAck? ack, bool delivered})
+class CruxCxpSignalValuesResult
+  const CruxCxpSignalValuesResult.declined(String reason)
+  const CruxCxpSignalValuesResult.read({String? root, String? traceId, required CxpTime time, required List<CxpSignalValue> values})
+  final honored: bool
+  final reason: String?
+  final root: String?
+  final time: CxpTime?
+  final traceId: String?
+  final values: List<CxpSignalValue>
+  static const unsupported: CruxCxpSignalValuesResult
 class CruxCxpStrings
   factory CruxCxpStrings.forLocale(Locale locale, {required String product})
   factory CruxCxpStrings.of(BuildContext context, {required String product})

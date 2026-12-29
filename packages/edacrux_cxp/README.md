@@ -1,6 +1,6 @@
 # edacrux_cxp
 
-A pure-Dart client for **CXP 1.3 (specification revision 12)**, the
+A pure-Dart client for **CXP 1.3 (specification revision 13)**, the
 Cross-Tool eXchange Protocol. From any Dart program, with no Flutter, you can
 cross-probe the EDACrux desktop apps: show a signal at a time in WaveCrux,
 highlight a net or a cell or open a scope in NetCrux, open a source location,
@@ -101,7 +101,18 @@ an `ArgumentError`, and so is a negative `timePs`.
 **Receiving.** A probe subscribes to every selection by default and reports
 them as `CxpSelectionReceived`. A peer can also send the probe a request; pass
 a `CxpProbeRequestHandler` to answer, or every such request is declined with a
-reason.
+reason. A probe reads no trace, so it answers a `request_signal_values`
+with `honored: false`.
+
+**Cursor following and signal values.** Revision 13 adds `notify_cursor` (a
+peer's time cursor, sent to peers subscribed to it, at most once per 100 ms)
+and `request_signal_values` (the values of up to 256 signals at one instant of
+a trace the answering peer has open), with `NotifyCursor`,
+`RequestSignalValues` and `RequestSignalValuesAck` for the wire,
+`CxpSignalValue.fromBits` to encode a value in a registered radix, and
+`matchCxpSignalPaths` for the specification's path matching: the first segment
+of a path names the design top, and every path of one request is read under
+one trace scope, never by its last segment alone.
 
 The pieces `CxpProbe` is built from are exported as well: `ElementId` and
 `ElementKind`, `PeerIdentity`, the message classes, `LocalCxpClient`,
@@ -126,7 +137,7 @@ The pieces `CxpProbe` is built from are exported as well: `ElementId` and
 | | |
 |---|---|
 | CXP protocol version on the wire | 1.3 (`cxpProtocolVersion`) |
-| Specification revision implemented | 12 (`cxpSpecificationRevision`) |
+| Specification revision implemented | 13 (`cxpSpecificationRevision`) |
 
 The package version follows semver over the Dart API and is independent of the
 wire version. See the [changelog](CHANGELOG.md).

@@ -15,6 +15,22 @@ const Duration kCruxCxpAckTimeout = Duration(seconds: 5);
 /// The outcome of a directed `request_highlight`.
 typedef CruxCxpHighlightDelivery = ({bool delivered, RequestHighlightAck? ack});
 
+/// The outcome of a directed `request_signal_values`: `delivered` is false
+/// when the peer was not reachable, `ack` null when no acknowledgement that
+/// answers the request came back in time.
+typedef CruxCxpSignalValuesDelivery = ({
+  bool delivered,
+  RequestSignalValuesAck? ack,
+});
+
+/// Whether [message] is continuous traffic that stays out of the event log:
+/// cursor moves (up to ten a second while the user drags) and the value
+/// requests that follow them. A row each would bury every other event.
+bool _isContinuous(CxpMessage message) =>
+    message is NotifyCursor ||
+    message is RequestSignalValues ||
+    message is RequestSignalValuesAck;
+
 /// The platform half of a directed cross-probe's foreground hand-off, as a
 /// product wires it (from `crux_window_chrome`'s `windowForegroundHandoff`).
 ///
@@ -467,6 +483,7 @@ class CruxCxpRuntime {
           ? cruxCxpWithoutBringForward(message)
           : message,
     );
+    if (_isContinuous(message)) return;
     _emit(
       CrossProbeEvent(
         kind: _outboundKind(message),
@@ -495,7 +512,7 @@ class CruxCxpRuntime {
     final server = _server;
     if (!_running || server == null) return false;
     final delivered = server.sendTo(peerId, message);
-    if (delivered) {
+    if (delivered && !_isContinuous(message)) {
       _emit(
         CrossProbeEvent(
           kind: _outboundKind(message),
@@ -548,6 +565,71 @@ class CruxCxpRuntime {
       return (delivered: false, ack: null);
     }
     RequestHighlightAck? ack;
+    try {
+      ack = await completer.future.timeout(timeout);
+    } on TimeoutException {
+      ack = null;
+    } finally {
+      await sub.cancel();
+    }
+    return (delivered: true, ack: ack);
+  }
+
+  /// Sends [request] to [peerId] and waits up to [timeout] for the
+  /// acknowledgement that answers it (CXP §9.13).
+  ///
+  /// One request is outstanding to a peer at a time, as §9.13 requires: a
+  /// call made while another to the same peer is in flight waits for it
+  /// first. An honoured acknowledgement whose values do not answer
+  /// [request] one for one (a late answer to an earlier request) is skipped.
+  /// Show the values with the acknowledgement's `time`, which is the instant
+  /// they are for, not the time asked for.
+  ///
+  /// Nothing is logged: a requester asks at every cursor rest.
+  Future<CruxCxpSignalValuesDelivery> requestSignalValues(
+    String peerId,
+    RequestSignalValues request, {
+    Duration timeout = kCruxCxpAckTimeout,
+  }) async {
+    final previous = _signalValuesInFlight[peerId];
+    final done = Completer<void>();
+    _signalValuesInFlight[peerId] = done.future;
+    try {
+      if (previous != null) await previous;
+      return await _requestSignalValuesNow(peerId, request, timeout);
+    } finally {
+      done.complete();
+      if (identical(_signalValuesInFlight[peerId], done.future)) {
+        unawaited(_signalValuesInFlight.remove(peerId));
+      }
+    }
+  }
+
+  final Map<String, Future<void>> _signalValuesInFlight =
+      <String, Future<void>>{};
+
+  Future<CruxCxpSignalValuesDelivery> _requestSignalValuesNow(
+    String peerId,
+    RequestSignalValues request,
+    Duration timeout,
+  ) async {
+    final server = _server;
+    if (!_running || server == null) return (delivered: false, ack: null);
+    final completer = Completer<RequestSignalValuesAck>();
+    final sub = server.inbound.listen((inbound) {
+      final message = inbound.message;
+      if (inbound.from.peerId == peerId &&
+          message is RequestSignalValuesAck &&
+          (!message.honored || message.answers(request)) &&
+          !completer.isCompleted) {
+        completer.complete(message);
+      }
+    });
+    if (!_sendTo(peerId, request)) {
+      await sub.cancel();
+      return (delivered: false, ack: null);
+    }
+    RequestSignalValuesAck? ack;
     try {
       ack = await completer.future.timeout(timeout);
     } on TimeoutException {
@@ -638,21 +720,24 @@ class CruxCxpRuntime {
     // Acknowledgements are replies, not traffic worth a row of their own.
     if (message is RequestHighlightAck ||
         message is RequestOpenSourceAck ||
-        message is RequestOpenArtifactAck) {
+        message is RequestOpenArtifactAck ||
+        message is RequestSignalValuesAck) {
       return;
     }
-    _emit(
-      CrossProbeEvent(
-        kind: _inboundKind(message),
-        direction: CrossProbeEventDirection.inbound,
-        peerLabel: inbound.from.productName.isEmpty
-            ? inbound.from.peerId
-            : cruxCxpDisplayName(inbound.from.productName),
-        timestamp: _clock(),
-        summary: _summarize(message),
-        messageKind: message.kind,
-      ),
-    );
+    if (!_isContinuous(message)) {
+      _emit(
+        CrossProbeEvent(
+          kind: _inboundKind(message),
+          direction: CrossProbeEventDirection.inbound,
+          peerLabel: inbound.from.productName.isEmpty
+              ? inbound.from.peerId
+              : cruxCxpDisplayName(inbound.from.productName),
+          timestamp: _clock(),
+          summary: _summarize(message),
+          messageKind: message.kind,
+        ),
+      );
+    }
     final handler = _handler();
     final from = inbound.from;
     final replyTo = inbound.envelope.messageId;
@@ -700,9 +785,61 @@ class CruxCxpRuntime {
         } on Object {
           // A selection has no reply; a failing handler only loses it.
         }
+      case final NotifyCursor cursor:
+        try {
+          handler.cursor(cursor, from);
+        } on Object {
+          // A cursor move has no reply; a failing handler only loses it.
+        }
+      case final RequestSignalValues request:
+        // Every request is acknowledged (CXP §9.13), including by a product
+        // that reads no trace: the handler's default declines.
+        _reply(
+          from.peerId,
+          await _answerSignalValues(
+            request,
+            replyTo,
+            () => handler.signalValues(request, from),
+          ),
+        );
       default:
         break;
     }
+  }
+
+  /// The acknowledgement of [request]: what [body] answered, or a decline
+  /// with [handlerFailedReason] when it threw, answered something that is
+  /// not a valid acknowledgement (no time, a read value and no root), or
+  /// values that do not answer the request one for one.
+  static Future<RequestSignalValuesAck> _answerSignalValues(
+    RequestSignalValues request,
+    String replyTo,
+    Future<CruxCxpSignalValuesResult> Function() body,
+  ) async {
+    try {
+      final result = await body();
+      if (!result.honored) {
+        return RequestSignalValuesAck.declined(
+          inReplyTo: replyTo,
+          reason: result.reason,
+        );
+      }
+      final ack = RequestSignalValuesAck(
+        inReplyTo: replyTo,
+        honored: true,
+        time: result.time,
+        values: result.values,
+        root: result.root,
+        traceId: result.traceId,
+      );
+      if (ack.answers(request)) return ack;
+    } on Object {
+      // Falls through to the fixed decline below.
+    }
+    return RequestSignalValuesAck.declined(
+      inReplyTo: replyTo,
+      reason: handlerFailedReason,
+    );
   }
 
   void _reply(String peerId, CxpMessage message) {
