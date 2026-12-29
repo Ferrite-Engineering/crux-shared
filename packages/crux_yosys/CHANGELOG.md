@@ -2,7 +2,29 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Logic-loop and latch warnings carry their source location.**
+  `YosysDiagnosticParser` read stderr one line at a time, so two kinds of
+  findings reached consumers with no file or line. A logic loop
+  (`Warning: found logic loop in module X:`) lists its cells on the indented
+  lines after it, each with `source: file:line.col-line.col`; those lines
+  now belong to the warning, up to a blank or non-indented line, and the
+  first span becomes its `filePath`, `line` and `column`. A latch
+  (``Latch inferred for signal ... from process `\top.$proc$file.v:7$1'``)
+  now takes its file and line from the process name. A diagnostic with an
+  explicit `file:line:` prefix keeps it. Windows drive paths parse in both
+  places. Tested on transcripts captured from real Yosys runs
+  (`test/fixtures/check/`).
+
 ### Added
+
+- **`YosysDiagnostic.relatedLocations` and `YosysSourceLocation`.** The
+  further source spans a diagnostic cites, in Yosys's order: a loop's other
+  cells, and every continuation span of a diagnostic that already had a
+  location prefix. Unmodifiable, empty for a single-line diagnostic, part of
+  equality, `hashCode`, `toString` and `copyWith`. The constructor stays
+  `const`.
 
 - **`YosysRunRequest.parameters`: top-level parameter overrides.** A map of
   parameter name to value, for elaborating one configuration of a

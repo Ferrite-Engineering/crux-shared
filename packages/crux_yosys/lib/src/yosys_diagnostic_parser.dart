@@ -22,6 +22,24 @@ import 'package:crux_yosys/src/yosys_diagnostic.dart';
 /// severity-prefixed pattern. Unmatched lines are dropped (they're log
 /// noise the diagnostics panel doesn't need to render); callers can still
 /// surface the raw stderr separately when they want full transparency.
+///
+/// Two kinds of `check` and `proc` findings carry their location somewhere
+/// other than a prefix:
+///
+/// * **Continuation lines.** `Warning: found logic loop in module X:` is
+///   followed by indented lines listing the loop's cells, each ending in
+///   `source: file:line.col-line.col`. The indented lines after a
+///   diagnostic belong to it, up to a blank or non-indented line (an
+///   indented line that parses as a diagnostic of its own starts a new
+///   one). Their `source:` spans, split on `|`, become the diagnostic's
+///   location (the first span) and [YosysDiagnostic.relatedLocations] (the
+///   rest).
+/// * **Process names.** `Latch inferred for signal ... from process
+///   `\top.$proc$file.v:7$1'` names the file and line of the process.
+///
+/// An explicit location prefix always wins; continuation spans then all
+/// become related locations. Without one, a continuation span wins over a
+/// process name.
 class YosysDiagnosticParser {
   /// Creates a parser. Stateless.
   const YosysDiagnosticParser();
@@ -30,14 +48,108 @@ class YosysDiagnosticParser {
   /// found. The order matches Yosys's output order.
   List<YosysDiagnostic> parse(String stderr) {
     final out = <YosysDiagnostic>[];
-    for (final raw in const LineSplitter().convert(stderr)) {
-      final diagnostic = _parseLine(raw);
-      if (diagnostic != null) {
-        out.add(diagnostic);
+    YosysDiagnostic? pending;
+    var continuation = <String>[];
+    void flush() {
+      if (pending != null) {
+        out.add(_locate(pending!, continuation));
       }
+      pending = null;
+      continuation = <String>[];
     }
+
+    for (final raw in const LineSplitter().convert(stderr)) {
+      if (raw.trim().isEmpty) {
+        flush();
+        continue;
+      }
+      final diagnostic = _parseLine(raw);
+      if (diagnostic == null && pending != null && _isIndented(raw)) {
+        continuation.add(raw);
+        continue;
+      }
+      flush();
+      pending = diagnostic;
+    }
+    flush();
     return out;
   }
+
+  static bool _isIndented(String raw) =>
+      raw.startsWith(' ') || raw.startsWith('\t');
+
+  /// Fills in the location of [d] from its [continuation] lines' `source:`
+  /// spans, or else from a process name in its message, when it has no
+  /// explicit location prefix.
+  static YosysDiagnostic _locate(
+    YosysDiagnostic d,
+    List<String> continuation,
+  ) {
+    final spans = <YosysSourceLocation>[];
+    for (final line in continuation) {
+      final source = _sourcePattern.firstMatch(line);
+      if (source == null) continue;
+      for (final piece in source.group(1)!.split('|')) {
+        final span = _parseSpan(piece.trim());
+        if (span != null && !spans.contains(span)) spans.add(span);
+      }
+    }
+
+    if (d.filePath != null) {
+      return spans.isEmpty ? d : d.copyWith(relatedLocations: spans);
+    }
+    if (spans.isNotEmpty) {
+      final first = spans.first;
+      return YosysDiagnostic(
+        severity: d.severity,
+        message: d.message,
+        filePath: first.filePath,
+        line: first.line,
+        column: first.column,
+        rawLine: d.rawLine,
+        relatedLocations: List.unmodifiable(spans.skip(1)),
+      );
+    }
+    final process = _processPattern.firstMatch(d.message);
+    if (process != null) {
+      final line = int.tryParse(process.group(2)!);
+      if (line != null) {
+        return d.copyWith(filePath: process.group(1), line: line);
+      }
+    }
+    return d;
+  }
+
+  static YosysSourceLocation? _parseSpan(String span) {
+    final m = _spanPattern.firstMatch(span);
+    if (m == null) return null;
+    final line = int.tryParse(m.group(2)!);
+    if (line == null) return null;
+    final column = m.group(3) == null ? null : int.tryParse(m.group(3)!);
+    return YosysSourceLocation(
+      filePath: m.group(1)!,
+      line: line,
+      column: column,
+    );
+  }
+
+  /// `source: <span>[|<span>...]` at the end of a continuation line.
+  static final RegExp _sourcePattern = RegExp(r'\bsource:\s*(\S.*?)\s*$');
+
+  /// One `src` span: `file:line[.col][-endline.endcol]`. The file is matched
+  /// lazily so a Windows drive colon stays in it.
+  static final RegExp _spanPattern = RegExp(
+    r'^(.+?):(\d+)(?:[.:](\d+))?(?:-\d+[.:]\d+)?$',
+  );
+
+  /// A Yosys process name, `$proc$<file>:<line>$<n>`, possibly with a
+  /// column or range after the line. The file is matched lazily so a
+  /// Windows drive colon stays in it, and never across a quote, so it
+  /// cannot run on into the next quoted name (Yosys quotes names as
+  /// `` `name' ``); the trailing `$<n>` anchors the line.
+  static final RegExp _processPattern = RegExp(
+    r"\$proc\$([^'`]+?):(\d+)(?:[.:]\d+)?(?:-\d+[.:]\d+)?\$\d+",
+  );
 
   YosysDiagnostic? _parseLine(String raw) {
     final trimmed = raw.trim();

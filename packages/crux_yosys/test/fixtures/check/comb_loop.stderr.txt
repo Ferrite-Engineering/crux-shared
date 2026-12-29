@@ -1,0 +1,6 @@
+Warning: found logic loop in module comb_loop:
+    cell $or$comb_loop.v:10$2 ($or) source: comb_loop.v:10.15-10.21
+      B[0] --> Y[0]
+    cell $and$comb_loop.v:9$1 ($and) source: comb_loop.v:9.15-9.21
+      B[0] --> Y[0]
+ERROR: Found 1 problems in 'check -assert'.

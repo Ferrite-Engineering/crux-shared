@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:crux_yosys/crux_yosys.dart';
 import 'package:test/test.dart';
 
@@ -115,6 +117,194 @@ random log line
     test('preserves the raw line in rawLine', () {
       final result = parser.parse('foo.v:3: ERROR: oops');
       expect(result.single.rawLine, 'foo.v:3: ERROR: oops');
+    });
+
+    test('a single-line diagnostic has no related locations', () {
+      final result = parser.parse('foo.v:3: ERROR: oops\nWarning: plain');
+      expect(result[0].relatedLocations, isEmpty);
+      expect(result[1].relatedLocations, isEmpty);
+    });
+  });
+
+  // Real `check -assert` transcripts captured with Yosys from the RTL in
+  // test/fixtures/check/ (see PROVENANCE.md there). Every expected file,
+  // line and column below is read off that RTL, never off the parser.
+  group('YosysDiagnosticParser on captured check transcripts', () {
+    const parser = YosysDiagnosticParser();
+    String fixture(String name) =>
+        File('test/fixtures/check/$name').readAsStringSync();
+
+    test('a logic loop takes its first source span; the rest are related', () {
+      final result = parser.parse(fixture('comb_loop.stderr.txt'));
+      // The loop warning, then the `check -assert` summary.
+      expect(result, hasLength(2));
+      final loop = result.first;
+      expect(loop.severity, YosysDiagnosticSeverity.warning);
+      expect(loop.message, 'found logic loop in module comb_loop:');
+      // Yosys lists the `|` cell first: comb_loop.v line 10,
+      // `assign n2 = b | n1;`, whose right-hand side starts at column 15.
+      expect(loop.filePath, 'comb_loop.v');
+      expect(loop.line, 10);
+      expect(loop.column, 15);
+      // Then the `&` cell: line 9, `assign n1 = a & n2;`, column 15.
+      expect(loop.relatedLocations, const [
+        YosysSourceLocation(filePath: 'comb_loop.v', line: 9, column: 15),
+      ]);
+      expect(loop.rawLine, 'Warning: found logic loop in module comb_loop:');
+      // The summary line ends the continuation and keeps no location.
+      final summary = result.last;
+      expect(summary.severity, YosysDiagnosticSeverity.error);
+      expect(summary.filePath, isNull);
+      expect(summary.relatedLocations, isEmpty);
+    });
+
+    test('a latch takes the file and line of the process it names', () {
+      final result = parser.parse(fixture('latch_incomplete.stderr.txt'));
+      final latch = result.single;
+      expect(latch.severity, YosysDiagnosticSeverity.warning);
+      expect(latch.message, startsWith('Latch inferred for signal'));
+      // latch_incomplete.v line 7 is the `always @*` that opens the process.
+      // The trailing `$auto$proc_dlatch.cc:559` cell name is Yosys's own
+      // source, not the user's, and must not win.
+      expect(latch.filePath, 'latch_incomplete.v');
+      expect(latch.line, 7);
+      expect(latch.column, isNull);
+      expect(latch.relatedLocations, isEmpty);
+    });
+
+    test('latches on a for-loop integer each take the process line', () {
+      final result = parser.parse(fixture('latch_loop_int.stderr.txt'));
+      // Three slices of `integer i`, all in the process that opens at
+      // latch_loop_int.v line 8.
+      expect(result, hasLength(3));
+      for (final d in result) {
+        expect(d.severity, YosysDiagnosticSeverity.warning);
+        expect(d.message, contains(r'\latch_loop_int.\i ['));
+        expect(d.filePath, 'latch_loop_int.v');
+        expect(d.line, 8);
+      }
+    });
+
+    test('Windows drive paths in source spans and process names', () {
+      final result = parser.parse(fixture('windows_drive.stderr.txt'));
+      expect(result, hasLength(3));
+      final latch = result[0];
+      expect(latch.filePath, r'C:\work\rtl\latch_incomplete.v');
+      expect(latch.line, 7);
+      final loop = result[1];
+      expect(loop.filePath, r'C:\work\rtl\comb_loop.v');
+      expect(loop.line, 10);
+      expect(loop.column, 15);
+      expect(loop.relatedLocations, const [
+        YosysSourceLocation(
+          filePath: r'C:\work\rtl\comb_loop.v',
+          line: 9,
+          column: 15,
+        ),
+      ]);
+      expect(result[2].filePath, isNull);
+    });
+  });
+
+  group('YosysDiagnosticParser continuation lines', () {
+    const parser = YosysDiagnosticParser();
+    const loopHeader = 'Warning: found logic loop in module top:';
+    const orCell = r'    cell $or$top.v:10$2 ($or) source: top.v:10.15-10.21';
+    const andCell = r'    cell $and$top.v:9$1 ($and) source: top.v:9.15-9.21';
+
+    test('never attach across a non-indented line', () {
+      final result = parser.parse(
+        [loopHeader, 'random log line', orCell, andCell].join('\n'),
+      );
+      expect(result, hasLength(1));
+      expect(result.single.filePath, isNull);
+      expect(result.single.relatedLocations, isEmpty);
+    });
+
+    test('never attach across a blank line', () {
+      final result = parser.parse([loopHeader, '', orCell].join('\n'));
+      expect(result.single.filePath, isNull);
+      expect(result.single.relatedLocations, isEmpty);
+    });
+
+    test('attach to the diagnostic directly before them only', () {
+      final result = parser.parse(
+        [
+          'Warning: unrelated first',
+          loopHeader,
+          orCell,
+          'Warning: unrelated after',
+          andCell,
+        ].join('\n'),
+      );
+      expect(result, hasLength(3));
+      expect(result[0].filePath, isNull);
+      // The loop gets the `|` cell only: the non-indented warning after it
+      // ends its continuation, so the `&` cell is not one of its spans.
+      expect(result[1].filePath, 'top.v');
+      expect(result[1].line, 10);
+      expect(result[1].relatedLocations, isEmpty);
+      // The `&` cell follows the second warning directly, so it is that
+      // warning's continuation.
+      expect(result[2].message, 'unrelated after');
+      expect(result[2].line, 9);
+      expect(result[2].relatedLocations, isEmpty);
+    });
+
+    test('an explicit location prefix is kept; spans become related', () {
+      final result = parser.parse(
+        ['top.v:4: Warning: found logic loop:', orCell, andCell].join('\n'),
+      );
+      final d = result.single;
+      expect(d.filePath, 'top.v');
+      expect(d.line, 4);
+      expect(d.column, isNull);
+      expect(d.relatedLocations, const [
+        YosysSourceLocation(filePath: 'top.v', line: 10, column: 15),
+        YosysSourceLocation(filePath: 'top.v', line: 9, column: 15),
+      ]);
+    });
+
+    test('an indented line that is a diagnostic of its own stays one', () {
+      final result = parser.parse(
+        [loopHeader, '  foo.v:3: ERROR: bad'].join('\n'),
+      );
+      expect(result, hasLength(2));
+      expect(result[0].filePath, isNull);
+      expect(result[1].filePath, 'foo.v');
+    });
+
+    test('a multi-span source attribute splits on |', () {
+      final result = parser.parse(
+        [
+          loopHeader,
+          r'    cell $and$a.v:3$1 ($and) source: a.v:3.1-3.5|b.v:7.2-7.9',
+        ].join('\n'),
+      );
+      final d = result.single;
+      expect(d.filePath, 'a.v');
+      expect(d.line, 3);
+      expect(d.column, 1);
+      expect(d.relatedLocations, const [
+        YosysSourceLocation(filePath: 'b.v', line: 7, column: 2),
+      ]);
+    });
+
+    test('a process name never overrides an explicit location prefix', () {
+      final result = parser.parse(
+        r"top.v:4: Warning: from process `\top.$proc$other.v:9$1'",
+      );
+      expect(result.single.filePath, 'top.v');
+      expect(result.single.line, 4);
+    });
+
+    test('a process name in a slash path parses file and line', () {
+      final result = parser.parse(
+        r"Warning: Latch inferred for signal `\top.\q' from process "
+        r"`\top.$proc$/x/core.v:251$351': $auto$proc_dlatch.cc:559:p$3",
+      );
+      expect(result.single.filePath, '/x/core.v');
+      expect(result.single.line, 251);
     });
   });
 }

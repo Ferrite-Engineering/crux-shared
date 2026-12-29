@@ -71,9 +71,9 @@ class YosysAvailabilityService
   static const defaultProbeTimeout: Duration
   static resetSlangProbeCacheForTesting() -> void
 class YosysDiagnostic
-  const YosysDiagnostic({String? filePath, String? rawLine, int? column, int? line, required String message, required YosysDiagnosticSeverity severity})
+  const YosysDiagnostic({List<YosysSourceLocation> relatedLocations, String? filePath, String? rawLine, int? column, int? line, required String message, required YosysDiagnosticSeverity severity})
   ==(Object other) -> bool
-  copyWith({String? filePath, String? message, String? rawLine, YosysDiagnosticSeverity? severity, int? column, int? line}) -> YosysDiagnostic
+  copyWith({List<YosysSourceLocation>? relatedLocations, String? filePath, String? message, String? rawLine, YosysDiagnosticSeverity? severity, int? column, int? line}) -> YosysDiagnostic
   final column: int?
   final filePath: String?
   final line: int?
@@ -81,6 +81,7 @@ class YosysDiagnostic
   final rawLine: String?
   final severity: YosysDiagnosticSeverity
   get hashCode -> int
+  get relatedLocations -> List<YosysSourceLocation>
   toString() -> String
 class YosysDiagnosticParser
   const YosysDiagnosticParser()
@@ -176,6 +177,14 @@ enum YosysSourceLanguage
   static const systemVerilog: YosysSourceLanguage
   static const verilog: YosysSourceLanguage
   static const vhdl: YosysSourceLanguage
+class YosysSourceLocation
+  const YosysSourceLocation({int? column, required String filePath, required int line})
+  ==(Object other) -> bool
+  final column: int?
+  final filePath: String
+  final line: int
+  get hashCode -> int
+  toString() -> String
 abstract class YosysUnavailableReason
   static const bannerUnparsed: String
   static const execFailed: String

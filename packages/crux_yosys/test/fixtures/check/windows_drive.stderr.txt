@@ -1,0 +1,7 @@
+Warning: Latch inferred for signal `\latch_incomplete.\q' from process `\latch_incomplete.$proc$C:\work\rtl\latch_incomplete.v:7$1': $auto$proc_dlatch.cc:559:proc_dlatch$15
+Warning: found logic loop in module comb_loop:
+    cell $or$C:\work\rtl\comb_loop.v:10$2 ($or) source: C:\work\rtl\comb_loop.v:10.15-10.21
+      B[0] --> Y[0]
+    cell $and$C:\work\rtl\comb_loop.v:9$1 ($and) source: C:\work\rtl\comb_loop.v:9.15-9.21
+      B[0] --> Y[0]
+ERROR: Found 1 problems in 'check -assert'.

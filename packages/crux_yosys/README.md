@@ -35,7 +35,10 @@ shelling out to a Yosys binary and shaping the captured output. It owns
   `notFound`, or `unusable` with a structured reason code).
 - **`YosysDiagnosticParser`** — parses Yosys's stderr into structured
   `YosysDiagnostic` value types (severity + message + optional
-  `filePath:line:column`).
+  `filePath:line:column` + `relatedLocations`). The location comes from a
+  `file:line:` prefix, else from the `source:` spans on the indented lines
+  after a warning (a logic loop's cells), else from a `$proc$file:line$n`
+  process name (a latch).
 - **`ProcessRunner`** — minimal subprocess seam so tests can inject a
   fake. `DefaultProcessRunner` is the production implementation: it spawns
   via `Process.start` so it keeps a kill handle, drains stdout/stderr
