@@ -25,7 +25,7 @@ import sys
 IMPORT_RE = re.compile(r"^import 'package:flutter/material\.dart'", re.M)
 NEW_IMPORT = "import 'package:crux_material/crux_material.dart'"
 L10N_IMPORT = "import 'package:crux_material/crux_material_localizations.dart';"
-SKIP_DIRS = {'.dart_tool', 'build', '.git', 'crux-shared', 'crux-shared-pro', 'crux_material'}
+SKIP_DIRS = {'.dart_tool', 'build', '.git', 'crux-shared', 'crux_material'}
 
 
 def dart_files(root):
