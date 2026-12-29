@@ -90,14 +90,20 @@ Future<void> _openDialog(
 void main() {
   SemanticsOrphanTestBinding.ensureInitialized();
 
-  testWidgets('a plain Slider in a dialog orphans a node (the defect)', (
+  // Flutter 3.50.2 stopped serializing the plain Slider's overlay node while
+  // the dialog's entrance fade hides its anchor (flutter/flutter#190357), the
+  // orphan CruxSlider was written to avoid. If this starts failing, the
+  // framework sends that orphan again and every plain Slider in a route is
+  // back to freezing the desktop accessibility tree.
+  testWidgets('a plain Slider in a dialog orphans nothing on this framework', (
     tester,
   ) async {
     SemanticsOrphanGuard.instance.reset();
     final handle = tester.ensureSemantics();
     await _openDialog(tester, plain: true);
     handle.dispose();
-    expect(SemanticsOrphanGuard.instance.orphans, isNotEmpty);
+    expect(SemanticsOrphanGuard.instance.updates, greaterThan(0));
+    SemanticsOrphanGuard.instance.check(context: 'plain Slider in dialog');
   });
 
   testWidgets('CruxSlider in a dialog orphans nothing, dragged or not', (

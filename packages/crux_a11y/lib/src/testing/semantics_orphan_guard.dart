@@ -101,6 +101,16 @@ class SemanticsOrphanGuard {
 
   void _record(RecordedSemanticsNode n) => _pending.add(n);
 
+  /// Checks [nodes] as one update, exactly as if the framework had
+  /// serialized them through the recording binding.
+  ///
+  /// For a test that needs an update the framework does not send, such as
+  /// the guard's own proof that it reports an orphan.
+  void recordUpdate(Iterable<RecordedSemanticsNode> nodes) {
+    _pending.addAll(nodes);
+    _commit();
+  }
+
   void _commit() {
     if (_pending.isEmpty) return;
     updates++;

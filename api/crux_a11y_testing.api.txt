@@ -63,6 +63,7 @@ class SemanticsOrphanGuard
   check({String context}) -> void
   describe(int id) -> String
   final orphans: List<SemanticsOrphan>
+  recordUpdate(Iterable<RecordedSemanticsNode> nodes) -> void
   reset() -> void
   static final instance: SemanticsOrphanGuard
   var updates: int
