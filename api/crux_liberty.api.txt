@@ -1,0 +1,205 @@
+# Public API surface of package:crux_liberty/crux_liberty.dart
+#
+# GENERATED — do not edit by hand.
+# Regenerate with: tool/api-snapshot.sh --write
+#
+# Every line is a symbol a consuming product can reach. A line that
+# disappears or changes shape is a breaking change for all four
+# products; a line that appears is new public surface to justify.
+
+final class LibertyBinary extends LibertyExpression
+  const LibertyBinary(LibertyOperator operator, LibertyExpression left, LibertyExpression right)
+  evaluate(List<String> variables, int assignment) -> bool
+  final left: LibertyExpression
+  final operator: LibertyOperator
+  final right: LibertyExpression
+class LibertyCell
+  LibertyCell({LibertyStorage? storage, List<LibertyGroup> groups, List<LibertyPgPin> pgPinDetails, List<LibertyPin> pins, List<String> clockPins, List<String> threeStatePins, Map<String, String> attributes, Map<String, String> functions, Map<String, String?> pgPins, Map<String, int> attributeLines, bool hasOtherStorage, double? area, int? line, required List<LibertyPort> ports, required String name})
+  factory LibertyCell.fromJson(Map<String, Object?> json)
+  final area: double?
+  final attributeLines: Map<String, int>
+  final attributes: Map<String, String>
+  final clockPins: List<String>
+  final functions: Map<String, String>
+  final groups: List<LibertyGroup>
+  final hasOtherStorage: bool
+  final line: int?
+  final name: String
+  final pgPinDetails: List<LibertyPgPin>
+  final pgPins: Map<String, String?>
+  final pins: List<LibertyPin>
+  final ports: List<LibertyPort>
+  final storage: LibertyStorage?
+  final threeStatePins: List<String>
+  get cellLeakagePower -> double?
+  get dontUse -> bool?
+  get leakagePowers -> List<LibertyGroup>
+  pin(String name) -> LibertyPin?
+  toJson() -> Map<String, Object?>
+  toString() -> String
+final class LibertyConstant extends LibertyExpression
+  const LibertyConstant({required bool value})
+  evaluate(List<String> variables, int assignment) -> bool
+  final value: bool
+sealed class LibertyExpression
+  const LibertyExpression()
+  evaluate(List<String> variables, int assignment) -> bool
+  get variables -> List<String>
+  static tryParse(String text) -> LibertyExpression?
+enum LibertyGate
+  static const and: LibertyGate
+  static const buffer: LibertyGate
+  static const inverter: LibertyGate
+  static const mux2: LibertyGate
+  static const nand: LibertyGate
+  static const nor: LibertyGate
+  static const or: LibertyGate
+  static const xnor: LibertyGate
+  static const xor: LibertyGate
+class LibertyGroup
+  LibertyGroup({List<String> args, Map<String, List<List<String>>> complexAttributes, Map<String, String> attributes, Map<String, int> attributeLines, int? line, required String name})
+  factory LibertyGroup.fromJson(Map<String, Object?> json)
+  final args: List<String>
+  final attributeLines: Map<String, int>
+  final attributes: Map<String, String>
+  final complexAttributes: Map<String, List<List<String>>>
+  final line: int?
+  final name: String
+  toJson() -> Map<String, Object?>
+  toString() -> String
+class LibertyLibrary
+  LibertyLibrary({List<({int firstLine, int line, String name})> duplicateCells, List<LibertyGroup> groups, List<String> warnings, Map<String, List<List<String>>> complexAttributes, Map<String, String> attributes, Map<String, int> attributeLines, String? name, bool isGzip, int? line, required List<LibertyCell> cells, required String path})
+  factory LibertyLibrary.fromJson(Map<String, Object?> json)
+  cell(String name) -> LibertyCell?
+  final attributeLines: Map<String, int>
+  final attributes: Map<String, String>
+  final cells: List<LibertyCell>
+  final complexAttributes: Map<String, List<List<String>>>
+  final duplicateCells: List<({int firstLine, int line, String name})>
+  final groups: List<LibertyGroup>
+  final isGzip: bool
+  final line: int?
+  final name: String?
+  final path: String
+  final warnings: List<String>
+  get capacitiveLoadUnit -> String?
+  get capacitiveLoadUnitFarads -> double?
+  get currentUnit -> String?
+  get currentUnitAmperes -> double?
+  get defaultFanoutLoad -> double?
+  get defaultMaxCapacitance -> double?
+  get defaultMaxFanout -> double?
+  get defaultOperatingConditions -> String?
+  get leakagePowerUnit -> String?
+  get leakagePowerUnitWatts -> double?
+  get nomProcess -> double?
+  get nomTemperature -> double?
+  get nomVoltage -> double?
+  get operatingConditions -> List<LibertyGroup>
+  get timeUnit -> String?
+  get timeUnitSeconds -> double?
+  get voltageUnit -> String?
+  get voltageUnitVolts -> double?
+  toJson() -> Map<String, Object?>
+final class LibertyNot extends LibertyExpression
+  const LibertyNot(LibertyExpression operand)
+  evaluate(List<String> variables, int assignment) -> bool
+  final operand: LibertyExpression
+enum LibertyOperator
+  static const and: LibertyOperator
+  static const or: LibertyOperator
+  static const xor: LibertyOperator
+class LibertyParseException implements Exception
+  const LibertyParseException(String path, String message, {int? line})
+  final line: int?
+  final message: String
+  final path: String
+  get description -> String
+  toString() -> String
+class LibertyParser
+  static parseFile(String path, {int bufferSize}) -> LibertyLibrary
+  static parseString(String text, {String path}) -> LibertyLibrary
+class LibertyPgPin
+  LibertyPgPin({Map<String, String> attributes, Map<String, int> attributeLines, int? line, required String name})
+  factory LibertyPgPin.fromJson(Map<String, Object?> json)
+  final attributeLines: Map<String, int>
+  final attributes: Map<String, String>
+  final line: int?
+  final name: String
+  get direction -> LibertyPinDirection?
+  get pgType -> String?
+  get voltageName -> String?
+  toJson() -> Map<String, Object?>
+  toString() -> String
+class LibertyPin
+  LibertyPin({LibertyPinDirection? direction, List<LibertyPin> members, List<String> memberNames, Map<String, String> attributes, Map<String, int> attributeLines, int? line, int? lsb, int? msb, required String group, required String name})
+  factory LibertyPin.fromJson(Map<String, Object?> json)
+  final attributeLines: Map<String, int>
+  final attributes: Map<String, String>
+  final direction: LibertyPinDirection?
+  final group: String
+  final line: int?
+  final lsb: int?
+  final memberNames: List<String>
+  final members: List<LibertyPin>
+  final msb: int?
+  final name: String
+  get capacitance -> double?
+  get fanoutLoad -> double?
+  get function -> String?
+  get functionExpression -> LibertyExpression?
+  get isClock -> bool
+  get isVector -> bool
+  get maxCapacitance -> double?
+  get maxFanout -> double?
+  get relatedGroundPin -> String?
+  get relatedPowerPin -> String?
+  get threeState -> String?
+  toJson() -> Map<String, Object?>
+  toString() -> String
+enum LibertyPinDirection
+  static const inout: LibertyPinDirection
+  static const input: LibertyPinDirection
+  static const internal: LibertyPinDirection
+  static const output: LibertyPinDirection
+class LibertyPort
+  const LibertyPort({int? lsb, int? msb, required LibertyPortDirection direction, required String name})
+  factory LibertyPort.fromJson(Map<String, Object?> json)
+  ==(Object other) -> bool
+  final direction: LibertyPortDirection
+  final lsb: int?
+  final msb: int?
+  final name: String
+  get hashCode -> int
+  get isVector -> bool
+  toJson() -> Map<String, Object?>
+  toString() -> String
+enum LibertyPortDirection
+  static const inout: LibertyPortDirection
+  static const input: LibertyPortDirection
+  static const output: LibertyPortDirection
+class LibertyStorage
+  LibertyStorage({Map<String, int> attributeLines, String? clear, String? clearPresetVar1, String? clearPresetVar2, String? clockedOn, String? dataIn, String? enable, String? nextState, String? preset, int? line, required LibertyStorageKind kind, required List<String> stateNames})
+  factory LibertyStorage.fromJson(Map<String, Object?> json)
+  final attributeLines: Map<String, int>
+  final clear: String?
+  final clearPresetVar1: String?
+  final clearPresetVar2: String?
+  final clockedOn: String?
+  final dataIn: String?
+  final enable: String?
+  final kind: LibertyStorageKind
+  final line: int?
+  final nextState: String?
+  final preset: String?
+  final stateNames: List<String>
+  toJson() -> Map<String, Object?>
+enum LibertyStorageKind
+  static const flipFlop: LibertyStorageKind
+  static const latch: LibertyStorageKind
+final class LibertyVariable extends LibertyExpression
+  const LibertyVariable(String name)
+  evaluate(List<String> variables, int assignment) -> bool
+  final name: String
+classifyLibertyFunction(String function, List<String> inputs) -> LibertyGate?
+get maxClassifiedInputs -> int

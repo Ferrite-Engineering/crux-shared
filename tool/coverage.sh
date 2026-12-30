@@ -108,6 +108,7 @@ crux_ide_layout:94
 crux_io:70
 crux_issue_reporter:87
 crux_keybindings:95
+crux_liberty:90
 crux_license:94
 crux_linux_integration:81
 crux_material:none

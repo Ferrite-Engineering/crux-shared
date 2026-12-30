@@ -1,0 +1,17 @@
+name: crux_liberty
+description: The suite's Liberty (.lib) reader. The cell interfaces and data-sheet attributes of a standard-cell library with their source lines, and the Liberty function grammar.
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+
+resolution: workspace
+
+dependencies:
+  meta: ^1.15.0
+
+dev_dependencies:
+  path: ^1.9.0
+  test: ^1.25.0
+  very_good_analysis: ^11.0.0

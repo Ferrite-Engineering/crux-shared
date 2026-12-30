@@ -21,6 +21,7 @@ workspace:
   - packages/crux_project
   - packages/crux_heatmap
   - packages/crux_netlist
+  - packages/crux_liberty
   - packages/crux_flow
   - packages/edacrux_cxp
   - packages/crux_cxp
