@@ -30,10 +30,11 @@ import 'package:crux_yosys/src/yosys_diagnostic.dart';
 ///   followed by indented lines listing the loop's cells, each ending in
 ///   `source: file:line.col-line.col`. The indented lines after a
 ///   diagnostic belong to it, up to a blank or non-indented line (an
-///   indented line that parses as a diagnostic of its own starts a new
-///   one). Their `source:` spans, split on `|`, become the diagnostic's
-///   location (the first span) and [YosysDiagnostic.relatedLocations] (the
-///   rest).
+///   indented line that parses as a diagnostic of its own and has no
+///   `source:` attribute starts a new one; an auto-named cell such as
+///   `$auto$proc_dlatch.cc:559:...` stays a continuation). Their `source:`
+///   spans, split on `|`, become the diagnostic's location (the first span)
+///   and [YosysDiagnostic.relatedLocations] (the rest).
 /// * **Process names.** `Latch inferred for signal ... from process
 ///   `\top.$proc$file.v:7$1'` names the file and line of the process.
 ///
@@ -64,7 +65,14 @@ class YosysDiagnosticParser {
         continue;
       }
       final diagnostic = _parseLine(raw);
-      if (diagnostic == null && pending != null && _isIndented(raw)) {
+      // An indented line under a pending diagnostic continues it unless it
+      // is a diagnostic of its own. A line with a `source:` attribute always
+      // continues it: an auto-named cell such as
+      // `cell $auto$proc_dlatch.cc:559:proc_dlatch$16 ($dlatch) source: ...`
+      // reads like a `file:line:` prefix once trimmed.
+      if (pending != null &&
+          _isIndented(raw) &&
+          (diagnostic == null || _sourcePattern.hasMatch(raw))) {
         continuation.add(raw);
         continue;
       }

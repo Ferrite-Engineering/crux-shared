@@ -10,7 +10,10 @@
   (`Warning: found logic loop in module X:`) lists its cells on the indented
   lines after it, each with `source: file:line.col-line.col`; those lines
   now belong to the warning, up to a blank or non-indented line, and the
-  first span becomes its `filePath`, `line` and `column`. A latch
+  first span becomes its `filePath`, `line` and `column`. A loop through a
+  latch keeps every span: the latch's auto-named cell
+  (`$auto$proc_dlatch.cc:<line>:...`) no longer reads as a separate error
+  located in Yosys's own source. A latch
   (``Latch inferred for signal ... from process `\top.$proc$file.v:7$1'``)
   now takes its file and line from the process name. A diagnostic with an
   explicit `file:line:` prefix keeps it. Windows drive paths parse in both

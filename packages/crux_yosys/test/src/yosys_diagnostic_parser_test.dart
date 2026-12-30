@@ -185,6 +185,40 @@ random log line
       }
     });
 
+    test('a loop through a latch keeps the latch and wire spans', () {
+      final result = parser.parse(fixture('latch_loop.stderr.txt'));
+      // The latch warning, the loop warning, the `check -assert` summary.
+      expect(result, hasLength(3));
+      final latch = result[0];
+      expect(latch.message, startsWith('Latch inferred for signal'));
+      // latch_loop.v line 9 is the `always @*` that opens the process.
+      expect(latch.filePath, 'latch_loop.v');
+      expect(latch.line, 9);
+      final loop = result[1];
+      expect(loop.severity, YosysDiagnosticSeverity.warning);
+      expect(loop.message, 'found logic loop in module latch_loop:');
+      // The `^` cell: line 8, `assign n = a ^ q;`, right-hand side at
+      // column 14.
+      expect(loop.filePath, 'latch_loop.v');
+      expect(loop.line, 8);
+      expect(loop.column, 14);
+      // The latch cell, auto-named `$auto$proc_dlatch.cc:559:...`, spans
+      // the `always` block at line 9, column 3; the `q` wire is declared at
+      // line 5, column 15 (`output reg  q`).
+      expect(loop.relatedLocations, const [
+        YosysSourceLocation(filePath: 'latch_loop.v', line: 9, column: 3),
+        YosysSourceLocation(filePath: 'latch_loop.v', line: 5, column: 15),
+      ]);
+      // The auto-named cell is a continuation, never a diagnostic of its
+      // own located in Yosys's `proc_dlatch.cc`.
+      for (final d in result) {
+        expect(d.filePath ?? '', isNot(startsWith('cell ')));
+        expect(d.filePath ?? '', isNot(contains('proc_dlatch.cc')));
+      }
+      expect(result[2].severity, YosysDiagnosticSeverity.error);
+      expect(result[2].filePath, isNull);
+    });
+
     test('Windows drive paths in source spans and process names', () {
       final result = parser.parse(fixture('windows_drive.stderr.txt'));
       expect(result, hasLength(3));
@@ -272,6 +306,21 @@ random log line
       expect(result, hasLength(2));
       expect(result[0].filePath, isNull);
       expect(result[1].filePath, 'foo.v');
+    });
+
+    test('an auto-named cell with a source attribute is a continuation', () {
+      // `$auto$<pass>.cc:<line>:<name>$<n>` reads like a `file:line:` prefix
+      // once trimmed; under a pending diagnostic its `source:` decides.
+      const latchCell =
+          r'    cell $auto$proc_dlatch.cc:559:proc_dlatch$16 ($dlatch) '
+          'source: top.v:12.3-14.6';
+      final result = parser.parse([loopHeader, orCell, latchCell].join('\n'));
+      final d = result.single;
+      expect(d.filePath, 'top.v');
+      expect(d.line, 10);
+      expect(d.relatedLocations, const [
+        YosysSourceLocation(filePath: 'top.v', line: 12, column: 3),
+      ]);
     });
 
     test('a multi-span source attribute splits on |', () {

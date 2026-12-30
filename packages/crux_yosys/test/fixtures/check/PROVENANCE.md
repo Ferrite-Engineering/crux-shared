@@ -16,6 +16,13 @@ Hand-written, one finding each:
 - `latch_loop_int.v`: the `for` loop over `integer i` runs only when `en`
   is high, in the `always @*` that opens on line 8, so `proc` infers
   latches for the slices of `i`.
+- `latch_loop.v`: a combinational loop through a latch. `n = a ^ q`
+  (line 8, right-hand side at column 14) feeds the latch on `q`, which
+  `proc` infers from the `always @*` that opens on line 9, column 3 and
+  assigns `q` only when `en` is high; `q` is declared on line 5, column 15
+  (`output reg  q`). Yosys lists the auto-named latch cell
+  (`$auto$proc_dlatch.cc:<line>:proc_dlatch$<n>`) and a `wire` line among
+  the loop's continuation lines.
 
 ## The transcripts
 
@@ -31,9 +38,11 @@ yosys -q -p 'read_verilog "<case>.v"; hierarchy -check -top <case>; proc; check 
 ```
 
 The JSON output was discarded. `-q` sends the warnings to stderr, which is
-the stream the parser reads. `comb_loop` exits 1 (`check -assert` found the
-loop); the two latch cases exit 0 (a latch is a `proc` warning, not a
-`check` problem).
+the stream the parser reads. `comb_loop` and `latch_loop` exit 1
+(`check -assert` found the loop); the two latch-only cases exit 0 (a latch
+is a `proc` warning, not a `check` problem). `latch_loop` was captured
+later with the same Yosys build and script; re-running the capture left the
+other three transcripts byte-identical.
 
 ## `windows_drive.stderr.txt`
 
