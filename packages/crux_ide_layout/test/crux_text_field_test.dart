@@ -245,6 +245,31 @@ void main() {
       expect(tester.getSize(_frameFinder).height, 40);
     });
 
+    for (final desktop in <bool>[true, false]) {
+      testWidgets('at a 3x text scale the frame grows around the text '
+          '(${desktop ? 'desktop' : 'touch'})', (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final controller = TextEditingController(text: 'clk_main');
+        addTearDown(controller.dispose);
+        final field = CruxTextField(controller: controller);
+        await tester.pumpWidget(
+          desktop
+              ? _host(child: field)
+              : MaterialApp(
+                  home: Scaffold(
+                    body: Center(child: SizedBox(width: 240, child: field)),
+                  ),
+                ),
+        );
+        final frame = tester.getRect(_frameFinder);
+        final text = tester.getRect(find.byType(EditableText));
+        expect(frame.height, greaterThan(desktop ? 28 : 40));
+        expect(text.top, greaterThanOrEqualTo(frame.top));
+        expect(text.bottom, lessThanOrEqualTo(frame.bottom));
+      });
+    }
+
     testWidgets('the caret is 1.5 px primary, the selection primary at 30 %', (
       tester,
     ) async {
@@ -389,6 +414,46 @@ void main() {
       await tester.pump();
       expect(node.hasFocus, isTrue);
     });
+
+    testWidgets('on a touch layout a scroll that starts on the field leaves '
+        'it unfocused; a tap in the padding focuses it', (tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: <Widget>[
+                const SizedBox(height: 100),
+                CruxTextField(focusNode: node),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      );
+      final start = tester.getRect(_frameFinder);
+      await tester.dragFrom(
+        start.centerLeft + const Offset(3, 0),
+        const Offset(0, -50),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(_frameFinder).top,
+        lessThan(start.top),
+        reason: 'the list scrolled',
+      );
+      expect(node.hasFocus, isFalse, reason: 'from the padding');
+
+      await tester.drag(find.byType(EditableText), const Offset(0, 30));
+      await tester.pumpAndSettle();
+      expect(node.hasFocus, isFalse, reason: 'from the text');
+
+      final frame = tester.getRect(_frameFinder);
+      await tester.tapAt(frame.centerLeft + const Offset(3, 0));
+      await tester.pump();
+      expect(node.hasFocus, isTrue);
+    });
   });
 
   group('keyboard', () {
@@ -524,6 +589,63 @@ void main() {
       expect(editable.widget.focusNode.hasFocus, isTrue);
       expect(controller.value.composing, const TextRange(start: 0, end: 2));
       expect(controller.text, 'ni');
+    });
+
+    testWidgets('an IME composition survives leading and trailing widgets '
+        'appearing with the first character, with no controller', (
+      tester,
+    ) async {
+      // A clear button shown only while there is text, and a glyph with it:
+      // both appear at once as the first character is composed. The field's
+      // own controller holds the text, so a rebuilt field would lose it.
+      var text = '';
+      await tester.pumpWidget(
+        _host(
+          child: StatefulBuilder(
+            builder: (context, setState) => CruxTextField(
+              onChanged: (v) => setState(() => text = v),
+              leading: text.isEmpty ? null : const Icon(Icons.search),
+              trailing: text.isEmpty
+                  ? null
+                  : CruxIconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Clear',
+                      onPressed: () {},
+                    ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(EditableText));
+      await tester.pump();
+      final editable = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'n',
+          selection: TextSelection.collapsed(offset: 1),
+          composing: TextRange(start: 0, end: 1),
+        ),
+      );
+      await tester.pump();
+      expect(find.byIcon(Icons.close), findsOneWidget, reason: 'shown');
+      expect(find.byIcon(Icons.search), findsOneWidget, reason: 'shown');
+
+      final now = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(
+        identical(now, editable),
+        isTrue,
+        reason:
+            'the editable kept its '
+            'state',
+      );
+      expect(now.widget.focusNode.hasFocus, isTrue);
+      expect(now.widget.controller.text, 'n');
+      expect(
+        now.widget.controller.value.composing,
+        const TextRange(start: 0, end: 1),
+      );
     });
 
     testWidgets('input formatters, maxLength and obscureText reach the '
@@ -741,6 +863,39 @@ void main() {
       expect(form.currentState!.validate(), isTrue);
       form.currentState!.reset();
       expect(controller.text, 'top');
+    });
+
+    testWidgets('with a controller, reset after the host rebuilds restores '
+        'the first text', (tester) async {
+      final form = GlobalKey<FormState>();
+      final field = GlobalKey<FormFieldState<String>>();
+      final controller = TextEditingController(text: 'top');
+      addTearDown(controller.dispose);
+      late StateSetter rebuild;
+      await tester.pumpWidget(
+        _host(
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+              return Form(
+                key: form,
+                child: CruxTextFormField(key: field, controller: controller),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(EditableText), 'core');
+      // A dialog that rebuilds as the user types (to enable its OK button).
+      rebuild(() {});
+      await tester.pump();
+      expect(field.currentState!.value, 'core');
+
+      form.currentState!.reset();
+      await tester.pump();
+      expect(controller.text, 'top');
+      expect(field.currentState!.value, 'top');
+      expect(_editable(tester).controller.text, 'top');
     });
 
     testWidgets('autovalidate shows the error as the user types', (

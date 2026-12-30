@@ -70,7 +70,8 @@ const double kCruxTextFieldMultilinePadding = 6;
 ///   each in high contrast). The caret is 1.5 px of the primary colour and the
 ///   selection the primary colour at 30 %. A multi-line field ([maxLines]
 ///   other than 1) grows from the same height with 6 px above and below the
-///   text.
+///   text. Each height is a minimum: at a large text scale the frame grows
+///   around the text.
 /// - **Focus.** While the field holds focus (by click or by keyboard, since
 ///   the caret shows either way) the border turns primary and the shared ring
 ///   is drawn 2 px outside the frame, painted over the layout so focusing
@@ -362,37 +363,38 @@ class _CruxTextFieldState extends State<CruxTextField> {
       ),
     );
 
-    Widget content = named;
-    if (widget.leading != null || widget.trailing != null) {
-      content = Row(
-        crossAxisAlignment: _multiline
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: <Widget>[
-          if (widget.leading case final Widget leading) ...<Widget>[
-            IconTheme.merge(
-              data: IconThemeData(size: 16, color: style.labelSecondary),
-              child: leading,
-            ),
-            const SizedBox(width: 6),
-          ],
-          Expanded(child: named),
-          if (widget.trailing case final Widget trailing) ...<Widget>[
-            const SizedBox(width: 4),
-            trailing,
-          ],
+    // Always a Row, with the field keyed inside it: a leading or trailing
+    // widget that comes and goes (a clear button shown only while there is
+    // text) never moves the field's element, so its focus, IME composition
+    // and own controller survive.
+    final content = Row(
+      crossAxisAlignment: _multiline
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: <Widget>[
+        if (widget.leading case final Widget leading) ...<Widget>[
+          IconTheme.merge(
+            data: IconThemeData(size: 16, color: style.labelSecondary),
+            child: leading,
+          ),
+          const SizedBox(width: 6),
         ],
-      );
-    }
+        Expanded(key: const ValueKey<String>('crux-text-field'), child: named),
+        if (widget.trailing case final Widget trailing) ...<Widget>[
+          const SizedBox(width: 4),
+          trailing,
+        ],
+      ],
+    );
 
     final frame = CruxFocusRing(
       focused: look.ring != null,
       color: look.ring ?? style.focus,
       radius: style.radius,
       child: Container(
-        constraints: _multiline
-            ? BoxConstraints(minHeight: height)
-            : BoxConstraints.tightFor(height: height),
+        // A minimum, never a fixed height: at a large text scale the frame
+        // grows around the text rather than letting it paint over the border.
+        constraints: BoxConstraints(minHeight: height),
         padding: EdgeInsets.symmetric(
           horizontal: kCruxTextFieldPadding,
           vertical: _multiline ? kCruxTextFieldMultilinePadding : 0,
@@ -415,7 +417,24 @@ class _CruxTextFieldState extends State<CruxTextField> {
     );
 
     // The whole frame is the field: a click in the padding focuses it, and
-    // counts as inside the field's tap region, so it does not unfocus it.
+    // counts as inside the field's tap region, so it does not unfocus it. On
+    // a desktop layout the click focuses on the way down, as the editor does;
+    // on a touch layout only a completed tap focuses, as Material's field
+    // does, so a scroll or a long press that starts on the field never raises
+    // the soft keyboard. The tap loses the arena to the editor's own gestures
+    // and to a trailing button, so it acts in the padding only.
+    final focusing = touch
+        ? GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: widget.enabled ? _focus.requestFocus : null,
+            child: frame,
+          )
+        : Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: widget.enabled ? (_) => _focus.requestFocus() : null,
+            child: frame,
+          );
     Widget target = TextFieldTapRegion(
       child: MouseRegion(
         cursor: widget.enabled
@@ -423,11 +442,7 @@ class _CruxTextFieldState extends State<CruxTextField> {
             : SystemMouseCursors.basic,
         onEnter: (_) => _setHovered(true),
         onExit: (_) => _setHovered(false),
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: widget.enabled ? (_) => _focus.requestFocus() : null,
-          child: frame,
-        ),
+        child: focusing,
       ),
     );
     if (touch) {
@@ -474,8 +489,10 @@ Widget? _noCounter(
 ///
 /// Use it where a `TextFormField` took a validator or sat in a form that is
 /// saved or reset; elsewhere a [CruxTextField] is enough. Give it a
-/// [controller] or an [initialValue], not both. Reset restores the initial
-/// value (the controller's text when it was created).
+/// [controller] or an [initialValue], not both. Reset restores the
+/// [initialValue], or with a [controller] the text it held when the field was
+/// created (or when it was given that controller), however often the host
+/// rebuilds in between.
 class CruxTextFormField extends FormField<String> {
   /// Creates a form field.
   CruxTextFormField({
@@ -560,14 +577,24 @@ class CruxTextFormField extends FormField<String> {
 class _CruxTextFormFieldState extends FormFieldState<String> {
   TextEditingController? _own;
 
+  /// A given controller's text when the field took it. The widget's
+  /// `initialValue` cannot hold it: the constructor reads the controller's
+  /// current text again on every rebuild of the host.
+  String _controllerStart = '';
+
   CruxTextFormField get _field => super.widget as CruxTextFormField;
 
   TextEditingController get _effectiveController => _field.controller ?? _own!;
 
+  String get _resetText =>
+      _field.controller == null ? widget.initialValue ?? '' : _controllerStart;
+
   @override
   void initState() {
     super.initState();
-    if (_field.controller == null) {
+    if (_field.controller case final TextEditingController given) {
+      _controllerStart = given.text;
+    } else {
       _own = TextEditingController(text: widget.initialValue);
     }
     _effectiveController.addListener(_onControllerChanged);
@@ -582,6 +609,7 @@ class _CruxTextFormFieldState extends FormFieldState<String> {
       _own = TextEditingController(text: oldWidget.controller!.text);
     }
     if (_field.controller != null) {
+      _controllerStart = _field.controller!.text;
       setValue(_field.controller!.text);
       if (oldWidget.controller == null) {
         _own?.dispose();
@@ -608,12 +636,14 @@ class _CruxTextFormFieldState extends FormFieldState<String> {
 
   @override
   void reset() {
-    // The controller first, so its listener sees the value already restored
-    // and does not mark the field changed again.
-    _effectiveController.value = TextEditingValue(
-      text: widget.initialValue ?? '',
-    );
+    final text = _resetText;
+    // The controller first; the base reset then clears the interaction its
+    // listener recorded, and takes the widget's initial value, which with a
+    // controller is the text as of the last rebuild, so the value is set to
+    // the start text after it.
+    _effectiveController.value = TextEditingValue(text: text);
     super.reset();
+    setValue(text);
   }
 
   void _onControllerChanged() {

@@ -12,19 +12,25 @@ increments that built it. Changes from here on get their own entries.
   (`undoController`), spell check, autofill, `obscureText`, `maxLines`,
   `inputFormatters`, `controller`, `focusNode` and `onSubmitted` all keep
   working. 28 px tall for a single line (24 px `dense`; a 40 px frame in a
-  48 px target off a desktop theme), 8 px each side of the text, the neutral
+  48 px target off a desktop theme), each a minimum the frame grows past at a
+  large text scale, 8 px each side of the text, the neutral
   control face and a 1 px border that lifts on hover; a 1.5 px primary caret
   and the selection at 30 % primary. Focus (by click or keyboard, since the
   caret shows either way) draws a primary border and the shared ring 2 px
   outside, never moving layout; `errorText` draws the error border (an error
   ring while focused) and, when not empty, the message under the field, read
   as the field's hint. Optional `leading` (16 px, secondary colour) and
-  `trailing` widgets sit inside the frame. The theme's field outline, fill
+  `trailing` widgets sit inside the frame, and one appearing or going (a
+  clear button shown only while there is text) keeps the field's focus,
+  composition and text. A click in the frame's padding focuses the field; on
+  a touch layout only a completed tap does, so a scroll that starts on the
+  field leaves it alone. The theme's field outline, fill
   and minimum height never draw inside it. One text field node, named by
   `semanticLabel` or by a `CruxFormRow`. `CruxTextFormField` is its `Form`
-  field (validator, save, reset to the initial value or the controller's
-  first text), modelled on `CruxPopUpFormField`. Escape is never handled, so
-  a dialog around the field still closes on it.
+  field (validator, save, reset to the initial value or to the controller's
+  text when the field took it, whatever the host rebuilt in between),
+  modelled on `CruxPopUpFormField`. Escape is never handled, so a dialog
+  around the field still closes on it.
 
 - **New: `CruxCheckbox` and `CruxRadio<T>`, the owned checkbox and radio
   button.** A 16 px box (3 px radius) and a 16 px circle, drawn on
