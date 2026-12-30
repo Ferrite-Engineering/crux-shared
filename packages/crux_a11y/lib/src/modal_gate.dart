@@ -22,6 +22,12 @@ import 'package:flutter/widgets.dart';
 ///   the first focusable control in [child]: the control a scope remembers
 ///   as last focused, or else the first in its traversal order. That is how a
 ///   second gate nested in [child] receives focus when the first is answered.
+/// - [modal] sits in a focus scope of the gate's own, which no traversal from
+///   outside walks into. A closed surface's focus nodes linger in the focus
+///   tree until the frame ends, with their render objects detached, and a
+///   `View` that looks for its first control in that window (the web engine
+///   can report focus entering the view while the semantics are flushed)
+///   must not measure them.
 ///
 /// [modal] owns its own presentation: its barrier, and a [CruxModalSurface]
 /// around the dialog so focus is trapped inside it and it is announced by its
@@ -46,6 +52,13 @@ class _CruxModalGateState extends State<CruxModalGate> {
   final FocusNode _content = FocusNode(
     debugLabel: 'CruxModalGate content',
     canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// Holds the modal surface's focus nodes, and keeps them out of any
+  /// traversal that starts outside it. Never a Tab stop itself.
+  final FocusScopeNode _modalScope = FocusScopeNode(
+    debugLabel: 'CruxModalGate modal',
     skipTraversal: true,
   );
 
@@ -90,6 +103,7 @@ class _CruxModalGateState extends State<CruxModalGate> {
   @override
   void dispose() {
     _content.dispose();
+    _modalScope.dispose();
     super.dispose();
   }
 
@@ -112,7 +126,19 @@ class _CruxModalGateState extends State<CruxModalGate> {
             ),
           ),
         ),
-        ?widget.modal,
+        // The surface's focus nodes live in a scope of their own, which a
+        // traversal from outside does not walk into. When the surface goes,
+        // its nodes are parked here until the frame ends, and their render
+        // objects are already detached: a View that looks for its first
+        // focusable control in that window (the web engine reports focus
+        // entering the view while the semantics are flushed) would otherwise
+        // measure them and fail. Present with no surface too, so the
+        // content's element never moves.
+        FocusScope(
+          node: _modalScope,
+          includeSemantics: false,
+          child: widget.modal ?? const SizedBox.shrink(),
+        ),
       ],
     );
   }

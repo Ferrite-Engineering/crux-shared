@@ -11,7 +11,12 @@
 // cannot pull focus behind the surface" red; dropping the dialog's autofocus
 // turns "focus opens inside the dialog" red; dropping the FocusScope from
 // CruxModalSurface turns the Tab walk red, because Tab then reaches the
-// control outside the gate.
+// control outside the gate; putting the surface back directly in the gate's
+// Stack, without the gate's own FocusScope around it, turns "focus entering
+// the view as it closes" red with "Cannot get renderObject of inactive
+// element" (the release build's "Null check operator used on a null value").
+
+import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_a11y/crux_a11y_testing.dart';
@@ -271,6 +276,70 @@ void main() {
       final walk = await walkFocus(tester);
       expectCleanFocusWalk(walk);
       expect(walk.transcript, isNot(contains('design')));
+      handle.dispose();
+    });
+
+    // On the web, removing the focused button's semantics node moves the
+    // browser's focus, and the engine reports a view focus change while the
+    // semantics are still being flushed: after the closed dialog was
+    // deactivated, before it is unmounted. With a forward direction the View
+    // walks every traversable node in its scope for the first one. The closed
+    // dialog's nodes must not be among them: their render objects are already
+    // detached, and a release build failed on them with "Null check operator
+    // used on a null value" (Flutter 3.47's web engine sent that event).
+    //
+    // Mounted as the products mount it, in `MaterialApp.builder`: above the
+    // Navigator, so no focus scope stands between the View and the gate.
+    testWidgets('focus entering the view as it closes never walks the '
+        'closed dialog', (tester) async {
+      final handle = tester.ensureSemantics();
+      var open = true;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => MaterialApp(
+            home: Scaffold(
+              body: ElevatedButton(
+                onPressed: () => _pressed.add('behind: open'),
+                child: const Text('Open design'),
+              ),
+            ),
+            builder: (context, child) => CruxModalGate(
+              modal: open
+                  ? _dialog(onDone: () => setState(() => open = false))
+                  : null,
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final semantics =
+          tester.binding.renderViews.single.owner!.semanticsOwner!;
+      var sent = false;
+      void focusEntersView() {
+        if (sent) return;
+        sent = true;
+        tester.binding.handleViewFocusChanged(
+          ViewFocusEvent(
+            viewId: tester.view.viewId,
+            state: ViewFocusState.focused,
+            direction: ViewFocusDirection.forward,
+          ),
+        );
+      }
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      semantics.addListener(focusEntersView);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      semantics.removeListener(focusEntersView);
+
+      expect(sent, isTrue, reason: 'the event arrived inside the frame');
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CruxModalSurface), findsNothing);
+      await tester.pumpAndSettle();
+      expectFocusAnnounced(tester, named: 'Open design');
       handle.dispose();
     });
 
