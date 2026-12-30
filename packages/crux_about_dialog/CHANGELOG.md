@@ -6,6 +6,15 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- **Fix: the Ferrite logo ships with the dialog** (crux-shared#102). The
+  square logo PNG is now an asset of this package, keyed
+  `kCruxFerriteSquareLogoAsset`
+  (`packages/crux_about_dialog/assets/branding/ferrite_engineering_logo_square.png`).
+  Hosts pass that constant as `ApplicationBranding.squareLogoAssetPath`, so
+  every app that depends on this package, overlay builds included, bundles
+  and resolves it. An unqualified path showed an empty box wherever the
+  running app did not declare the file itself.
+
 - **Fix: the edition shows once** (crux-shared#88). When the build's
   `editionLabel` names the same edition as the licence badge ("Pro" and PRO,
   "Enterprise" and ENT, EDU), only the badge is drawn. A mismatch, such as an

@@ -20,4 +20,5 @@ export 'src/about_action.dart';
 export 'src/about_attribution_section.dart' hide AboutSectionHeader;
 export 'src/about_strings.dart';
 export 'src/crux_about_dialog.dart';
+export 'src/ferrite_logo.dart';
 export 'src/vendored_license.dart';

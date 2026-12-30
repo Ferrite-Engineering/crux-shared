@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:crux_about_dialog/crux_about_dialog.dart';
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_license/crux_license.dart';
@@ -11,10 +13,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
+// The square logo is the real one this package ships, so no test here leans on
+// the banner's errorBuilder hiding a missing asset (crux-shared#102).
 const _branding = ApplicationBranding(
   companyName: 'Ferrite Engineering',
   logoAssetPath: 'assets/logo.png',
-  squareLogoAssetPath: 'assets/logo_square.png',
+  squareLogoAssetPath: kCruxFerriteSquareLogoAsset,
   copyrightYear: '2025',
   websiteUrl: 'https://example.com',
 );
@@ -379,6 +383,76 @@ void main() {
       }
     });
   });
+
+  group('Ferrite square logo (crux-shared#102)', () {
+    testWidgets('the banner image resolves with no error', (tester) async {
+      await _pumpDialog(tester);
+
+      final logo = find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                kCruxFerriteSquareLogoAsset,
+      );
+      expect(logo, findsOneWidget);
+
+      final error = await _resolveImageError(
+        tester,
+        tester.widget<Image>(logo).image,
+        tester.element(logo),
+      );
+      expect(error, isNull, reason: 'the banner logo failed to load');
+    });
+
+    testWidgets('a missing asset is reported, not resolved', (tester) async {
+      // The oracle's own check: the same probe on a path no package ships
+      // reports the failure, so a pass above is not a probe that never fails.
+      await _pumpDialog(tester);
+      final error = await _resolveImageError(
+        tester,
+        const AssetImage('packages/crux_about_dialog/assets/missing.png'),
+        tester.element(find.byType(CruxAboutDialog)),
+      );
+      expect(error, isNotNull);
+    });
+  });
+}
+
+/// Resolves [provider] for real (outside the test's fake clock) and returns the
+/// error its [ImageStream] reported, or `null` once a frame decoded.
+///
+/// This watches the stream's own listener rather than the banner's
+/// `errorBuilder`, which hides a failure by design.
+Future<Object?> _resolveImageError(
+  WidgetTester tester,
+  ImageProvider provider,
+  BuildContext context,
+) async {
+  final configuration = createLocalImageConfiguration(context);
+  final outcome = await tester.runAsync(() async {
+    // Drop anything the fake-clock pump started, so this resolve loads afresh.
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
+    final completer = Completer<Object?>();
+    final stream = provider.resolve(configuration);
+    final listener = ImageStreamListener(
+      (_, _) {
+        if (!completer.isCompleted) completer.complete();
+      },
+      onError: (error, _) {
+        if (!completer.isCompleted) completer.complete(error);
+      },
+    );
+    stream.addListener(listener);
+    try {
+      return await completer.future.timeout(const Duration(seconds: 20));
+    } finally {
+      stream.removeListener(listener);
+    }
+  });
+  return outcome;
 }
 
 /// English [CruxAboutStrings] for these tests.

@@ -36,3 +36,10 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   very_good_analysis: ^11.0.0
+
+flutter:
+  assets:
+    # The Ferrite square logo in the About banner. Shipped here, not by each
+    # app, so every build that depends on this package bundles it under
+    # `packages/crux_about_dialog/...` (kCruxFerriteSquareLogoAsset).
+    - assets/branding/ferrite_engineering_logo_square.png

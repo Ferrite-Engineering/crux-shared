@@ -53,4 +53,5 @@ class CruxVendoredLicense
   final licenseAssetPath: String
   final packageName: String
 aboutVersionInfoText({required ApplicationBuildInfo info, required String appName, required String editionLabel}) -> String
+get kCruxFerriteSquareLogoAsset -> String
 registerCruxVendoredLicenses(List<CruxVendoredLicense> licenses) -> void

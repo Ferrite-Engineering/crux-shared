@@ -29,6 +29,18 @@ Localization follows the same caller-supplied-strings pattern as
 default; each product provides an `AppLocalizations`-backed subclass. Product-specific copy (app name, tagline, attribution text, button
 labels) is passed as data, sourced from each product's own ARB files.
 
+### The Ferrite logo
+
+The square Ferrite Engineering logo in the branding banner ships inside this
+package. Pass `kCruxFerriteSquareLogoAsset` as
+`ApplicationBranding.squareLogoAssetPath`: it is the package-qualified key
+(`packages/crux_about_dialog/...`), so it resolves in every app that depends on
+this package, an overlay build included, without the app declaring the file.
+An unqualified `assets/...` path resolves only against the running app's own
+assets. The banner keeps an `errorBuilder` so a bad path never crashes the
+dialog, which also means a bad path shows an empty box rather than an error:
+test that the key loads through `rootBundle`.
+
 ## Usage
 
 ```dart
