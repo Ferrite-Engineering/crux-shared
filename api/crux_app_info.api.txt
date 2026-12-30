@@ -29,3 +29,4 @@ class ApplicationBuildInfo
   final version: String
   get hashCode -> int
   toString() -> String
+resolveRunningVersion(String platformVersion, String declared) -> String

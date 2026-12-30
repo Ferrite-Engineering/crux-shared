@@ -8,7 +8,11 @@
 /// providers and Flutter widgets that render this dialog live in each
 /// product; this package owns the *data shapes* those providers return so all
 /// products carry consistent fields.
+///
+/// It also owns `resolveRunningVersion`, the one rule every product uses to
+/// report its running version where macOS rewrote a pre-release build name.
 library;
 
 export 'src/application_branding.dart';
 export 'src/application_build_info.dart';
+export 'src/running_version.dart' show resolveRunningVersion;
