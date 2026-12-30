@@ -28,8 +28,11 @@ frameless window loses.
 | `initWindowChrome({restore})` | Frameless setup + geometry restore before first show, fitted to the work area of the display it lands on. On Linux it also routes the window close and SIGTERM/SIGHUP through the app's exit request. Call in `bootstrap()` after `ensureInitialized()`, guarded by `useCustomWindowChrome`. |
 | `routeTerminationSignalsThroughExitRequest()` | SIGTERM and SIGHUP become the exit request a window close sends; the process then ends, within ten seconds at most. Linux and macOS; `initWindowChrome` installs it on Linux, a macOS host calls it from its own startup. |
 | `buildWindowFrame(child)` | Wraps the app in `VirtualWindowFrame`. |
-| `buildWindowGeometryPersister({child, onChanged})` | Debounced, de-duplicated in-session geometry persist. The host stores the `WindowBounds` (e.g. in its workspace document). |
+| `initDesktopWindowChrome({restoreFrom})` | The `bootstrap()` step: does nothing on macOS, web and mobile (returns false); on Windows and Linux reads the saved geometry with `restoreFrom` and calls `initWindowChrome(restore: ...)`. A null `restoreFrom` (a `--reset` launch) or one that fails opens at the default, centred. |
+| `buildWindowGeometryPersister({child, onChanged, onClose})` | Debounced, de-duplicated in-session geometry persist, plus one immediate write when the app is asked to exit (a window close on Windows and Linux), followed by `onClose`, where the host makes the save durable. Bounded by `closeTimeout`; never cancels the exit. |
 | `readCurrentWindowBounds()` | One-shot geometry read (e.g. a quit-time flush). |
+| `peekPersistedWindowBounds({directoryFactory, fileName})` | Side-effect-free read of the saved geometry from the host's own workspace document (`extras.windowBounds`) before the first frame. Null on any failure. |
+| `extrasWithWindowBounds` / `windowBoundsFromExtras` / `kWindowBoundsExtrasKey` | Write and read the geometry in a workspace `extras` map, so every product stores it the same way in its own document. |
 | `buildWindowTitleBar({menuBar, logo})` | The VS Code title bar. The host passes its own icon widget as `logo`. |
 | `MnemonicMenuBar` / `MnemonicMenuEntry` | The left-aligned menu bar with Alt underline + latch. |
 | `WindowBounds` / `DisplayWorkArea` | Persisted window-geometry model and the display work areas `WindowBounds.fittedToDisplays` fits it to (pure Dart). |
@@ -122,17 +125,31 @@ And in `bootstrap()` / the root builder:
 
 ```dart
 WidgetsFlutterBinding.ensureInitialized();
-if (useCustomWindowChrome) {
-  await initWindowChrome(restore: peekPersistedWindowBounds());
-}
+await initDesktopWindowChrome(
+  restoreFrom: argv.contains('--reset')
+      ? null
+      : () => peekPersistedWindowBounds(
+          directoryFactory: getApplicationSupportDirectory,
+        ),
+);
 // …
 if (useCustomWindowChrome) {
   app = buildWindowGeometryPersister(
-    onChanged: (b) => persistWindowBounds(b),
+    // The host's workspace notifier, through its own `mutate`:
+    // ws.copyWith(extras: extrasWithWindowBounds(ws.extras, b)).
+    onChanged: (b) => workspace.setWindowBounds(b),
+    onClose: () => workspace.flushPendingSave(),
     child: buildWindowFrame(app),
   );
 }
 ```
+
+The geometry goes into the product's own workspace document, in its own
+application-support directory, so no product reads another's bounds. The
+restore fits it to the connected displays (`WindowBounds.fittedToDisplays`):
+a window whose display is gone is centred on the primary display, and the
+size is never below 800 x 500. macOS is untouched: each runner's frame
+autosave keeps the window's place there.
 
 Add `window_manager: ^0.5.0` to the host's `pubspec.yaml`, and make its Linux
 runner install no GTK header bar (mirror WaveCrux's `my_application.cc`).

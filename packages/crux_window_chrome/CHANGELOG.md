@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Window geometry persistence is shared, for every product.** Only one
+  product remembered its window's size and place on Windows and Linux; its
+  store now lives here. New: `initDesktopWindowChrome({restoreFrom})` (the
+  `bootstrap()` step; a no-op returning false on macOS, web and mobile),
+  `peekPersistedWindowBounds({directoryFactory, fileName})` (a
+  side-effect-free read from the host's own workspace document),
+  `extrasWithWindowBounds`, `windowBoundsFromExtras`,
+  `kWindowBoundsExtrasKey` and `kWorkspaceFileName`.
+  `buildWindowGeometryPersister` gains `onClose` and `closeTimeout`: when the
+  app is asked to exit (a window close on Windows and Linux) it writes the
+  current geometry at once through `onChanged`, then awaits `onClose`, within
+  `closeTimeout`, and never cancels the exit. The debounce and
+  de-duplication moved into a tested `WindowGeometryRecorder` (not exported).
+  Existing callers compile unchanged.
+
 - **Windows logoff runs the exit listeners (runner contract).** The README
   now describes how a host's Windows runner turns `WM_ENDSESSION` into the
   cancelable `System.requestAppExit` the engine sends on a last-window close,

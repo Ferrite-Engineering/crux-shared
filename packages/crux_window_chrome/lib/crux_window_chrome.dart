@@ -28,6 +28,12 @@
 ///   `initWindowChrome` installs it on Linux.
 /// - `WindowBounds` / `DisplayWorkArea` — the persisted window geometry
 ///   model, and the display work areas a restored window is fitted to.
+/// - `initDesktopWindowChrome` / `peekPersistedWindowBounds` /
+///   `extrasWithWindowBounds` / `windowBoundsFromExtras`: Windows and Linux
+///   window-geometry persistence. Each product keeps the geometry in its own
+///   workspace document's `extras`, peeks it before the first frame, and
+///   records it (debounced, and once more on close) through
+///   `buildWindowGeometryPersister`. macOS uses each runner's frame autosave.
 /// - `requestUserAttention` / `WindowAttentionRequester` — the portable
 ///   request-attention primitive (dock bounce / taskbar flash / Wayland
 ///   urgency) the CXP inbound hook calls; never steals focus, gracefully
@@ -47,6 +53,8 @@ export 'src/widgets/mnemonic_menu_bar.dart'
     show MnemonicMenuBar, MnemonicMenuEntry;
 export 'src/window_attention.dart' hide windowAttentionChannel;
 export 'src/window_bounds.dart';
+export 'src/window_bounds_store.dart';
 export 'src/window_chrome.dart' hide buildWindowTitleBar;
+export 'src/window_chrome_bootstrap.dart';
 export 'src/window_chrome_platform.dart';
 export 'src/window_foreground.dart' hide windowForegroundChannel;

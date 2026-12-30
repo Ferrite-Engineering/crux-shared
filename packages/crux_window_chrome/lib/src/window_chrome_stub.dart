@@ -3,6 +3,7 @@
 
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/src/window_bounds.dart';
+import 'package:crux_window_chrome/src/window_geometry_recorder.dart';
 
 /// Web (no `dart:io`) stub of the window-chrome facade. Selected by the
 /// conditional export in `window_chrome.dart` when `dart:io` is unavailable,
@@ -24,10 +25,15 @@ bool routeTerminationSignalsThroughExitRequest() => false;
 /// persisting geometry.
 Future<WindowBounds?> readCurrentWindowBounds() async => null;
 
-/// Passthrough: web has no OS window to track, so [onChanged] is never called.
+/// Passthrough: web has no OS window to track, so neither [onChanged] nor
+/// [onClose] is ever called.
 Widget buildWindowGeometryPersister({
   required Widget child,
   required Future<void> Function(WindowBounds bounds) onChanged,
+  Future<void> Function()? onClose,
+  Duration closeTimeout = const Duration(seconds: 2),
+  @visibleForTesting Future<WindowBounds?> Function()? readBounds,
+  @visibleForTesting Duration debounce = kWindowGeometryDebounce,
 }) => child;
 
 /// Passthrough: web has no window frame to draw.

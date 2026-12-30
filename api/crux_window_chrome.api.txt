@@ -66,14 +66,20 @@ interface abstract class WindowForegroundHandoff
   yieldForegroundTo(int processId) -> Future<String?>
 buildWindowChrome({required Widget child, required Widget logo, required Widget menuBar}) -> Widget
 buildWindowFrame(Widget child) -> Widget
-buildWindowGeometryPersister({required Future<void> Function(WindowBounds) onChanged, required Widget child}) -> Widget
+buildWindowGeometryPersister({Duration closeTimeout, Duration debounce, Future<WindowBounds?> Function()? readBounds, Future<void> Function()? onClose, required Future<void> Function(WindowBounds) onChanged, required Widget child}) -> Widget
+extrasWithWindowBounds(Map<String, Object?> extras, WindowBounds bounds) -> Map<String, Object?>
+initDesktopWindowChrome({Future<WindowBounds?> Function()? restoreFrom, Future<void> Function({WindowBounds? restore})? initChrome}) -> Future<bool>
 initWindowChrome({WindowBounds? restore}) -> Future<void>
+get kWindowBoundsExtrasKey -> String
+get kWorkspaceFileName -> String
+peekPersistedWindowBounds({String fileName, required Future<Directory> Function() directoryFactory}) -> Future<WindowBounds?>
 readCurrentWindowBounds() -> Future<WindowBounds?>
 requestUserAttention({WindowAttentionKind kind}) -> Future<void>
 routeTerminationSignalsThroughExitRequest() -> bool
 get useCustomWindowChrome -> bool
 get windowAttentionRequester -> WindowAttentionRequester
 set windowAttentionRequester=(WindowAttentionRequester requester)
+windowBoundsFromExtras(Map<String, Object?> extras) -> WindowBounds?
 get windowChromeLeftResizeEdge -> double
 get windowForegroundHandoff -> WindowForegroundHandoff
 set windowForegroundHandoff=(WindowForegroundHandoff handoff)

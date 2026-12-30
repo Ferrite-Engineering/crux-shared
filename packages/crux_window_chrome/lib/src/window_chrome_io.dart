@@ -3,12 +3,14 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/src/exit_on_termination_signal.dart';
 import 'package:crux_window_chrome/src/exit_on_window_close.dart';
 import 'package:crux_window_chrome/src/widgets/window_title_bar.dart';
 import 'package:crux_window_chrome/src/window_bounds.dart';
+import 'package:crux_window_chrome/src/window_geometry_recorder.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -143,26 +145,58 @@ Future<WindowBounds?> readCurrentWindowBounds() async {
 /// Wraps [child] with a window-event listener that persists the window geometry
 /// whenever the user resizes, moves, maximizes, or unmaximizes the window —
 /// debounced so a single drag produces one save, and de-duplicated so identical
-/// geometry is not re-written.
+/// geometry is not re-written ([WindowGeometryRecorder]).
 ///
 /// This is what makes geometry survive **reliably**: it is recorded *during the
 /// session* via [onChanged] (which schedules the host's debounced persist),
 /// instead of depending on a quit-time flush that a hard window-close or a
-/// killed `flutter run` debug session may never complete. A quit flush remains
-/// a best-effort final capture on top of this.
+/// killed `flutter run` debug session may never complete.
+///
+/// **On close.** Closing the window is an exit request to the app on Windows
+/// (the engine's own `WM_CLOSE` handling) and on Linux
+/// (`initWindowChrome` routes the close through
+/// `ServicesBinding.exitApplication`). When that request arrives, the
+/// persister records the current geometry at once through [onChanged], then
+/// awaits [onClose], where the host makes its pending save durable (a
+/// workspace's `flushPendingSave`). Both are bounded by [closeTimeout], so a
+/// slow disk never holds the window open. The persister never cancels the
+/// exit.
+///
+/// Mount it only where `useCustomWindowChrome` is true (Windows and Linux);
+/// macOS keeps the native frame's own autosave. [readBounds] and [debounce]
+/// are seams for tests; production passes neither.
 Widget buildWindowGeometryPersister({
   required Widget child,
   required Future<void> Function(WindowBounds bounds) onChanged,
-}) => _WindowGeometryPersister(onChanged: onChanged, child: child);
+  Future<void> Function()? onClose,
+  Duration closeTimeout = const Duration(seconds: 2),
+  @visibleForTesting Future<WindowBounds?> Function()? readBounds,
+  @visibleForTesting Duration debounce = kWindowGeometryDebounce,
+}) => _WindowGeometryPersister(
+  onChanged: onChanged,
+  onClose: onClose,
+  closeTimeout: closeTimeout,
+  readBounds: readBounds ?? readCurrentWindowBounds,
+  debounce: debounce,
+  child: child,
+);
 
 class _WindowGeometryPersister extends StatefulWidget {
   const _WindowGeometryPersister({
     required this.child,
     required this.onChanged,
+    required this.onClose,
+    required this.closeTimeout,
+    required this.readBounds,
+    required this.debounce,
   });
 
   final Widget child;
   final Future<void> Function(WindowBounds bounds) onChanged;
+  final Future<void> Function()? onClose;
+  final Duration closeTimeout;
+  final Future<WindowBounds?> Function() readBounds;
+  final Duration debounce;
 
   @override
   State<_WindowGeometryPersister> createState() =>
@@ -171,51 +205,57 @@ class _WindowGeometryPersister extends StatefulWidget {
 
 class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
     with WindowListener {
-  Timer? _debounce;
-  WindowBounds? _lastPersisted;
+  late final WindowGeometryRecorder _recorder = WindowGeometryRecorder(
+    // Through `widget`, so a rebuilt persister writes with the newest callback.
+    read: () => widget.readBounds(),
+    write: (bounds) => widget.onChanged(bounds),
+    debounce: widget.debounce,
+  );
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     windowManager.addListener(this);
+    _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
+    _recorder.dispose();
+    _lifecycle.dispose();
     windowManager.removeListener(this);
     super.dispose();
   }
 
-  void _schedule() {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 600), () {
-      unawaited(_persist());
-    });
-  }
-
-  Future<void> _persist() async {
-    final bounds = await readCurrentWindowBounds();
-    if (bounds == null || bounds == _lastPersisted) return;
-    _lastPersisted = bounds;
-    await widget.onChanged(bounds);
+  Future<AppExitResponse> _onExitRequested() async {
+    final onClose = widget.onClose;
+    try {
+      await () async {
+        await _recorder.flush();
+        if (onClose != null) await onClose();
+      }().timeout(widget.closeTimeout);
+    } on Object {
+      // Best-effort: a failed or slow save must never block the close.
+    }
+    return AppExitResponse.exit;
   }
 
   // Both the continuous (`onWindowResize`) and completed (`onWindowResized`)
   // variants are observed because platforms differ in which they emit; the
   // debounce collapses a burst into one save either way.
   @override
-  void onWindowResize() => _schedule();
+  void onWindowResize() => _recorder.schedule();
   @override
-  void onWindowResized() => _schedule();
+  void onWindowResized() => _recorder.schedule();
   @override
-  void onWindowMove() => _schedule();
+  void onWindowMove() => _recorder.schedule();
   @override
-  void onWindowMoved() => _schedule();
+  void onWindowMoved() => _recorder.schedule();
   @override
-  void onWindowMaximize() => _schedule();
+  void onWindowMaximize() => _recorder.schedule();
   @override
-  void onWindowUnmaximize() => _schedule();
+  void onWindowUnmaximize() => _recorder.schedule();
 
   @override
   Widget build(BuildContext context) => widget.child;
