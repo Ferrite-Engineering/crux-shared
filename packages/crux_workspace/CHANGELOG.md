@@ -1,5 +1,12 @@
 ## Unreleased
 
+- **New: `WorkspaceNotifier.preservesPreviousSession`.** True while a
+  launch whose `shouldRestoreOnLaunch` declined still has the previous
+  session's document on disk (no save scheduled since). A product skips
+  ambient `extras` writes, such as the window geometry recorded on every
+  resize, while it is true, so the kept session is not replaced by an empty
+  one before the user changes anything.
+
 - **New: `CruxResizablePaneRow`, and `PaneHost`'s split is resizable by
   default.** Two panes now sit either side of a drag-resizable divider (a
   12 dp hit area around a 6 dp bar, the resize-column cursor, 240 dp minimum

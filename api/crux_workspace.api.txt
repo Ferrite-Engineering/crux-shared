@@ -358,6 +358,7 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>>
   flushPendingSave() -> Future<void>
   focusOtherPane() -> Future<void>
   get canSplitPaneRight -> bool
+  get preservesPreviousSession -> bool
   loadFrom(String path) -> Future<Workspace<P>>
   moveTabToPane(TabId tabId, PaneId targetPane) -> Future<void>
   mutate(Workspace<P> Function(Workspace<P>) update) -> Future<void>

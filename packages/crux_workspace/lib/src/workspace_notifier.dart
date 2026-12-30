@@ -94,10 +94,27 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
   /// session because a *preference* was unreadable is the worse failure.
   Future<bool> shouldRestoreOnLaunch() async => true;
 
+  bool _restoredOnLaunch = true;
+  bool _savedSinceLaunch = false;
+
+  /// Whether the document on disk is still the previous session's, kept
+  /// because [shouldRestoreOnLaunch] declined at launch, with no save
+  /// scheduled since.
+  ///
+  /// While this is true, a write the user did not choose as a new session
+  /// (an ambient `extras` entry, such as the window geometry recorded on
+  /// every resize) should be skipped: its save would replace the kept
+  /// session with this launch's empty one, and flipping the preference back
+  /// on would no longer bring it back. It turns false at the first change
+  /// the user makes, which is when the document is overwritten anyway.
+  bool get preservesPreviousSession => !_restoredOnLaunch && !_savedSinceLaunch;
+
   @override
   Future<Workspace<P>> build() async {
     ref.onDispose(_flushAndCancelTimer);
     final restore = await shouldRestoreOnLaunch();
+    _restoredOnLaunch = restore;
+    _savedSinceLaunch = false;
     final loaded = restore ? await service.load() : Workspace<P>.empty();
     // The freshly-hydrated document defines the live scope set. Reconciling
     // here matters when the notifier is rebuilt (provider invalidation,
@@ -672,6 +689,7 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
   }
 
   void _scheduleSave(Workspace<P> payload) {
+    _savedSinceLaunch = true;
     _pendingPayload = payload;
     _pendingSave?.cancel();
     if (autoSaveDebounce == Duration.zero) {
