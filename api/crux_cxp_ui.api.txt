@@ -188,11 +188,12 @@ class CruxCxpRuntime
   get unreachableChanges -> Stream<List<CxpDialFailure>>
   get unreachablePeers -> List<CxpDialFailure>
   requestHighlight(String peerId, RequestHighlight request, {Duration timeout, String? summary}) -> Future<({RequestHighlightAck? ack, bool delivered})>
-  requestSignalValues(String peerId, RequestSignalValues request, {Duration timeout}) -> Future<({RequestSignalValuesAck? ack, bool delivered})>
+  requestSignalValues(String peerId, RequestSignalValues request, {Duration timeout}) -> Future<({RequestSignalValuesAck? ack, bool delivered, String? error, bool superseded})>
   sendTo(String peerId, CxpMessage message, {String? summary}) -> bool
   setActiveDocument(String? document) -> Future<void>
   start() -> Future<void>
   static const handlerFailedReason: String
+  static const valuesTooLargeReason: String
   stop() -> Future<void>
 typedef CruxCxpServerStatus = ({int? port, String? problem, bool running})
 class CruxCxpSettings
@@ -260,7 +261,7 @@ class CruxCxpSettingsStrings
   final portError: String
   final portHelp: String
   final portLabel: String
-typedef CruxCxpSignalValuesDelivery = ({RequestSignalValuesAck? ack, bool delivered})
+typedef CruxCxpSignalValuesDelivery = ({RequestSignalValuesAck? ack, bool delivered, String? error, bool superseded})
 class CruxCxpSignalValuesResult
   const CruxCxpSignalValuesResult.declined(String reason)
   const CruxCxpSignalValuesResult.read({String? root, String? traceId, required CxpTime time, required List<CxpSignalValue> values})
@@ -366,6 +367,7 @@ get cruxCxpUnreachablePeersProvider -> StreamProvider<List<CxpDialFailure>>
 cruxCxpWithBringForward(RequestHighlight request, String activationToken) -> RequestHighlight
 cruxCxpWithoutBringForward(RequestHighlight request) -> RequestHighlight
 get kCruxCxpCrossProbeEvent -> String
+get kCruxCxpMaxSignalValuesPayload -> int
 get kCruxCxpWindowForegroundHandoff -> CruxCxpForegroundHandoff
 loadCruxCxpLaunchSettings(CruxCxpProductBinding binding) -> Future<CruxCxpSettings>
 reportCrossProbeOutcome(BuildContext context, CrossProbeOutcome outcome, CruxCxpStrings strings, {bool handoff}) -> void

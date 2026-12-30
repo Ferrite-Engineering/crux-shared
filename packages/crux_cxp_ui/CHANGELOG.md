@@ -12,10 +12,18 @@
   is declined with `handlerFailedReason`. `CruxCxpRequestHandler.cursor`
   hears a peer's `notify_cursor` (the connector now subscribes to it).
   `CruxCxpRuntime.requestSignalValues` sends a request and waits for the
-  acknowledgement that answers it, one request in flight per peer, skipping
-  an honoured answer whose values do not match. Cursor moves and value
-  requests stay out of the event log; at up to ten a second they would bury
-  every other row.
+  acknowledgement whose `in_reply_to` names it, so a late answer to an
+  earlier request is never taken for it, and discards an honoured answer
+  whose values do not match. One request is in flight per peer and at most
+  one waits behind it: a newer call replaces the waiting one, which returns
+  at once with `superseded` and is never sent, so calling it at every cursor
+  rest asks only for the latest instant. An `error_response` returns at once
+  with its code in `error`; after `unknown_kind` or `unsupported` the peer
+  is not asked again until it reconnects. An answer longer than
+  `kCruxCxpMaxSignalValuesPayload` (the 1 MiB frame bound less 8 KiB) is
+  declined with `valuesTooLargeReason` rather than sent to break the
+  requester's connection. Cursor moves and value requests stay out of the
+  event log; at up to ten a second they would bury every other row.
 - **One product wiring for the hand-off and the funnel event.**
   `cruxCxpDesktopForegroundHandoff()` (over `kCruxCxpWindowForegroundHandoff`,
   which reads `crux_window_chrome`'s `windowForegroundHandoff` at each call)

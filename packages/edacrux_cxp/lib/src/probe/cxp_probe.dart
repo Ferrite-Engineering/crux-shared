@@ -596,8 +596,11 @@ class _ProbeSink implements CxpLinkSink {
   @override
   void attachLinkedPeer(
     PeerIdentity peer,
-    void Function(CxpMessage message) send,
-  ) {
+    void Function(CxpMessage message) send, {
+    String? Function(CxpMessage message)? sendTracked,
+  }) {
+    // The probe sends on the link's client itself, tracked, so neither
+    // function is kept.
     LocalCxpClient? client;
     for (final candidate in _probe._clients) {
       if (candidate.isConnected &&

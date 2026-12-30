@@ -158,11 +158,16 @@ reaches `CruxCxpRequestHandler.signalValues`, whose default declines, so every
 product acknowledges it; the product answers with a
 `CruxCxpSignalValuesResult` built with `matchCxpSignalPaths` and
 `CxpSignalValue.fromBits`, and an answer that does not answer the request one
-for one is declined with `handlerFailedReason`. To ask a peer,
-`CruxCxpRuntime.requestSignalValues` sends the request and waits for the
-acknowledgement that answers it, one request in flight per peer; show the
-values with the acknowledgement's `time`. Cursor moves and value requests stay
-out of the event log.
+for one is declined with `handlerFailedReason`, and one too long for a frame
+with `valuesTooLargeReason`. To ask a peer, call
+`CruxCxpRuntime.requestSignalValues` at every cursor rest: it waits for the
+acknowledgement whose `in_reply_to` names the request, keeps one request in
+flight per peer, and returns a call replaced by a newer one at once with
+`superseded`, so only the latest instant is asked for. An `error` of
+`unknown_kind` or `unsupported` means the peer does not answer the kind; it is
+not asked again until it reconnects. Show the values with the
+acknowledgement's `time`. Cursor moves and value requests stay out of the
+event log.
 
 ```dart
 cruxCxpForegroundHandoffProvider.overrideWithValue(

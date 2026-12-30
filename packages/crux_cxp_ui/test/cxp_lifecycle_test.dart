@@ -651,12 +651,14 @@ void main() {
         expect(ack.reason, CruxCxpRuntime.handlerFailedReason);
       });
 
-      test('requests to one peer go one at a time, each answered by its own '
-          'acknowledgement', () async {
+      test('one request to a peer is outstanding at a time, and only the '
+          'latest waiting one is sent after it', () async {
         final release = Completer<void>();
+        final asked = <String>[];
         var inFlight = 0;
         var most = 0;
         handler.answer = (r) async {
+          asked.add(r.elements.single.path);
           inFlight++;
           if (inFlight > most) most = inFlight;
           if (r.elements.single.path == 'top.first') await release.future;
@@ -676,16 +678,206 @@ void main() {
           netPeer.peerId,
           request(['top.first']),
         );
+        await _until(() => asked.isNotEmpty, reason: 'the first request');
         final second = runtime.requestSignalValues(
           netPeer.peerId,
           request(['top.second']),
         );
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        final third = runtime.requestSignalValues(
+          netPeer.peerId,
+          request(['top.third']),
+        );
+        final replaced = await second;
+        expect(replaced.superseded, isTrue);
+        expect(replaced.delivered, isFalse);
+        expect(replaced.ack, isNull);
         release.complete();
-        final answers = await Future.wait([first, second]);
+        final answers = await Future.wait([first, third]);
         expect(most, 1, reason: 'never two outstanding to one peer');
+        expect(asked, ['top.first', 'top.third'], reason: 'never a stale one');
         expect(answers[0].ack!.values.single.path, 'top.first');
-        expect(answers[1].ack!.values.single.path, 'top.second');
+        expect(answers[0].superseded, isFalse);
+        expect(answers[1].ack!.values.single.path, 'top.third');
+        expect(answers[1].superseded, isFalse);
+      });
+
+      test('values too long for one frame are declined, never sent to '
+          'drop the connection', () async {
+        // Each path is short in characters and long on the wire: a control
+        // character is six units once JSON escapes it. The request fits the
+        // 1 MiB frame bound; 256 values of 1,024 bits echoing those paths
+        // would not.
+        final paths = [
+          for (var i = 0; i < 256; i++)
+            'top.${'\u0001' * 590}.w${i.toString().padLeft(3, '0')}',
+        ];
+        handler.answer = (r) async => CruxCxpSignalValuesResult.read(
+          time: at,
+          root: '',
+          values: <CxpSignalValue>[
+            for (final e in r.elements)
+              CxpSignalValue.fromBits(
+                path: e.path,
+                bits: '1' * 1024,
+                radix: CxpSignalRadix.binary,
+              ),
+          ],
+        );
+        final runtime = (await runtimeOf(wave))!;
+        final delivery = await runtime.requestSignalValues(
+          netPeer.peerId,
+          request(paths),
+        );
+        expect(delivery.ack, isNotNull, reason: 'the connection survives');
+        expect(delivery.ack!.honored, isFalse);
+        expect(delivery.ack!.reason, CruxCxpRuntime.valuesTooLargeReason);
+      });
+
+      group('from a peer answered by hand', () {
+        // This process's pid: discovery reaps a manifest whose pid is dead.
+        final rawId = PeerIdentity(
+          peerId: 'rawpeer-$pid-1',
+          productName: 'rawpeer',
+          productVersion: '1',
+        );
+        late LocalCxpServer raw;
+        late List<InboundCxpMessage> received;
+        late CruxCxpRuntime runtime;
+
+        setUp(() async {
+          // A bare server with a manifest: the runtime dials it and sends
+          // over its link, and the test writes every answer itself.
+          raw = LocalCxpServer(selfIdentity: rawId);
+          await raw.start();
+          addTearDown(raw.stop);
+          received = <InboundCxpMessage>[];
+          raw.inbound.listen((m) {
+            if (m.message is RequestSignalValues) received.add(m);
+          });
+          final writer = CxpManifestWriter(manifestDirectory: dir.path);
+          await writer.write(
+            identity: rawId,
+            host: '127.0.0.1',
+            port: raw.boundPort!,
+          );
+          addTearDown(() async {
+            await writer.remove();
+            await writer.dispose();
+          });
+          runtime = (await runtimeOf(wave))!;
+          await _until(
+            () => runtime.peers.any((p) => p.peerId == rawId.peerId),
+            reason: 'the runtime to reach the raw peer',
+          );
+        });
+
+        RequestSignalValuesAck readAck(
+          String inReplyTo,
+          List<String> paths,
+          String bit,
+        ) => RequestSignalValuesAck(
+          inReplyTo: inReplyTo,
+          honored: true,
+          time: at,
+          root: '',
+          values: <CxpSignalValue>[
+            for (final p in paths)
+              CxpSignalValue.fromBits(
+                path: p,
+                bits: bit,
+                radix: CxpSignalRadix.binary,
+              ),
+          ],
+        );
+
+        void answer(InboundCxpMessage to, CxpMessage message) =>
+            raw.sendTo(to.from.peerId, message);
+
+        test('a late acknowledgement of a request that timed out is not '
+            "taken for the next request's answer", () async {
+          final timedOut = await runtime.requestSignalValues(
+            rawId.peerId,
+            request(['top.a']),
+            timeout: const Duration(milliseconds: 200),
+          );
+          expect(timedOut.delivered, isTrue);
+          expect(timedOut.ack, isNull);
+
+          final next = runtime.requestSignalValues(
+            rawId.peerId,
+            request(['top.a']),
+          );
+          await _until(() => received.length == 2, reason: 'the second ask');
+          final first = received[0];
+          final second = received[1];
+          // The first request's answers arrive first, same paths and all.
+          answer(first, readAck(first.envelope.messageId, ['top.a'], '0'));
+          answer(
+            first,
+            RequestSignalValuesAck.declined(
+              inReplyTo: first.envelope.messageId,
+              reason: 'late',
+            ),
+          );
+          answer(second, readAck(second.envelope.messageId, ['top.a'], '1'));
+          final got = await next;
+          expect(got.ack!.inReplyTo, second.envelope.messageId);
+          expect(got.ack!.honored, isTrue);
+          expect(got.ack!.values.single.value, '1');
+        });
+
+        test('only the acknowledgement that names the request and answers '
+            'its elements is taken', () async {
+          final pending = runtime.requestSignalValues(
+            rawId.peerId,
+            request(['top.a']),
+          );
+          await _until(() => received.isNotEmpty, reason: 'the request');
+          final asked = received.single;
+          final id = asked.envelope.messageId;
+          // Names the request, answers another element: discarded.
+          answer(asked, readAck(id, ['top.other'], '0'));
+          // Answers the element, names another request: not this answer.
+          answer(asked, readAck('$id-not', ['top.a'], '0'));
+          answer(asked, readAck(id, ['top.a'], '1'));
+          final got = (await pending).ack!;
+          expect(got.inReplyTo, id);
+          expect(got.values.single.path, 'top.a');
+          expect(got.values.single.value, '1');
+        });
+
+        test('an unknown_kind answer returns at once with its code, and the '
+            'peer is not asked again on that connection', () async {
+          raw.inbound.listen((m) {
+            if (m.message is! RequestSignalValues) return;
+            answer(
+              m,
+              ErrorResponse(
+                code: CxpErrorCode.unknownKind,
+                message: 'Unknown message kind "request_signal_values".',
+                inReplyTo: m.envelope.messageId,
+              ),
+            );
+          });
+          final clock = Stopwatch()..start();
+          final refused = await runtime.requestSignalValues(
+            rawId.peerId,
+            request(['top.a']),
+          );
+          expect(clock.elapsed, lessThan(const Duration(seconds: 4)));
+          expect(refused.delivered, isTrue);
+          expect(refused.ack, isNull);
+          expect(refused.error, CxpErrorCode.unknownKind);
+
+          final again = await runtime.requestSignalValues(
+            rawId.peerId,
+            request(['top.b']),
+          );
+          expect(again.delivered, isFalse);
+          expect(again.error, CxpErrorCode.unknownKind);
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          expect(received, hasLength(1), reason: 'nothing sent after it');
+        });
       });
 
       test("a cursor broadcast reaches the subscribed peer's handler and "

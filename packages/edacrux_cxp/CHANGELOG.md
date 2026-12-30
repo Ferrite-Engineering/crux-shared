@@ -47,6 +47,11 @@ to. Package **minor**, because the public API grows.
   ambiguous, never a guess. A trailing bit or part select is resolved
   against the vector.
 - `CxpProbe` answers a `request_signal_values` with `honored: false`.
+- `CxpLinkSink.attachLinkedPeer` takes an optional `sendTracked`, the link's
+  send that reports the `message_id` it used, and `CxpPeerConnector` passes
+  `LocalCxpClient.sendTracked`, so a server can match the answer to a request
+  sent over a link by `in_reply_to`. An implementer of `CxpLinkSink` adds
+  the parameter (breaking for implementers only; callers are unchanged).
 - `cxpSpecificationRevision` is 13.
 
 ## 0.3.0

@@ -37,10 +37,16 @@ abstract interface class CxpLinkSink {
   /// The connector calls this after its handshake with [peer] completes,
   /// passing the link's [send] function. Replies to messages that arrived
   /// through [injectInbound] return over the same link.
+  ///
+  /// [sendTracked], when given, sends like [send] and returns the
+  /// `message_id` the message went out under (null when the link is down),
+  /// so a request sent over the link can be matched to the acknowledgement
+  /// that names it in `in_reply_to`. The connector always passes it.
   void attachLinkedPeer(
     PeerIdentity peer,
-    void Function(CxpMessage message) send,
-  );
+    void Function(CxpMessage message) send, {
+    String? Function(CxpMessage message)? sendTracked,
+  });
 
   /// Remove the outbound-link route to [peerId] registered by
   /// [attachLinkedPeer]. No-op when no such link is attached.

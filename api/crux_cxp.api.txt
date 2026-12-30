@@ -96,7 +96,7 @@ class CxpHandshakeException implements Exception
   final message: String
   toString() -> String
 interface abstract class CxpLinkSink
-  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send) -> void
+  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send, {String? Function(CxpMessage)? sendTracked}) -> void
   detachLinkedPeer(String peerId) -> void
   injectInbound(InboundCxpMessage message) -> void
 class CxpManifestWriter
@@ -238,7 +238,7 @@ final class CxpSelectionReceived extends CxpProbeEvent
   get isRetraction -> bool
   toString() -> String
 abstract class CxpServer implements CxpLinkSink
-  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send) -> void
+  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send, {String? Function(CxpMessage)? sendTracked}) -> void
   broadcast(CxpMessage message) -> void
   detachLinkedPeer(String peerId) -> void
   get boundPort -> int?
@@ -248,6 +248,7 @@ abstract class CxpServer implements CxpLinkSink
   get selfIdentity -> PeerIdentity
   injectInbound(InboundCxpMessage message) -> void
   sendTo(String peerId, CxpMessage message) -> bool
+  sendTrackedTo(String peerId, CxpMessage message) -> String?
   start() -> Future<void>
   stop() -> Future<void>
 class CxpSignalPathMatch
@@ -475,7 +476,7 @@ class LocalCxpClient implements CxpClient
   sendTracked(CxpMessage message) -> String?
 class LocalCxpServer implements CxpServer
   LocalCxpServer({CxpPathContainment containment, NameResolver? nameResolver, String host, String? authToken, bool requireAuthToken, int maxLineLength, int maxPendingWriteBytes, int port, required PeerIdentity selfIdentity})
-  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send) -> void
+  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send, {String? Function(CxpMessage)? sendTracked}) -> void
   broadcast(CxpMessage message) -> void
   debugFailNextSendTo(String peerId) -> void
   debugPendingWriteBytesOf(String peerId) -> int
@@ -496,6 +497,7 @@ class LocalCxpServer implements CxpServer
   get presence -> Stream<PeerPresenceEvent>
   injectInbound(InboundCxpMessage message) -> void
   sendTo(String peerId, CxpMessage message) -> bool
+  sendTrackedTo(String peerId, CxpMessage message) -> String?
   start() -> Future<void>
   stop() -> Future<void>
 abstract class NameResolver
@@ -503,7 +505,7 @@ abstract class NameResolver
   toLocal(ElementId id) -> String?
 class NoopCxpServer implements CxpServer
   const NoopCxpServer({required PeerIdentity selfIdentity})
-  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send) -> void
+  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send, {String? Function(CxpMessage)? sendTracked}) -> void
   broadcast(CxpMessage message) -> void
   detachLinkedPeer(String peerId) -> void
   final selfIdentity: PeerIdentity
@@ -513,6 +515,7 @@ class NoopCxpServer implements CxpServer
   get presence -> Stream<PeerPresenceEvent>
   injectInbound(InboundCxpMessage message) -> void
   sendTo(String peerId, CxpMessage message) -> bool
+  sendTrackedTo(String peerId, CxpMessage message) -> String?
   start() -> Future<void>
   stop() -> Future<void>
 class NoopNameResolver implements NameResolver

@@ -2,8 +2,7 @@
 
 Specification revision 13 (`cxpSpecificationRevision` is `13`), through
 `edacrux_cxp` 0.4.0, which also carries revision 12's `crux.bring_forward`
-key. Wire version unchanged (`cxpProtocolVersion` stays `1.3`); no library
-change of its own.
+key. Wire version unchanged (`cxpProtocolVersion` stays `1.3`).
 
 - Re-exports cursor following and signal values: `NotifyCursor`
   (`notify_cursor`, §9.12), `RequestSignalValues` (§9.13) and
@@ -21,6 +20,13 @@ change of its own.
   runtime does that for the four products.
 - `cxpSubscribeToAll` gains `notify_cursor`, so a connector link subscribes to
   a peer's cursor moves.
+- `CxpServer.sendTrackedTo` sends like `sendTo` and returns the `message_id`
+  the message went out under (null when nothing was sent), so a requester
+  can take as the answer only the acknowledgement or `error_response` whose
+  `in_reply_to` names its request (§9.13). `LocalCxpServer` reports it on
+  both routes; a link attached without `sendTracked` cannot, and nothing is
+  sent on it. `attachLinkedPeer` takes that optional `sendTracked`. An
+  implementer of `CxpServer` adds both (breaking for implementers only).
 
 ## 0.14.0
 

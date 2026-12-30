@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 import 'dart:io' show pid;
 
 import 'package:crux_cxp/crux_cxp.dart';
@@ -12,16 +13,67 @@ import 'package:meta/meta.dart';
 /// How long a directed send waits for the peer's acknowledgement.
 const Duration kCruxCxpAckTimeout = Duration(seconds: 5);
 
+/// The longest `request_signal_values_ack` payload this runtime sends, in
+/// UTF-16 code units of its JSON: the 1 MiB frame bound CXP §4.2
+/// recommends, which the reference server and client apply, less 8 KiB for
+/// the envelope around it (CXP §9.13.3).
+const int kCruxCxpMaxSignalValuesPayload = 1024 * 1024 - 8 * 1024;
+
 /// The outcome of a directed `request_highlight`.
 typedef CruxCxpHighlightDelivery = ({bool delivered, RequestHighlightAck? ack});
 
-/// The outcome of a directed `request_signal_values`: `delivered` is false
-/// when the peer was not reachable, `ack` null when no acknowledgement that
-/// answers the request came back in time.
+/// The outcome of a directed `request_signal_values`
+/// ([CruxCxpRuntime.requestSignalValues]):
+///
+/// * `delivered` is false when the request was not sent: the peer was not
+///   reachable, the call was superseded, or the peer refused the kind
+///   earlier on this connection (`error` then says how).
+/// * `ack` is the acknowledgement whose `in_reply_to` names this request,
+///   or null when none came back in time, or an `error_response` came
+///   instead.
+/// * `error` is the `error_response` code the peer answered this request
+///   with (`unknown_kind` from a peer that predates the kind), or the code
+///   it refused the kind with earlier on this connection.
+/// * `superseded` is true when a newer call to the same peer replaced this
+///   one before it was sent; nothing was sent for it.
 typedef CruxCxpSignalValuesDelivery = ({
   bool delivered,
   RequestSignalValuesAck? ack,
+  String? error,
+  bool superseded,
 });
+
+const CruxCxpSignalValuesDelivery _signalValuesNotSent = (
+  delivered: false,
+  ack: null,
+  error: null,
+  superseded: false,
+);
+
+const CruxCxpSignalValuesDelivery _signalValuesSuperseded = (
+  delivered: false,
+  ack: null,
+  error: null,
+  superseded: true,
+);
+
+/// A `request_signal_values` call waiting for the one in flight to the same
+/// peer to finish.
+class _WaitingSignalValues {
+  _WaitingSignalValues(this.request, this.timeout);
+
+  final RequestSignalValues request;
+  final Duration timeout;
+  final Completer<CruxCxpSignalValuesDelivery> done =
+      Completer<CruxCxpSignalValuesDelivery>();
+}
+
+/// One peer's `request_signal_values` calls: at most one in flight and at
+/// most one waiting (CXP §9.13).
+class _SignalValuesQueue {
+  bool busy = false;
+  _WaitingSignalValues? waiting;
+}
 
 /// Whether [message] is continuous traffic that stays out of the event log:
 /// cursor moves (up to ten a second while the user drags) and the value
@@ -420,6 +472,7 @@ class CruxCxpRuntime {
     _manifestWriter = null;
     final server = _server;
     _server = null;
+    _signalValuesRefused.clear();
     for (final subscription in subscriptions) {
       await subscription.cancel();
     }
@@ -578,35 +631,78 @@ class CruxCxpRuntime {
   /// Sends [request] to [peerId] and waits up to [timeout] for the
   /// acknowledgement that answers it (CXP §9.13).
   ///
-  /// One request is outstanding to a peer at a time, as §9.13 requires: a
-  /// call made while another to the same peer is in flight waits for it
-  /// first. An honoured acknowledgement whose values do not answer
-  /// [request] one for one (a late answer to an earlier request) is skipped.
-  /// Show the values with the acknowledgement's `time`, which is the instant
-  /// they are for, not the time asked for.
+  /// At most one request is outstanding to a peer, and only the latest
+  /// instant is asked for, as §9.13 requires: a call made while another to
+  /// the same peer is in flight waits for that one's acknowledgement or
+  /// timeout, and a newer call made meanwhile replaces it, so the replaced
+  /// call returns at once with `superseded` and is never sent. Call it at
+  /// every cursor rest; the queue never grows past one.
   ///
-  /// Nothing is logged: a requester asks at every cursor rest.
+  /// The answer is the acknowledgement whose `in_reply_to` names this
+  /// request, so a late acknowledgement of an earlier request that timed
+  /// out is never taken for it; an honoured one whose values do not answer
+  /// [request] one for one is discarded. An `error_response` to the request
+  /// returns at once with its code in `error`. After `unknown_kind` or
+  /// `unsupported` the peer is not asked again on this connection: later
+  /// calls return that code with `delivered: false` and send nothing.
+  ///
+  /// Show the values with the acknowledgement's `time`, which is the instant
+  /// they are for, not the time asked for. Nothing is logged.
   Future<CruxCxpSignalValuesDelivery> requestSignalValues(
     String peerId,
     RequestSignalValues request, {
     Duration timeout = kCruxCxpAckTimeout,
-  }) async {
-    final previous = _signalValuesInFlight[peerId];
-    final done = Completer<void>();
-    _signalValuesInFlight[peerId] = done.future;
+  }) {
+    final queue = _signalValuesQueues.putIfAbsent(
+      peerId,
+      _SignalValuesQueue.new,
+    );
+    if (!queue.busy) {
+      queue.busy = true;
+      return _driveSignalValues(peerId, queue, request, timeout);
+    }
+    queue.waiting?.done.complete(_signalValuesSuperseded);
+    final waiting = _WaitingSignalValues(request, timeout);
+    queue.waiting = waiting;
+    return waiting.done.future;
+  }
+
+  final Map<String, _SignalValuesQueue> _signalValuesQueues =
+      <String, _SignalValuesQueue>{};
+
+  /// The `error_response` code each peer refused `request_signal_values`
+  /// with (`unknown_kind` or `unsupported`), until it disconnects.
+  final Map<String, String> _signalValuesRefused = <String, String>{};
+
+  /// Sends [request], then the call that waited behind it, if any.
+  Future<CruxCxpSignalValuesDelivery> _driveSignalValues(
+    String peerId,
+    _SignalValuesQueue queue,
+    RequestSignalValues request,
+    Duration timeout,
+  ) async {
     try {
-      if (previous != null) await previous;
       return await _requestSignalValuesNow(peerId, request, timeout);
     } finally {
-      done.complete();
-      if (identical(_signalValuesInFlight[peerId], done.future)) {
-        unawaited(_signalValuesInFlight.remove(peerId));
+      final next = queue.waiting;
+      queue.waiting = null;
+      if (next == null) {
+        queue.busy = false;
+        if (identical(_signalValuesQueues[peerId], queue)) {
+          _signalValuesQueues.remove(peerId);
+        }
+      } else {
+        unawaited(
+          _driveSignalValues(
+            peerId,
+            queue,
+            next.request,
+            next.timeout,
+          ).then(next.done.complete, onError: next.done.completeError),
+        );
       }
     }
   }
-
-  final Map<String, Future<void>> _signalValuesInFlight =
-      <String, Future<void>>{};
 
   Future<CruxCxpSignalValuesDelivery> _requestSignalValuesNow(
     String peerId,
@@ -614,30 +710,57 @@ class CruxCxpRuntime {
     Duration timeout,
   ) async {
     final server = _server;
-    if (!_running || server == null) return (delivered: false, ack: null);
-    final completer = Completer<RequestSignalValuesAck>();
+    if (!_running || server == null) return _signalValuesNotSent;
+    final refused = _signalValuesRefused[peerId];
+    if (refused != null) {
+      return (delivered: false, ack: null, error: refused, superseded: false);
+    }
+    final reply = Completer<CxpMessage>();
+    String? sentAs;
+    // Listening before the send, so no reply can slip past; the id is set
+    // synchronously by the send, before any reply can be delivered.
     final sub = server.inbound.listen((inbound) {
       final message = inbound.message;
-      if (inbound.from.peerId == peerId &&
-          message is RequestSignalValuesAck &&
-          (!message.honored || message.answers(request)) &&
-          !completer.isCompleted) {
-        completer.complete(message);
+      if (sentAs == null ||
+          reply.isCompleted ||
+          inbound.from.peerId != peerId) {
+        return;
+      }
+      if (message is RequestSignalValuesAck &&
+          message.inReplyTo == sentAs &&
+          (!message.honored || message.answers(request))) {
+        reply.complete(message);
+      } else if (message is ErrorResponse && message.inReplyTo == sentAs) {
+        reply.complete(message);
       }
     });
-    if (!_sendTo(peerId, request)) {
+    sentAs = server.sendTrackedTo(peerId, request);
+    if (sentAs == null) {
       await sub.cancel();
-      return (delivered: false, ack: null);
+      return _signalValuesNotSent;
     }
-    RequestSignalValuesAck? ack;
+    CxpMessage? answer;
     try {
-      ack = await completer.future.timeout(timeout);
+      answer = await reply.future.timeout(timeout);
     } on TimeoutException {
-      ack = null;
+      answer = null;
     } finally {
       await sub.cancel();
     }
-    return (delivered: true, ack: ack);
+    if (answer is ErrorResponse) {
+      final code = answer.code;
+      if (code == CxpErrorCode.unknownKind ||
+          code == CxpErrorCode.unsupported) {
+        _signalValuesRefused[peerId] = code;
+      }
+      return (delivered: true, ack: null, error: code, superseded: false);
+    }
+    return (
+      delivered: true,
+      ack: answer as RequestSignalValuesAck?,
+      error: null,
+      superseded: false,
+    );
   }
 
   /// [request] ready to leave for [peerId]: carrying the activation token
@@ -703,6 +826,9 @@ class CruxCxpRuntime {
   }
 
   void _onPresence(PeerPresenceEvent event) {
+    // A refusal holds for one connection (CXP §9.13): a peer that comes
+    // back may be a newer build that answers the kind.
+    if (!event.connected) _signalValuesRefused.remove(event.peer.peerId);
     final label = cruxCxpDisplayName(event.peer.productName);
     _emit(
       event.connected
@@ -832,7 +958,19 @@ class CruxCxpRuntime {
         root: result.root,
         traceId: result.traceId,
       );
-      if (ack.answers(request)) return ack;
+      if (ack.answers(request)) {
+        // CXP §9.13.3: the character bounds do not bound the frame, since
+        // a character JSON escapes takes up to six units. An answer the
+        // requester's frame bound would drop the connection over is
+        // declined instead.
+        if (jsonEncode(ack.toJson()).length > kCruxCxpMaxSignalValuesPayload) {
+          return RequestSignalValuesAck.declined(
+            inReplyTo: replyTo,
+            reason: valuesTooLargeReason,
+          );
+        }
+        return ack;
+      }
     } on Object {
       // Falls through to the fixed decline below.
     }
@@ -881,6 +1019,12 @@ class CruxCxpRuntime {
   /// or the sender's own input, and a reason never repeats either (CXP
   /// §9.11, §11.3).
   static const String handlerFailedReason = 'the request could not be handled';
+
+  /// The acknowledgement reason when the values read would make an
+  /// acknowledgement longer than [kCruxCxpMaxSignalValuesPayload] (CXP
+  /// §9.13.3). The requester asks for fewer signals.
+  static const String valuesTooLargeReason =
+      'the values are too long for one acknowledgement';
 
   static Future<CruxCxpHandlerResult> _invoke(
     Future<CruxCxpHandlerResult> Function() body,

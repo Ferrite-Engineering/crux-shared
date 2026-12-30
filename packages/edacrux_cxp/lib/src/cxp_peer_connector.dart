@@ -463,7 +463,14 @@ class CxpPeerConnector {
       // Subscribe before anything else can happen on the link so no
       // broadcast window is missed.
       link.client.send(Subscribe(subscriptions: _subscriptions));
-      server?.attachLinkedPeer(peer, link.client.send);
+      final client = link.client;
+      server?.attachLinkedPeer(
+        peer,
+        client.send,
+        // The reference client reports the id a request went out under; a
+        // client from a test factory that cannot is attached untracked.
+        sendTracked: client is LocalCxpClient ? client.sendTracked : null,
+      );
     } else {
       _detachLink(link);
     }

@@ -96,7 +96,7 @@ class CxpHandshakeException implements Exception
   final message: String
   toString() -> String
 interface abstract class CxpLinkSink
-  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send) -> void
+  attachLinkedPeer(PeerIdentity peer, void Function(CxpMessage) send, {String? Function(CxpMessage)? sendTracked}) -> void
   detachLinkedPeer(String peerId) -> void
   injectInbound(InboundCxpMessage message) -> void
 class CxpManifestWriter

@@ -76,6 +76,17 @@ abstract class CxpServer implements CxpLinkSink {
   /// either route; `false` otherwise.
   bool sendTo(String peerId, CxpMessage message);
 
+  /// Sends [message] to [peerId] like [sendTo] and returns the `message_id`
+  /// it went out under, or null when it was not sent.
+  ///
+  /// An acknowledgement or an `error_response` names the request it answers
+  /// by that id (`in_reply_to`), so a requester that must tell the answer
+  /// to this request from a late answer to an earlier one needs it. Null
+  /// when the peer is not reachable, and also when its only route cannot
+  /// report the id (a link attached without `sendTracked`), in which case
+  /// nothing is sent.
+  String? sendTrackedTo(String peerId, CxpMessage message);
+
   /// Stream of inbound messages from all connected peers.
   ///
   /// This is the single dispatch stream a product's request handler
@@ -112,11 +123,15 @@ abstract class CxpServer implements CxpLinkSink {
   /// [sendTo] can reach the peer even when the peer has no inbound
   /// connection to this server — replies (acks) to messages that arrived
   /// via [injectInbound] return over the same link.
+  ///
+  /// [sendTracked] is the link's tracked send, which [sendTrackedTo] needs
+  /// to reach a peer over the link.
   @override
   void attachLinkedPeer(
     PeerIdentity peer,
-    void Function(CxpMessage message) send,
-  );
+    void Function(CxpMessage message) send, {
+    String? Function(CxpMessage message)? sendTracked,
+  });
 
   /// Remove the outbound-link route to [peerId] registered by
   /// [attachLinkedPeer]. No-op when no such link is attached.
@@ -173,10 +188,14 @@ class NoopCxpServer implements CxpServer {
   bool sendTo(String peerId, CxpMessage message) => false;
 
   @override
+  String? sendTrackedTo(String peerId, CxpMessage message) => null;
+
+  @override
   void attachLinkedPeer(
     PeerIdentity peer,
-    void Function(CxpMessage message) send,
-  ) {}
+    void Function(CxpMessage message) send, {
+    String? Function(CxpMessage message)? sendTracked,
+  }) {}
 
   @override
   void detachLinkedPeer(String peerId) {}
@@ -408,13 +427,37 @@ class LocalCxpServer implements CxpServer {
     return false;
   }
 
+  /// Sends [message] to [peerId] by the route [sendTo] takes and returns
+  /// the `message_id` it went out under. An [ErrorResponse] that answers an
+  /// `error_response` the peer sent is dropped, as in [sendTo], and null is
+  /// returned for it.
+  @override
+  String? sendTrackedTo(String peerId, CxpMessage message) {
+    if (message is ErrorResponse &&
+        (_errorsReceived[peerId]?.contains(message.inReplyTo) ?? false)) {
+      return null;
+    }
+    for (final peer in List<_PeerConnection>.of(_peers)) {
+      if (peer.identity?.peerId == peerId) {
+        final id = peer.send(message);
+        if (id != null) return id;
+      }
+    }
+    return _linkedPeers[peerId]?.sendTracked?.call(message);
+  }
+
   @override
   void attachLinkedPeer(
     PeerIdentity peer,
-    void Function(CxpMessage message) send,
-  ) {
+    void Function(CxpMessage message) send, {
+    String? Function(CxpMessage message)? sendTracked,
+  }) {
     final wasReachable = _isReachable(peer.peerId);
-    _linkedPeers[peer.peerId] = _LinkedPeer(identity: peer, send: send);
+    _linkedPeers[peer.peerId] = _LinkedPeer(
+      identity: peer,
+      send: send,
+      sendTracked: sendTracked,
+    );
     if (!wasReachable && !_presence.isClosed) {
       _presence.add(PeerPresenceEvent(peer: peer, connected: true));
     }
@@ -604,10 +647,14 @@ class LocalCxpServer implements CxpServer {
 /// An outbound-link route registered via
 /// [LocalCxpServer.attachLinkedPeer].
 class _LinkedPeer {
-  _LinkedPeer({required this.identity, required this.send});
+  _LinkedPeer({required this.identity, required this.send, this.sendTracked});
 
   final PeerIdentity identity;
   final void Function(CxpMessage message) send;
+
+  /// The link's tracked send, when the attacher gave one. See
+  /// [LocalCxpServer.sendTrackedTo].
+  final String? Function(CxpMessage message)? sendTracked;
 
   /// The remote peer's subscription filter set, as carried in the
   /// [Subscribe] frames it sends over the link and injected via
@@ -715,8 +762,10 @@ class _PeerConnection {
     return false;
   }
 
-  void send(CxpMessage message) {
-    if (_closed) return;
+  /// Queues [message] and returns the `message_id` it goes out under, or
+  /// null when this connection is closing and sends nothing.
+  String? send(CxpMessage message) {
+    if (_closed) return null;
     final envelope = CxpEnvelope(
       messageId: _newMessageId(),
       from: server.selfIdentity.peerId,
@@ -726,9 +775,11 @@ class _PeerConnection {
     if (debugFailNextSend) {
       debugFailNextSend = false;
       _disconnect();
-      return;
+      return null;
     }
     _write(envelope.encodeLine());
+    // A write refused for backpressure disconnects, and sends nothing.
+    return _closed ? null : envelope.messageId;
   }
 
   void _sendEnvelope(CxpEnvelope envelope) {
