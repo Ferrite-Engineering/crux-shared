@@ -56,7 +56,8 @@ class _CruxModalGateState extends State<CruxModalGate> {
   );
 
   /// Holds the modal surface's focus nodes, and keeps them out of any
-  /// traversal that starts outside it. Never a Tab stop itself.
+  /// traversal that starts outside it. Never a Tab stop itself, and focusable
+  /// only while a surface is showing.
   final FocusScopeNode _modalScope = FocusScopeNode(
     debugLabel: 'CruxModalGate modal',
     skipTraversal: true,
@@ -133,9 +134,13 @@ class _CruxModalGateState extends State<CruxModalGate> {
         // focusable control in that window (the web engine reports focus
         // entering the view while the semantics are flushed) would otherwise
         // measure them and fail. Present with no surface too, so the
-        // content's element never moves.
+        // content's element never moves. Focusable only while a surface is
+        // showing: a closed scope must not catch the focus that falls when
+        // the surface's button goes, or that focus would rest in an empty
+        // scope that Tab can never leave.
         FocusScope(
           node: _modalScope,
+          canRequestFocus: showing,
           includeSemantics: false,
           child: widget.modal ?? const SizedBox.shrink(),
         ),

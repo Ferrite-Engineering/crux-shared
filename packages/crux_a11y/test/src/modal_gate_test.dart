@@ -14,7 +14,10 @@
 // control outside the gate; putting the surface back directly in the gate's
 // Stack, without the gate's own FocusScope around it, turns "focus entering
 // the view as it closes" red with "Cannot get renderObject of inactive
-// element" (the release build's "Null check operator used on a null value").
+// element" (the release build's "Null check operator used on a null value");
+// dropping `canRequestFocus: showing` from that FocusScope turns "closing it
+// over content with no control leaves Tab working" red, because focus falls
+// into the closed, empty scope and Tab cannot leave it.
 
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
@@ -256,6 +259,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(_pressed, contains('behind: open'));
       handle.dispose();
+    });
+
+    // The app behind is still loading when the dialog closes, so the gate
+    // has no control to move focus to. Focus must not be left resting in the
+    // gate's own scope for the surface: Tab could never leave it.
+    //
+    // Mounted in `MaterialApp.builder`, as the products mount it.
+    testWidgets('closing it over content with no control leaves Tab working', (
+      tester,
+    ) async {
+      var open = true;
+      var loaded = false;
+      late StateSetter setHost;
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            setHost = setState;
+            return MaterialApp(
+              home: Scaffold(
+                body: loaded
+                    ? ElevatedButton(
+                        onPressed: () => _pressed.add('behind: open'),
+                        child: const Text('Open design'),
+                      )
+                    : const Text('Loading'),
+              ),
+              builder: (context, child) => CruxModalGate(
+                modal: open
+                    ? _dialog(onDone: () => setState(() => open = false))
+                    : null,
+                child: child!,
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.byType(CruxModalSurface), findsNothing);
+
+      setHost(() => loaded = true);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(
+        Focus.of(tester.element(find.text('Open design'))).hasPrimaryFocus,
+        isTrue,
+        reason: 'focus rests on ${FocusManager.instance.primaryFocus}',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(_pressed, contains('behind: open'));
     });
 
     testWidgets('a gate nested behind it takes focus when it closes', (
