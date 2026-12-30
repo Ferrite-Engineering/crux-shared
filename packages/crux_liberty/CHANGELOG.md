@@ -17,6 +17,9 @@
   when declared); the `ff` or `latch`
   group's line and attribute lines; each duplicate cell with both lines;
   and whether the file was gzip-compressed.
+- `withoutDetails()` on `LibertyLibrary`, `LibertyCell` and
+  `LibertyStorage`: the interfaces and drawn data sheet only, whose JSON is
+  the form NetCrux cached before the move.
 - Unit getters in SI base units (`timeUnitSeconds`,
   `leakagePowerUnitWatts`, `capacitiveLoadUnitFarads`, ...), `null` for an
   absent or unreadable unit.

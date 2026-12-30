@@ -450,6 +450,20 @@ class LibertyStorage {
   /// The 1-based line of each attribute the group declares, by name.
   final Map<String, int> attributeLines;
 
+  /// This description with only the state names and the six expressions:
+  /// no `clear_preset_var1`/`2` and no lines. See
+  /// [LibertyLibrary.withoutDetails].
+  LibertyStorage withoutDetails() => LibertyStorage(
+    kind: kind,
+    stateNames: stateNames,
+    clockedOn: clockedOn,
+    nextState: nextState,
+    enable: enable,
+    dataIn: dataIn,
+    clear: clear,
+    preset: preset,
+  );
+
   /// The cache's JSON form.
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': kind.name,
@@ -624,6 +638,23 @@ class LibertyCell {
     }
     return null;
   }
+
+  /// This cell with only its interface and the data-sheet fields a
+  /// schematic draws ([name], [ports], [area], [functions], [clockPins],
+  /// [threeStatePins], [pgPins], [storage] without its details and
+  /// [hasOtherStorage]): no [line], [attributes], [pins], [pgPinDetails]
+  /// or [groups]. See [LibertyLibrary.withoutDetails].
+  LibertyCell withoutDetails() => LibertyCell(
+    name: name,
+    ports: ports,
+    area: area,
+    functions: functions,
+    clockPins: clockPins,
+    threeStatePins: threeStatePins,
+    pgPins: pgPins,
+    storage: storage?.withoutDetails(),
+    hasOtherStorage: hasOtherStorage,
+  );
 
   /// The cache's JSON form.
   Map<String, Object?> toJson() => <String, Object?>{
@@ -833,6 +864,23 @@ class LibertyLibrary {
     }
     return null;
   }
+
+  /// This library with only what a gate-level reader or a schematic needs:
+  /// [path], [name], [warnings] and each cell's
+  /// [LibertyCell.withoutDetails]. No attribute map, group, line, pin
+  /// detail or [isGzip] is kept.
+  ///
+  /// The detail is what library checks cite, and it is most of the model:
+  /// on a typical standard-cell library it is many times the JSON and
+  /// several times the memory of the interfaces alone. A reader that keeps
+  /// libraries for a long time, caches them, or copies them between
+  /// isolates, and cites nothing, keeps this form.
+  LibertyLibrary withoutDetails() => LibertyLibrary(
+    path: path,
+    name: name,
+    cells: <LibertyCell>[for (final cell in cells) cell.withoutDetails()],
+    warnings: warnings,
+  );
 
   /// The cache's JSON form.
   Map<String, Object?> toJson() => <String, Object?>{

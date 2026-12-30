@@ -37,6 +37,7 @@ class LibertyCell
   pin(String name) -> LibertyPin?
   toJson() -> Map<String, Object?>
   toString() -> String
+  withoutDetails() -> LibertyCell
 final class LibertyConstant extends LibertyExpression
   const LibertyConstant({required bool value})
   evaluate(List<String> variables, int assignment) -> bool
@@ -101,6 +102,7 @@ class LibertyLibrary
   get voltageUnit -> String?
   get voltageUnitVolts -> double?
   toJson() -> Map<String, Object?>
+  withoutDetails() -> LibertyLibrary
 final class LibertyNot extends LibertyExpression
   const LibertyNot(LibertyExpression operand)
   evaluate(List<String> variables, int assignment) -> bool
@@ -194,6 +196,7 @@ class LibertyStorage
   final preset: String?
   final stateNames: List<String>
   toJson() -> Map<String, Object?>
+  withoutDetails() -> LibertyStorage
 enum LibertyStorageKind
   static const flipFlop: LibertyStorageKind
   static const latch: LibertyStorageKind

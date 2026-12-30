@@ -45,6 +45,17 @@ hundreds of megabytes fast to read.
 A cell declared twice keeps its first declaration; the second is recorded in
 `duplicateCells` with both lines and as a warning.
 
+## Interfaces only
+
+The attribute maps, pins and lines are most of the model: many times the
+JSON and several times the memory of the interfaces alone.
+`LibertyLibrary.withoutDetails()` (and the same on `LibertyCell` and
+`LibertyStorage`) keeps the path, name, warnings and each cell's `ports`,
+`area`, `functions`, `clockPins`, `threeStatePins`, `pgPins`, `storage`
+expressions and `hasOtherStorage`, and drops the rest. A reader that keeps
+libraries for a long time, caches them, or copies them between isolates,
+and cites nothing, keeps that form: NetCrux's gate-level reader does.
+
 ## Exported on purpose
 
 `LibertyPin`, `LibertyPinDirection`, `LibertyPgPin` and `LibertyGroup` carry

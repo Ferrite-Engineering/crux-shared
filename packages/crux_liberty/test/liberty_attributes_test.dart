@@ -470,4 +470,83 @@ library (l) {
       expect(old.duplicateCells, isEmpty);
     });
   });
+
+  group('without details', () {
+    test('keeps the interface and the drawn data sheet, written by hand', () {
+      final slim = LibertyParser.parseString('''
+library (s) {
+  time_unit : "1ns" ;
+  cell (DFF) {
+    area : 5 ;
+    ff (IQ, IQN) { next_state : "D" ; clocked_on : "CK" ; clear_preset_var1 : L ; }
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pin (D) { direction : input ; capacitance : 0.002 ; }
+    pin (CK) { direction : input ; clock : true ; }
+    pin (Q) { direction : output ; function : "IQ" ; related_power_pin : VPWR ; }
+    pin (IQ) { direction : internal ; }
+  }
+}
+''', path: 's.lib').withoutDetails();
+      expect(slim.toJson(), <String, Object?>{
+        'path': 's.lib',
+        'name': 's',
+        'cells': <Object?>[
+          <String, Object?>{
+            'name': 'DFF',
+            'ports': <Object?>[
+              <String, Object?>{'name': 'VPWR', 'dir': 'inout'},
+              <String, Object?>{'name': 'D', 'dir': 'input'},
+              <String, Object?>{'name': 'CK', 'dir': 'input'},
+              <String, Object?>{'name': 'Q', 'dir': 'output'},
+            ],
+            'area': 5,
+            'functions': <String, Object?>{'Q': 'IQ'},
+            'clocks': <Object?>['CK'],
+            'pg': <String, Object?>{'VPWR': 'primary_power'},
+            'storage': <String, Object?>{
+              'kind': 'flipFlop',
+              'state': <Object?>['IQ', 'IQN'],
+              'clocked_on': 'CK',
+              'next_state': 'D',
+            },
+          },
+        ],
+        'warnings': <Object?>[],
+      });
+    });
+
+    test('drops every detail and changes no field it keeps', () {
+      final slim = lib.withoutDetails();
+      expect(slim.attributes, isEmpty);
+      expect(slim.complexAttributes, isEmpty);
+      expect(slim.groups, isEmpty);
+      expect(slim.duplicateCells, isEmpty);
+      expect(slim.line, isNull);
+      expect(slim.name, lib.name);
+      expect(slim.warnings, lib.warnings);
+      expect(slim.warnings, isNotEmpty, reason: 'NAND2 is declared twice');
+      expect(slim.cells.map((c) => c.name), lib.cells.map((c) => c.name));
+      for (final (i, cell) in slim.cells.indexed) {
+        final full = lib.cells[i];
+        expect(cell.pins, isEmpty);
+        expect(cell.pgPinDetails, isEmpty);
+        expect(cell.groups, isEmpty);
+        expect(cell.attributes, isEmpty);
+        expect(cell.line, isNull);
+        expect(cell.storage?.line, isNull);
+        expect(cell.storage?.clearPresetVar1, isNull);
+        expect(cell.ports, full.ports);
+        expect(cell.area, full.area);
+        expect(cell.functions, full.functions);
+        expect(cell.clockPins, full.clockPins);
+        expect(cell.threeStatePins, full.threeStatePins);
+        expect(cell.pgPins, full.pgPins);
+        expect(cell.hasOtherStorage, full.hasOtherStorage);
+        expect(cell.storage?.nextState, full.storage?.nextState);
+        expect(cell.storage?.clockedOn, full.storage?.clockedOn);
+      }
+      expect(cell('DFF').storage!.clearPresetVar1, 'L', reason: 'full read');
+      expect(LibertyLibrary.fromJson(slim.toJson()).toJson(), slim.toJson());
+    });
+  });
 }
