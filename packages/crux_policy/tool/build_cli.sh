@@ -56,12 +56,26 @@ if [[ ! -f "${BUILT}" ]]; then
   exit 1
 fi
 
-# Self-contained is a property, not an assumption: a native asset appearing in
-# lib/ would mean the single file we ship no longer runs on its own.
+# Self-contained is a property, not an assumption. A native asset in lib/
+# would mean the single file we ship no longer runs on its own. Some Dart
+# toolchains (the 3.14 one on Linux) also leave the AOT snapshot itself in
+# lib/ as `libdartaot<name>.so` even when the executable embeds it, so a
+# non-empty lib/ is not by itself a defect: for a native build the smoke test
+# below runs the shipped copy, which sits OUTSIDE bundle/ and so cannot reach
+# lib/, and is the proof. A cross-compiled build cannot be run here, so there
+# a non-empty lib/ stays an error.
+LIB_NOTE=""
 if [[ -d "${OUT_DIR}/bundle/lib" ]] && [[ -n "$(ls -A "${OUT_DIR}/bundle/lib")" ]]; then
-  echo "error: ${OUT_DIR}/bundle/lib is not empty — crux-policy would need it beside the binary:" >&2
-  ls -l "${OUT_DIR}/bundle/lib" >&2
-  exit 1
+  echo "note: ${OUT_DIR}/bundle/lib is not empty:" >&2
+  ls -l "${OUT_DIR}/bundle/lib" "${OUT_DIR}/bundle/bin" >&2
+  if command -v file > /dev/null; then
+    file "${BUILT}" "${OUT_DIR}"/bundle/lib/* >&2 || true
+  fi
+  if [[ " $* " == *" --target-os "* || " $* " == *" --target-arch "* ]]; then
+    echo "error: cross-compiled bundle/lib is not empty and cannot be run here to prove crux-policy is self-contained" >&2
+    exit 1
+  fi
+  LIB_NOTE="bundle/lib was not empty; the shipped copy must run without it"
 fi
 
 cp "${BUILT}" "${SHIPPED}"
@@ -75,8 +89,10 @@ if [[ " $* " == *" --target-os "* || " $* " == *" --target-arch "* ]]; then
   echo "==> cross-compiled (--target-*) — smoke test left to the caller"
 else
   echo "==> smoke test"
-  "${SHIPPED}" --version
-  "${SHIPPED}" --help > /dev/null
+  if ! "${SHIPPED}" --version || ! "${SHIPPED}" --help > /dev/null; then
+    echo "error: the shipped crux-policy does not run on its own${LIB_NOTE:+ ($LIB_NOTE)}" >&2
+    exit 1
+  fi
 fi
 
 echo "==> built ${SHIPPED}"
