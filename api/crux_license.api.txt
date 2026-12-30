@@ -471,6 +471,45 @@ class CruxUpgradeDialogStringsEn extends CruxUpgradeDialogStrings
   get tierNameEnterprise -> String
   get tierNamePro -> String
   get title -> String
+typedef CruxWithheldBadgeBuilder = Widget Function(LicenseTier)
+class CruxWithheldBanner extends StatefulWidget
+  const CruxWithheldBanner({CruxWithheldNoticeStrings? strings, Future<void> Function()? onSeePricing, Key? key, Widget Function(LicenseTier)? badgeBuilder, required CruxUpgradeDialogStrings dialogStrings, required LicenseBadgeStrings badgeStrings, required LicenseTier requiredTier, required List<String> items})
+  createState() -> State<CruxWithheldBanner>
+  final badgeBuilder: Widget Function(LicenseTier)?
+  final badgeStrings: LicenseBadgeStrings
+  final dialogStrings: CruxUpgradeDialogStrings
+  final items: List<String>
+  final onSeePricing: Future<void> Function()?
+  final requiredTier: LicenseTier
+  final strings: CruxWithheldNoticeStrings?
+class CruxWithheldNotice extends StatelessWidget
+  const CruxWithheldNotice({CruxWithheldNoticeLayout layout, CruxWithheldNoticeStrings? strings, Future<void> Function()? onSeePricing, Key? key, Widget Function(LicenseTier)? badgeBuilder, required CruxUpgradeDialogStrings dialogStrings, required LicenseBadgeStrings badgeStrings, required LicenseTier requiredTier, required String featureName, void Function()? onActivate})
+  build(BuildContext context) -> Widget
+  final badgeBuilder: Widget Function(LicenseTier)?
+  final badgeStrings: LicenseBadgeStrings
+  final dialogStrings: CruxUpgradeDialogStrings
+  final featureName: String
+  final layout: CruxWithheldNoticeLayout
+  final onActivate: void Function()?
+  final onSeePricing: Future<void> Function()?
+  final requiredTier: LicenseTier
+  final strings: CruxWithheldNoticeStrings?
+  static sentence({required CruxUpgradeDialogStrings dialogStrings, required CruxWithheldNoticeStrings strings, required LicenseTier requiredTier, required String featureName}) -> String
+enum CruxWithheldNoticeLayout
+  static const chip: CruxWithheldNoticeLayout
+  static const panel: CruxWithheldNoticeLayout
+  static const row: CruxWithheldNoticeLayout
+abstract class CruxWithheldNoticeStrings
+  const CruxWithheldNoticeStrings()
+  factory CruxWithheldNoticeStrings.forLanguage(String locale)
+  get dismissLabel -> String
+  item(String featureName, String tierName) -> String
+  list(String tierName) -> String
+class CruxWithheldNoticeStringsEn extends CruxWithheldNoticeStrings
+  const CruxWithheldNoticeStringsEn()
+  get dismissLabel -> String
+  item(String featureName, String tierName) -> String
+  list(String tierName) -> String
 class EditionBadge extends ConsumerWidget
   const EditionBadge({Key? key, LicenseBadgeStrings strings, LicenseTier? tier})
   build(BuildContext context, WidgetRef ref) -> Widget
@@ -878,6 +917,9 @@ cruxPolicyOverrides() -> List<Override>
 get cruxPolicyProvider -> Provider<PolicyLoadResult>
 cruxSeePricingAction(CruxLicenseActions actions) -> Future<void> Function()?
 cruxSeePricingActionFor(BuildContext context) -> Future<void> Function()?
+cruxWithheldNoticeStringsOf(BuildContext context) -> CruxWithheldNoticeStrings
+cruxWithheldNoticeTier(LicenseTier requiredTier) -> LicenseTier
+cruxWithheldNoticeTierName(LicenseTier requiredTier, CruxUpgradeDialogStrings dialogStrings) -> String
 get dayOnePolicyProvider -> Provider<DayOnePolicy>
 daysUntilBetaExpiry(DateTime now, {DateTime? expiry}) -> int?
 decodeHexKey(String hex) -> List<int>

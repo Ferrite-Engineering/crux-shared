@@ -73,6 +73,11 @@
 /// - `CruxUpgradeDialog` + `CruxUpgradeDialogStrings` — the suite-standard
 ///   tier-denied dialog shown when a gated activation is refused post-beta,
 ///   naming the feature and the tier that unlocks it.
+/// - `CruxWithheldNotice` + `CruxWithheldBanner` + `CruxWithheldNoticeStrings`
+///   + `cruxWithheldNoticeTier` — the one GUI shape of "withheld": an item
+///   the user has that the licence left out, drawn where it would have been
+///   (one item, as a panel, row or chip) or above the surface it changed
+///   (several items), in words localized here.
 /// - `CruxGatedSettingsBody` + `cruxGatedSettingsCategory` — the tier gate
 ///   for a Pro overlay's `pro.*` Settings categories: the real body when
 ///   the tier unlocks it, otherwise a locked panel that names the feature,
@@ -142,3 +147,5 @@ export 'src/widgets/license_settings_category.dart'
     hide kCruxLicenseCategoryIcon;
 export 'src/widgets/upgrade_dialog.dart';
 export 'src/widgets/upgrade_dialog_strings.dart';
+export 'src/widgets/withheld_notice.dart';
+export 'src/withheld_notice_strings.dart';

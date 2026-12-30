@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **One GUI shape for "withheld": `CruxWithheldNotice` and
+  `CruxWithheldBanner`.** Something the user has that the licence left out
+  is drawn where it would have been (`CruxWithheldNoticeLayout.panel`, `row`
+  or `chip`), or, for several items above one surface, as a banner with See
+  pricing and Dismiss. Both say what the agent form's `licence.withheld`
+  warning says: `“<feature>” requires <tier> and was left out; the rest
+  stands.` and `Left out: these require <tier>; the rest stands.` The words
+  are `CruxWithheldNoticeStrings`, localized here in English, Chinese,
+  Japanese and Korean (`forLanguage`, `cruxWithheldNoticeStringsOf`); the
+  tier names come from the product's `CruxUpgradeDialogStrings`; the tier is
+  `cruxWithheldNoticeTier` (Enterprise stays Enterprise, Pro, Educational and
+  Open Core read as Pro), which feeds the badge and the name alike. A row or
+  chip is one focusable button that speaks the sentence and opens the
+  upgrade dialog (or the product's own opener); a product badge that records
+  impressions goes in through `badgeBuilder`.
+
 - **`CruxEduStatusChip` is reachable from the keyboard.** With an `onTap`, it
   is in the focus order, Enter or Space activates it, and a focus ring shows
   while focus came from the keyboard. Without one it takes no focus.

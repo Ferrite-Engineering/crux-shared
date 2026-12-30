@@ -1,0 +1,4 @@
+# Tab walk: 3 stops, cycles
+1. Before button
+2. “SPI Decoder” requires WaveCrux Pro and was left out; the rest stands. button
+3. After button

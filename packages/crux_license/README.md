@@ -41,6 +41,7 @@ edition chip render identically everywhere.
 | `FeatureTierBadge` | PRO/ENT feature-tier chip rendered next to a feature label — "this feature requires PRO". Takes the tier as an argument; renders nothing for `openCore` / `edu`. |
 | `EditionBadge` | Edition chip — "you are running PRO". Reads `licenseTierProvider` and renders PRO, ENT or EDU; renders nothing at `openCore`, so it can be mounted unconditionally. |
 | `CruxUpgradeDialog` + `CruxUpgradeDialogStrings` / `CruxUpgradeDialogStringsEn` | The suite-standard tier-denied dialog: title with `FeatureTierBadge`, body naming the feature and required tier, optional supplemental line, single dismiss button. Shown via `CruxUpgradeDialog.show` when a gated activation is refused post-beta. |
+| `CruxWithheldNotice` + `CruxWithheldBanner` + `CruxWithheldNoticeStrings` / `CruxWithheldNoticeStringsEn` + `cruxWithheldNoticeTier` | The one GUI shape of "withheld": something the user has (a restored item, a project file, a policy key) that the licence left out. One item is drawn where it would have been (`panel`, `row` or `chip`); several are a banner above the surface they changed. Says `“<feature>” requires <tier> and was left out; the rest stands.`, the meaning of the agent form's `licence.withheld` warning, in words localized here (English, Chinese, Japanese, Korean). The tier names come from the product's upgrade-dialog binding, and `cruxWithheldNoticeTier` picks the tier (Enterprise stays Enterprise; everything else reads as Pro). Decides nothing about admission: the caller draws it when its gate withheld the item. Drawn only where something was withheld, never for a feature the user did not reach for. |
 
 ## Two entry points
 
@@ -432,7 +433,7 @@ open-core submodule.
 `tool/unused-exports.py` reports a symbol as *internal* when no other package and no product references it. These stay in the export namespace, for the reason given:
 
 - **Named by an exported signature** (a host can receive or must name the type): `CruxLicenseActionFailure` (in `LicenseActionFailed`), `KeygenAttestation` (in `KeygenLicenseClient`), `KeygenMachineOutcome` (in `KeygenMachineResult`), `KeygenMachineResult` (in `KeygenLicenseClient`), `KeygenValidation` (in `KeygenLicenseClient`), `KeygenValidationCode` (in `KeygenValidation`), `LicenseClaims` (in `KeygenLicenseIssuer`), `LicenseEnvelope` (in `KeygenLicenseIssuer`), `LicenseEnvelopeParse` (in `parseLicenseCredential`), `MachineReleaseMarker` (in `CruxLicenseController`).
-- **Default-locale implementation of an exported strings seam; a host wraps or subclasses it**: `CruxBetaExpiredStringsEn`, `CruxBetaExpiryStringsEn`, `CruxLicensePanelStringsEn`, `CruxUpgradeDialogStringsEn`.
+- **Default-locale implementation of an exported strings seam; a host wraps or subclasses it**: `CruxBetaExpiredStringsEn`, `CruxBetaExpiryStringsEn`, `CruxLicensePanelStringsEn`, `CruxUpgradeDialogStringsEn`, `CruxWithheldNoticeStringsEn`.
 - **Variant of the sealed result a licence action returns; a host switches over every variant**: `LicenseActionFailed`.
 - **Named null-object default of an exported seam**: `NoMachineReleaseMarker`.
 - **Default-locale and in-memory implementations of exported seams, for hosts and their tests**: `CruxLicenseExpiryStringsEn`, `InMemoryLicenseClockMark`, `InMemoryLicenseNoticeMemory`.
