@@ -72,7 +72,8 @@ delta next to its cause.
 ## If the consumer job cannot authenticate
 
 `.github/workflows/consumers.yml` has a `consumers` job that checks out each product
-repo and analyzes it against the crux-shared commit under test. All four product
+repo, analyzes it against the crux-shared commit under test, then runs its
+`test/static/` guards. All four product
 repos are private, so the job authenticates with `SUBMODULE_PAT`, the
 organization-level fine-grained read-only PAT that the product workflows already
 use in the opposite direction (to fetch crux-shared as a submodule). It is an

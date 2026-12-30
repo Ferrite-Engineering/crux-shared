@@ -129,7 +129,7 @@ tool/check-consumers.sh        # analyze all four products against this working 
 python3 tool/unused-exports.py # which exported symbols no consumer checkout references (a report)
 ```
 
-CI runs on every push to `main`, every pull request, nightly, and on manual dispatch. Beyond the workspace's own format/analyze/test, it checks SPDX headers and third-party attributions, runs the browser-only tests of `crux_policy`, `crux_cxp`, `crux_io` and `crux_telemetry` in Chrome, verifies the API goldens, and enforces `crux_cxp`'s semver discipline; a `consumers` job checks out each of the four products and analyzes it against the commit under test — the job that actually catches a breaking change — a `supply-chain` job gates licences and advisories and writes an SBOM, and a `coverage` job holds every package to its own floor.
+CI runs on every push to `main`, every pull request, nightly, and on manual dispatch. Beyond the workspace's own format/analyze/test, it checks SPDX headers and third-party attributions, runs the browser-only tests of `crux_policy`, `crux_cxp`, `crux_io` and `crux_telemetry` in Chrome, verifies the API goldens, and enforces `crux_cxp`'s semver discipline; a `consumers` job checks out each of the four products and analyzes it, then runs its `test/static/` guards, against the commit under test — the job that actually catches a breaking change — a `supply-chain` job gates licences and advisories and writes an SBOM, and a `coverage` job holds every package to its own floor.
 
 ## Relationship to the suite
 
