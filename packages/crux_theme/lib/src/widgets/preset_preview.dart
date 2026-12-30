@@ -5,6 +5,7 @@ import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxChromeColors;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/chrome_theme_data.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
+import 'package:crux_theme/src/crux_high_contrast.dart';
 import 'package:crux_theme/src/theme_registry.dart';
 
 /// Small fixed-grid color preview of a [CruxColorTheme].
@@ -138,7 +139,8 @@ Color _productColor(ThemeData t, (String, String) pair) {
 /// slot that carries any is not the product's base scheme. In that case, and
 /// when there is no `MaterialApp`, the scheme is rebuilt from the slot's
 /// primary colour (which `applyChromeTokens` never changes) at the right
-/// brightness and contrast.
+/// brightness and contrast: `cruxHighContrastColorScheme` in high contrast,
+/// the scheme every product's high-contrast slot is built on.
 ThemeData _productThemeFor(BuildContext context, Brightness brightness) {
   final ambient = Theme.of(context);
   final app = context.findAncestorWidgetOfExactType<MaterialApp>();
@@ -168,11 +170,10 @@ ThemeData _productThemeFor(BuildContext context, Brightness brightness) {
             chrome.tabBarLabel != null);
     if (!carriesTokens) return candidate;
   }
+  final seed = (candidate ?? ambient).colorScheme.primary;
   return ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: (candidate ?? ambient).colorScheme.primary,
-      brightness: brightness,
-      contrastLevel: highContrast ? 1 : 0,
-    ),
+    colorScheme: highContrast
+        ? cruxHighContrastColorScheme(seedColor: seed, brightness: brightness)
+        : ColorScheme.fromSeed(seedColor: seed, brightness: brightness),
   );
 }

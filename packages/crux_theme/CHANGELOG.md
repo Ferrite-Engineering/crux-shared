@@ -1,5 +1,14 @@
 ## Unreleased
 
+- **`cruxHighContrastColorScheme`: one high-contrast scheme for every
+  product.** The products built high contrast two ways: Material 3's
+  maximum-contrast scheme (`ColorScheme.fromSeed` at `contrastLevel: 1`), or
+  the standard scheme with opaque `outline` (white on dark, black on light)
+  and `outlineVariant` (`#CCCCCC`, `#333333`) borders. The new builder is
+  both: the maximum-contrast scheme for the seed with those borders, so
+  neither way loses contrast on surface text, the primary fill or a border.
+  `PresetPreview` rebuilds a product's high-contrast theme with it.
+
 - **Desktop theme: the slider draws the Crux ring; tooltips gain the
   high-contrast border.** `cruxDesktopTheme`'s slider theme puts
   `crux_a11y`'s `CruxSliderOverlayShape` in place of the round overlay (the

@@ -353,6 +353,7 @@ get chromeCategoryId -> String
 get chromeTokens -> ThemeTokenCategory
 get cruxColorThemeProvider -> NotifierProvider<CruxColorThemeNotifier, CruxColorTheme>
 get cruxDarkPresetId -> String
+cruxHighContrastColorScheme({required Brightness brightness, required Color seedColor}) -> ColorScheme
 get cruxLightPresetId -> String
 cruxRegisterBundledFontLicenses({AssetBundle? bundle}) -> void
 cruxTechnicalValueTextStyle(BuildContext context, {Color? color, FontWeight? fontWeight, double? fontSize}) -> TextStyle

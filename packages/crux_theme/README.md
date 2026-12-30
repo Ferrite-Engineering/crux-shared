@@ -179,6 +179,36 @@ colour the surface already showed, so wiring them recolored no preset; the
 rest inherit. `builtin_presets_test.dart` pins those values next to the ones
 the presets declared before.
 
+## High contrast
+
+`cruxHighContrastColorScheme(seedColor:, brightness:)` is the one colour
+scheme for a product's two high-contrast `MaterialApp` slots
+(`highContrastTheme`, `highContrastDarkTheme`). It is Material 3's
+maximum-contrast scheme for the seed (`ColorScheme.fromSeed` at
+`contrastLevel: 1`) with opaque borders: `outline` white on dark and black
+on light, `outlineVariant` `#CCCCCC` on dark and `#333333` on light.
+
+```dart
+final scheme = highContrast
+    ? cruxHighContrastColorScheme(seedColor: brandSeed, brightness: brightness)
+    : ColorScheme.fromSeed(seedColor: brandSeed, brightness: brightness);
+// The product's own surfaces go on top, as on its standard theme.
+```
+
+Against both ways the products built high contrast before (the
+maximum-contrast scheme alone, or the standard scheme with those borders),
+text on the surface, the primary fill and both borders keep at least the
+contrast they had, and every text pair of the scheme is at least 7:1 (WCAG 2.1
+success criterion 1.4.6). `crux_high_contrast_test.dart` computes each ratio
+from the WCAG 2.1 relative-luminance formula for the four product seeds in
+both brightnesses. Text on the two highest surface containers is the one
+place the maximum-contrast scheme gives a little less than the standard one
+(about 12.3:1 instead of 13.3:1 on light), because it separates those
+containers further from the surface; it stays above 7:1.
+
+`PresetPreview` uses the same scheme when it rebuilds a product's
+high-contrast theme for a preset that states no colours.
+
 ## Settings → Appearance UI
 
 The `0.2.0` widget set lets a product drop a complete Appearance

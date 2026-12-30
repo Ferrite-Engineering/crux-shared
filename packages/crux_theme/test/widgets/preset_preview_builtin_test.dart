@@ -10,11 +10,12 @@ const Color _seed = Color(0xFF4F5BD5);
 
 ThemeData _theme(Brightness brightness, {bool highContrast = false}) =>
     ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: _seed,
-        brightness: brightness,
-        contrastLevel: highContrast ? 1 : 0,
-      ),
+      colorScheme: highContrast
+          ? cruxHighContrastColorScheme(
+              seedColor: _seed,
+              brightness: brightness,
+            )
+          : ColorScheme.fromSeed(seedColor: _seed, brightness: brightness),
     );
 
 List<Color?> _swatchColors(WidgetTester tester) {
@@ -117,6 +118,54 @@ void main() {
       expect(colors[4], isNot(const Color(0xFF002B36)));
       expect(colors[6], isNot(const Color(0xFFB58900)));
     });
+
+    for (final (brightness, id, border) in [
+      // The high-contrast borders of the shared scheme, stated by the design
+      // (outlineVariant #CCCCCC on dark, #333333 on light), not read back
+      // from the builder.
+      (Brightness.dark, cruxDarkPresetId, const Color(0xFFCCCCCC)),
+      (Brightness.light, cruxLightPresetId, const Color(0xFF333333)),
+    ]) {
+      testWidgets('a rebuilt high-contrast ${brightness.name} slot shows the '
+          'shared high-contrast splitter', (tester) async {
+        // The high-contrast slot carries a branded preset's chrome tokens,
+        // so the preview rebuilds the product scheme from its primary
+        // colour. The rebuild must be the shared high-contrast scheme, whose
+        // splitter (outlineVariant) is the opaque border, not the
+        // maximum-contrast seed scheme's own.
+        final solarized = builtinPresets()['solarized-dark']!;
+        final polluted = applyChromeTokens(
+          _theme(brightness, highContrast: true),
+          CruxThemeExtension(theme: solarized),
+        );
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(highContrast: true),
+            child: MaterialApp(
+              themeMode: brightness == Brightness.dark
+                  ? ThemeMode.dark
+                  : ThemeMode.light,
+              theme: _theme(Brightness.light),
+              darkTheme: _theme(Brightness.dark),
+              highContrastTheme: brightness == Brightness.light
+                  ? polluted
+                  : _theme(Brightness.light, highContrast: true),
+              highContrastDarkTheme: brightness == Brightness.dark
+                  ? polluted
+                  : _theme(Brightness.dark, highContrast: true),
+              home: Scaffold(
+                body: PresetPreview(
+                  theme: builtinPresets()[id]!,
+                  tokens: const [(chromeCategoryId, ChromeTokens.splitter)],
+                ),
+              ),
+            ),
+          ),
+        );
+        final colors = _swatchColors(tester);
+        expect(colors, [border]);
+      });
+    }
 
     testWidgets('explicit-token presets keep their own colours', (
       tester,

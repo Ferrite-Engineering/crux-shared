@@ -34,6 +34,11 @@
 /// theme, by host platform. Both install `CruxDesktopTokens`, which the
 /// dialog, toast and overflow-menu helpers in `crux_ide_layout` read.
 ///
+/// **High contrast:** `cruxHighContrastColorScheme` is the one colour
+/// scheme for the two high-contrast `MaterialApp` slots: Material 3's
+/// maximum-contrast scheme for the product's seed with opaque white or black
+/// borders. Every product builds its high-contrast themes on it.
+///
 /// **Technical values:** `crux_theme` bundles JetBrains Mono (the
 /// no-ligature cut, SIL Open Font License 1.1). `kCruxTechnicalValueStyle`
 /// (or `cruxTechnicalValueTextStyle(context)` at the body size) is the one
@@ -56,6 +61,7 @@ export 'src/chrome_theme_data.dart';
 export 'src/crux_color_theme.dart';
 export 'src/crux_desktop_theme.dart'
     hide cruxDesktopTheme, cruxUsesDesktopLayer;
+export 'src/crux_high_contrast.dart';
 export 'src/crux_technical_text.dart'
     hide debugResetCruxBundledFontLicenses, kCruxMonoFontLicenseAsset;
 export 'src/crux_theme_extension.dart';
