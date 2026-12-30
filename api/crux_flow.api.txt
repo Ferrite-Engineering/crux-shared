@@ -357,15 +357,18 @@ class MetricsDocument
   final droppedValues: int
   final values: Map<String, Object?>
   static readFile(String path, {FlowInputLimits limits}) -> Future<MetricsDocument>
+typedef NetDriver = ({String cell, String port})
 class NetlistSrcIndex
   factory NetlistSrcIndex.fromModel(NetlistModel design, {String? module})
   factory NetlistSrcIndex.parse(String text, {FlowInputLimits limits, String? module})
   containsCell(String name) -> bool
+  driverOfNet(String name) -> ({String cell, String port})?
   final moduleName: String
   get cellCount -> int
   get cellNames -> Iterable<String>
   get netCount -> int
   isStorage(String name) -> bool
+  isStorageOutput(String name) -> bool?
   spansOfCell(String name) -> List<SrcSpan>
   spansOfNet(String name) -> List<SrcSpan>
   static read(String path, {FlowInputLimits limits, String? module}) -> Future<NetlistSrcIndex>
@@ -460,11 +463,12 @@ class RtlMapping
   toJson() -> Map<String, Object?>
   toString() -> String
 class RtlRegister
-  const RtlRegister({List<SrcSpan> assignments, List<SrcSpan> blocks, List<SrcSpan> declaration, required String name})
+  const RtlRegister({List<SrcSpan> assignments, List<SrcSpan> blocks, List<SrcSpan> declaration, bool memory, required String name})
   ==(Object other) -> bool
   final assignments: List<SrcSpan>
   final blocks: List<SrcSpan>
   final declaration: List<SrcSpan>
+  final memory: bool
   final name: String
   get hashCode -> int
   toString() -> String
@@ -484,6 +488,7 @@ class RtlRegisterSet
   final sourceFiles: Set<String>
   get length -> int
   get registers -> Iterable<RtlRegister>
+  memoryForCellName(String cellName) -> RtlRegister?
   registerForCellName(String cellName) -> RtlRegister?
   sourceFileOf(String recordedFile) -> String?
   static read(String path, {FlowInputLimits limits, String? top}) -> Future<RtlRegisterSet>

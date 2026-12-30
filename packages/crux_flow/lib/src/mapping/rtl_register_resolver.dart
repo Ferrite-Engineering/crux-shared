@@ -59,9 +59,18 @@ class TimingPathMapping {
 ///
 /// In order of preference:
 ///
-/// 1. **register**: a flip-flop whose name descends from a source register
-///    (`ra_SB_DFF_Q_2_DFFLC` is `ra`), a net that is a register's own output
-///    (`src_a[7]`), or a span that is exactly one register's declaration.
+/// 1. **register**: a block RAM named after the memory it was inferred from
+///    (`mem.0.0`, placed by nextpnr-ice40 as `mem.0.0_RAM`, is memory `mem`;
+///    [RtlRegisterSet.memoryForCellName]), a flip-flop whose name descends
+///    from a source register (`ra_SB_DFF_Q_2_DFFLC` is `ra`), a net that is
+///    a register's own output (`src_a[7]`), or a span that is exactly one
+///    register's declaration. A net is a register's own output only when a
+///    flip-flop or latch drives it: the [index] says so for a net it has
+///    ([NetlistSrcIndex.isStorageOutput]); otherwise the net must come with
+///    its storage cell, as [resolvePath] passes a path's clock-to-output
+///    net. A LUT output is never a register's output, whatever Yosys named
+///    its net (Yosys names a LUT's input bus as one net, so a flip-flop's
+///    output and a LUT's can share a name).
 /// 2. **statement**: a span on one line of a design file. When that line
 ///    computes exactly one register's next value, the register is named too.
 /// 3. **span**: only spans of several lines (an `always` or `process`
@@ -75,6 +84,11 @@ class TimingPathMapping {
 /// synthesized design is given, from the cell and net attributes there.
 /// Line-exact is never claimed: a span is where Yosys says a cell came
 /// from, which is evidence, not proof.
+///
+/// A block RAM carries no span of the design's own, only its techmap's, so
+/// it maps by name or not at all. Against a synthesized design's registers
+/// (no memories left, only RAM cells named after them) the memory is named
+/// with no declaration span.
 @immutable
 class RtlRegisterResolver {
   /// Creates a resolver over [registers] and, optionally, the synthesized
@@ -92,6 +106,8 @@ class RtlRegisterResolver {
   ///
   /// [storage] says whether [cell] is a flip-flop or latch; when null the
   /// [index] decides, and without one the cell is not treated as storage.
+  /// A [net] given with a storage [cell] is read as the net that cell
+  /// drives, unless the [index] has the net and says otherwise.
   RtlMapping resolve({
     String? cell,
     String? net,
@@ -112,12 +128,17 @@ class RtlRegisterResolver {
     final isStorage =
         storage ?? (cell != null && (index?.isStorage(cell) ?? false));
 
+    // 1. register: a block RAM, by the memory it was inferred from.
+    if (cell != null) {
+      final memory = registers.memoryForCellName(cell);
+      if (memory != null) return _register(memory, user);
+    }
     // 1. register, by name.
     if (isStorage && cell != null) {
       final stem = registers.registerForCellName(cell);
       if (stem != null) return _register(stem, user);
     }
-    if (net != null) {
+    if (net != null && _isStorageOutput(net, isStorage && cell != null)) {
       final own = registers[_baseName(net)];
       if (own != null) return _register(own, user);
     }
@@ -165,7 +186,8 @@ class RtlRegisterResolver {
   /// Maps every part of [path].
   ///
   /// The start is storage when the path opens with a clock-to-output
-  /// segment and is mapped with the net it drives; the end is storage when
+  /// segment and is mapped with the net it drives (the one net mapped as a
+  /// register's output without an [index]); the end is storage when
   /// the path closes with a setup or hold check and is mapped with the
   /// sources of the net that reaches it (never that net's name, which
   /// names the data input, not the register). A routing segment maps by its
@@ -241,6 +263,12 @@ class RtlRegisterResolver {
         if (!register.declaration.contains(s)) s,
     ],
   );
+
+  /// Whether [net] is a flip-flop's or latch's own output, so that its name
+  /// may name a register: what the [index] says when it has the net, else
+  /// whether it came with a storage cell ([withStorageCell]).
+  bool _isStorageOutput(String net, bool withStorageCell) =>
+      index?.isStorageOutput(net) ?? withStorageCell;
 
   static bool _singleLine(SrcSpan s) =>
       s.endLine == null || s.endLine == s.startLine;

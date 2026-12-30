@@ -10,6 +10,8 @@ A copy of the SimCrux open core's place-and-route fixtures
 (`verification/fixtures/flow/nextpnr/` and `verification/fixtures/flow/fusesoc/`
 in the `simcrux` repository, commit `88b29a8`), which hold the full
 provenance: regenerator, command lines and the weekly live re-check.
+Two cases are not copies: `lut_named_ice40` and `ram_end_ice40`, written
+here (see "The two iCE40 mapping cases" below).
 Copied here because this package's tests run in this repository's CI, which
 has no SimCrux checkout. Refresh by copying again; never edit a capture by
 hand.
@@ -103,6 +105,60 @@ paths are the bare file names. Captured 2026-10-21.
 
 The mapping tests take every expectation from `nextpnr/mapping.expected.json`
 (written from the RTL); these files are inputs only.
+
+## The two iCE40 mapping cases
+
+`nextpnr/lut_named_ice40/` and `nextpnr/ram_end_ice40/`, with
+`synthesized/lut_named_ice40.json`, `synthesized/ram_end_ice40.json`,
+`elaboration/lut_named.json` and `elaboration/ram_end.json`: written for the
+resolver's two rules that a LUT output never reads as a register and that a
+block RAM maps to its memory. The designs are `nextpnr/rtl/lut_named.v` (an
+accumulator that powers up all ones, which iCE40 synthesis stores inverted,
+so the adder's LUT inputs mix flip-flop and LUT outputs under one net name)
+and `nextpnr/rtl/ram_end.v` (a 16-bit adder writing an inferred
+`SB_RAM40_4K`, so the worst path ends at the RAM), both hand-written.
+
+Made on macOS arm64 on 2026-12-29 with Homebrew's Yosys 0.70+post and
+nextpnr-ice40 0.11.1 (formula revision `0.11.1_2`, which prints an empty
+version string); `nextpnr/versions.txt` holds the lines they printed. The
+regenerator is `regen_mapping_cases.sh` (beside this file):
+
+```
+bash regen_mapping_cases.sh <empty work directory>
+```
+
+Per design, from inside the work directory so the recorded paths are bare
+file names:
+
+```
+yosys -q -p 'read_verilog <d>.v; synth_ice40 -top <d>; write_json synth.json'
+yosys -q -p 'read_verilog <d>.v; hierarchy -check -top <d>; proc; write_json elab.json'
+nextpnr-ice40 --up5k --package sg48 --json synth.json --freq 12 \
+  --report report.json --detailed-timing-report --log pnr.log
+```
+
+`report.json`, `pnr.log`, `exit_code.txt` and `max_frequency.txt` have
+machine paths rewritten as SimCrux's regenerator rewrites them; `synth.json`
+is reduced by `synthesized/trim_design.py` as `path_adder_ice40.json` was;
+`elab.json` is unedited. Two runs differ only in the runtimes `pnr.log`
+prints. Each case's `verdict.expected.json` was written by hand from its
+`max_frequency.txt`.
+
+`nextpnr/mapping_ice40_cases.expected.json` holds the expectations:
+
+- Lines from the RTL: `acc <= acc + src_a` is line 16 of `lut_named.v`,
+  `src_a` and `acc` are declared on lines 12 and 13; in `ram_end.v` the
+  memory `mem` is declared on line 15, `mem[waddr] <= src_a + src_b` is
+  line 22, and `src_a` and `src_b` are declared on lines 10 and 11.
+- The combinational nets on `lut_named_ice40`'s worst path that share a
+  name with a flip-flop's output, read off `synth.json` with a short script
+  over each cell's `connections` and `port_directions`: in
+  `q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_LUT4_I3_O` bit 1 is an `SB_DFF`'s `Q` and
+  bit 2 an `SB_LUT4`'s `O`; in `q_SB_LUT4_O_I3_SB_LUT4_O_I3` bits 0 and 1
+  are `SB_DFF` outputs and bit 3 an `SB_CARRY`'s `CO`. Both nets carry the
+  adder's span (line 16) in the report.
+- The RAM cell's names: `mem.0.0` in `synth.json`, `mem.0.0_RAM` in the
+  report.
 
 ## `librelane/`
 

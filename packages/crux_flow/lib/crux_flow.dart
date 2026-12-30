@@ -31,7 +31,8 @@ export 'src/librelane/librelane_netlist.dart';
 export 'src/librelane/librelane_run_reader.dart';
 export 'src/librelane/librelane_steps.dart' hide readOptionalFlowText;
 export 'src/librelane/librelane_version.dart';
-export 'src/mapping/netlist_src_index.dart' show NetlistSrcIndex, isStorageCell;
+export 'src/mapping/netlist_src_index.dart'
+    show NetDriver, NetlistSrcIndex, isStorageCell;
 export 'src/mapping/rtl_register_resolver.dart';
 export 'src/mapping/rtl_registers.dart'
     show RtlRegister, RtlRegisterSet, registerNameOfNet, sameSourceRange;

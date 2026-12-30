@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- **A LUT output no longer reads as Register, and a path ending at an
+  inferred block RAM maps to its memory.** `RtlRegisterResolver` took any
+  net whose name was a register's as that register's own output, but Yosys
+  names a LUT's input bus as one net, so a LUT or carry output can share a
+  name with a flip-flop's: on an iCE40 path through an adder those segments
+  read as Register. A net's name now names a register only when a flip-flop
+  or latch drives it, as `NetlistSrcIndex.isStorageOutput` reads from the
+  synthesized design's connections (`NetlistSrcIndex.driverOfNet` gives the
+  driving cell and port, with bits named the way place-and-route tools name
+  them); without an index, only the net that comes with its storage cell
+  (a path's clock-to-output net) does. Everything else falls through to
+  statement or span fidelity. A block RAM carries only its techmap's span
+  and no `MEMID`, so it was mapped only when its name happened to stem from
+  a memory the registers held, and never against a synthesized design's
+  registers, which hold no memories: `RtlRegisterSet.memoryForCellName` now
+  maps a RAM named after its memory (`mem.0.0`, placed as `mem.0.0_RAM`) to
+  that memory at register fidelity, a synthesized design's RAM cells are
+  collected as their memories, and `RtlRegister.memory` marks a memory.
+  Two iCE40 cases built for these rules are fixtures. Fixes #100.
 - **LibreLane 3.0.17 reads as verified.** `kLibreLane30Verified` is now
   3.0.15 to 3.0.17. LibreLane 3.0.17 changes none of its own Python source
   against 3.0.16 and pins the same PDKs; every committed LibreLane case

@@ -17,11 +17,16 @@ class RtlRegister {
     this.declaration = const <SrcSpan>[],
     this.assignments = const <SrcSpan>[],
     this.blocks = const <SrcSpan>[],
+    this.memory = false,
   });
 
   /// The register's name: the instance path from the top, `.`-joined, then
   /// the declared name (`sum_q`, `u_div.cnt_q`).
   final String name;
+
+  /// Whether the register is a memory (a register file, `cpuregs`), not a
+  /// flip-flop or latch output.
+  final bool memory;
 
   /// Where it is declared: the spans on the register's own net.
   final List<SrcSpan> declaration;
@@ -39,6 +44,7 @@ class RtlRegister {
   bool operator ==(Object other) =>
       other is RtlRegister &&
       other.name == name &&
+      other.memory == memory &&
       listEquals(other.declaration, declaration) &&
       listEquals(other.assignments, assignments) &&
       listEquals(other.blocks, blocks);
@@ -46,6 +52,7 @@ class RtlRegister {
   @override
   int get hashCode => Object.hash(
     name,
+    memory,
     Object.hashAll(declaration),
     Object.hashAll(assignments),
     Object.hashAll(blocks),
@@ -60,6 +67,11 @@ class RtlRegister {
 /// is what NetCrux shows and what `YosysRunner` produces. A register is a
 /// flip-flop or latch output with a public name, or a memory (a register
 /// file is one register whatever its words and bits).
+///
+/// A synthesized design read the same way keeps no memory of its own: the
+/// memory is a block RAM by then, which Yosys names after it (`mem.0.0` for
+/// memory `mem`). Each such RAM cell is collected as its memory, with no
+/// declaration, since synthesis records none on the RAM cell.
 ///
 /// Mapping a synthesized cell back to source asks three questions of it,
 /// and each is answered here: which register a cell's name descends from
@@ -168,6 +180,25 @@ class RtlRegisterSet {
     return null;
   }
 
+  /// The memory a block RAM cell [cellName] was inferred from, or null.
+  ///
+  /// Yosys names each block RAM it maps a memory to after the memory, then
+  /// `.` and the RAM's position (`mem.0.0`, `u_rf.regs.1.0`), and
+  /// nextpnr-ice40 places it as that name plus `_RAM` (`mem.0.0_RAM`). The
+  /// longest memory whose name is followed by exactly that is the answer.
+  /// Nothing else qualifies: a LUT or flip-flop Yosys named after a RAM's
+  /// port (`mem.0.0_WDATA_3_SB_LUT4_O`) is not the RAM, and no source
+  /// identifier ends in `.` and digits.
+  RtlRegister? memoryForCellName(String cellName) {
+    for (var end = cellName.length - 1; end > 0; end--) {
+      if (cellName.codeUnitAt(end) != 0x2E /* . */ ) continue;
+      final hit = _byName[cellName.substring(0, end)];
+      if (hit == null || !hit.memory) continue;
+      if (_ramCellSuffix.hasMatch(cellName.substring(end))) return hit;
+    }
+    return null;
+  }
+
   /// The design file a recorded span file names (by [matchSourceBySuffix]
   /// over [sourceFiles]), or null for a file that is not one of the
   /// design's: a Yosys techmap or simulation library, or a file of another
@@ -202,6 +233,14 @@ class RtlRegisterSet {
     ];
   }
 }
+
+/// What follows a memory's name in the name of a block RAM inferred from
+/// it: Yosys's `.<i>.<j>` position, then nextpnr-ice40's `_RAM` when placed.
+final RegExp _ramCellSuffix = RegExp(r'^(\.\d+)+(_RAM)?$');
+
+/// A synthesized block RAM's own name: the memory's name and Yosys's
+/// position, nothing after.
+final RegExp _ramCellName = RegExp(r'^(.+?)((\.\d+)+)$');
 
 bool _stemBoundary(int c) =>
     c == 0x5F /* _ */ ||
@@ -264,7 +303,7 @@ void _collect(
   for (final cell in module.cells.values) {
     addFiles(cell.attributes['src']);
     for (final MapEntry(key: port, value: bits) in cell.connections.entries) {
-      if (!_drives(cell, port)) continue;
+      if (!cellPortDrives(cell, port)) continue;
       for (final bit in bits) {
         if (bit is NetBit) driverOf[bit.netId] = cell;
       }
@@ -312,7 +351,10 @@ void _collect(
 /// in `MEMID`; once the `memory` passes have run it is a `$mem` or `$mem_v2`
 /// cell instead. Both forms are read. The declaration is the memory's own
 /// span; its blocks are its write ports' spans, and its assignments what
-/// computes the data they write.
+/// computes the data they write. After synthesis the memory is block RAM
+/// named `<memory>.<i>.<j>` ([RtlRegisterSet.memoryForCellName]), which
+/// carries no span of the design's own: such a memory has its name and no
+/// declaration, blocks or assignments.
 void _collectMemories(
   Module module,
   String prefix,
@@ -348,6 +390,18 @@ void _collectMemories(
       addAll(assignments, id, _assigningSpans(cell, driverOf, dataPorts));
     }
   }
+  // A synthesized design: the memory is now block RAM named after it.
+  for (final MapEntry(key: cellName, value: cell) in module.cells.entries) {
+    if (cell.hideName || cell.type.startsWith(r'$') || isStorageCell(cell)) {
+      continue;
+    }
+    final ram = _ramCellName.firstMatch(cellName);
+    if (ram == null) continue;
+    declared.putIfAbsent(
+      ram.group(1)!,
+      () => _userSpans(cell.attributes['src']),
+    );
+  }
   for (final id in declared.keys) {
     final name = '$prefix$id';
     out.putIfAbsent(
@@ -357,6 +411,7 @@ void _collectMemories(
         declaration: declared[id]!,
         assignments: assignments[id] ?? const <SrcSpan>[],
         blocks: blocks[id] ?? const <SrcSpan>[],
+        memory: true,
       ),
     );
   }
@@ -409,14 +464,6 @@ List<SrcSpan> _userSpans(String? src) => [
     if (!isToolLibraryPath(span.file)) span,
 ];
 
-/// Whether [port] of [cell] is an output: from the direction Yosys wrote,
-/// or, when it wrote none, from the output names Yosys's own cells use.
-bool _drives(Cell cell, String port) {
-  final direction = cell.portDirections[port];
-  if (direction != null) return direction == PortDirection.output;
-  return const {'Y', 'Q', 'O', 'Z', 'CO', 'X'}.contains(port);
-}
-
 /// The spans of the cells that compute [storage]'s next value: a
 /// breadth-first walk back from its data inputs through combinational
 /// cells, stopping at other storage cells, design inputs and constants.
@@ -451,7 +498,7 @@ List<SrcSpan> _assigningSpans(
         if (!spans.contains(span)) spans.add(span);
       }
       for (final MapEntry(key: port, value: bits) in cell.connections.entries) {
-        if (_drives(cell, port)) continue;
+        if (cellPortDrives(cell, port)) continue;
         for (final b in bits) {
           if (b is NetBit && seenBits.add(b.netId)) next.add(b.netId);
         }

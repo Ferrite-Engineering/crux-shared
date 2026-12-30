@@ -50,9 +50,9 @@ print(diff.renderMarkdown(MetricDiffVerbosity.worse));
 | `OpenStaReportReader`, `OpenStaReport`, `OpenStaPathDelay` | OpenSTA `report_checks` text listings (LibreLane's per-corner `max.rpt` and `min.rpt`), streamed, sorted by slack, worst paths kept with their segments. |
 | `LibreLaneNetlist`, `writeVerilogAutoNames` | The synthesis sidecar with `write_verilog`'s `_NNN_` names rebuilt, mapping a timing path's instances to the nearest register. |
 | `FlowReaderUnsupported` | Why a run was read by a reader not verified for it. |
-| `NetlistSrcIndex`, `isStorageCell` | A synthesized design's cell and net names to their `SrcSpan`s, and whether a cell is a flip-flop or latch (by its ports, so an unseen library reads too). |
-| `RtlRegisterSet`, `RtlRegister`, `isToolLibraryPath`, `sameSourceRange` | The source design's registers from its elaboration: declaration, assigning statements and block, named by instance path; the name stem of a synthesized flip-flop (`ra_SB_DFF_Q_2_DFFLC` is `ra`). |
-| `RtlRegisterResolver`, `TimingPathMapping` | A path's start, end and every segment mapped to `register`, `statement`, `span` or `unmapped`, preferring the register. |
+| `NetlistSrcIndex`, `NetDriver`, `isStorageCell` | A synthesized design's cell and net names to their `SrcSpan`s, the cell and port driving a net (bits named as place-and-route tools name them), whether that driver is a flip-flop or latch, and whether a cell is one (by its ports, so an unseen library reads too). |
+| `RtlRegisterSet`, `RtlRegister`, `isToolLibraryPath`, `sameSourceRange` | The source design's registers from its elaboration: declaration, assigning statements and block, named by instance path; the name stem of a synthesized flip-flop (`ra_SB_DFF_Q_2_DFFLC` is `ra`); the memory a block RAM was inferred from (`mem.0.0`, placed as `mem.0.0_RAM`, is `mem`). |
+| `RtlRegisterResolver`, `TimingPathMapping` | A path's start, end and every segment mapped to `register`, `statement`, `span` or `unmapped`, preferring the register. A net's name names a register only when a flip-flop or latch drives the net, so a LUT output never reads as one. |
 | `FlowSarifWriter` | Timing findings as SARIF 2.1.0 for any SARIF reader: no numbers in messages (baselines survive reruns), `crux-fnv1a64/1` fingerprints, URIs relative to `SRCROOT`, English only. |
 | `FlowContainment`, `FlowContainmentException` | A run root, or a path a run's records name, must resolve inside the allowed directories, symlinks resolved. |
 | `FlowInputLimits`, `FlowReadException`, `FlowReadFailure`, `checkJsonDepth`, `decodeFlowJson`, `decodeFlowText` | The byte, JSON-depth, key-length and line-length caps every reader applies, and the one exception every reader throws; the depth check and bounded decoders for callers reading a section the readers leave alone. |
@@ -74,7 +74,9 @@ extraction of upstream's `library.py`; aggregation and key parsing carry
 upstream's own unit-test vectors; and the comparison's decimal strings were
 checked against Python's `decimal` module. The mapping's expectations are
 written from the designed-path RTL (`mapping.expected.json`), over Yosys's
-own elaboration and synthesis of it. The LibreLane expectations were written
+own elaboration and synthesis of it, and from two iCE40 designs written for
+the LUT-output and block RAM rules (`mapping_ice40_cases.expected.json`).
+The LibreLane expectations were written
 by hand from each case's configuration and LibreLane's own records, the
 OpenSTA ones are counted from the listings with plain regular expressions,
 and the comparison is held byte for byte to upstream `compare` output on a
@@ -84,4 +86,4 @@ hand-built pair. `test/fixtures/PROVENANCE.md` has the detail.
 
 `tool/unused-exports.py` reports a symbol as *internal* when no other package and no product references it. These stay in the export namespace, for the reason given:
 
-- **Named by an exported signature** (a host can receive or must name the type): `ClockEdge` (in `TimingPath`), `MetricAggregator` (in `MetricDefinition`), `MetricChangeClass` (in `MetricComparison`), `MetricDiffStatistics` (in `MetricDiff`), `MetricFilter` (in `MetricDiff`), `NextpnrLog` (in `NextpnrLogReader`), `NextpnrReading` (in `NextpnrLogReader`), `NextpnrResourceUse` (in `NextpnrReport`), `RtlRegister` (in `RtlRegisterSet`).
+- **Named by an exported signature** (a host can receive or must name the type): `ClockEdge` (in `TimingPath`), `MetricAggregator` (in `MetricDefinition`), `MetricChangeClass` (in `MetricComparison`), `MetricDiffStatistics` (in `MetricDiff`), `MetricFilter` (in `MetricDiff`), `NextpnrLog` (in `NextpnrLogReader`), `NextpnrReading` (in `NextpnrLogReader`), `NextpnrResourceUse` (in `NextpnrReport`), `RtlRegister` (in `RtlRegisterSet`), `NetDriver` (in `NetlistSrcIndex`).

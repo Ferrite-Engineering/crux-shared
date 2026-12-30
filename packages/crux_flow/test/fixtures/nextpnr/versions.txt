@@ -2,3 +2,7 @@ yosys: Yosys 0.70+186 (git sha1 3718f7f13, Release, Clang /usr/local/osxcross/ta
 nextpnr-ice40: "nextpnr-ice40" -- Next Generation Place and Route (Version nextpnr-0.11.1-77-g6b438a1c)
 nextpnr-ecp5: "nextpnr-ecp5" -- Next Generation Place and Route (Version nextpnr-0.11.1-77-g6b438a1c)
 nextpnr-himbaechel: "nextpnr-himbaechel" -- Next Generation Place and Route (Version nextpnr-0.11.1-77-g6b438a1c)
+# lut_named_ice40 and ram_end_ice40 only (regen_mapping_cases.sh, Homebrew):
+yosys: Yosys 0.70+post (git sha1 0c11ea098be065e585a90a06e7b7da49936cf231, Release, AppleClang clang++ 21.0.0.21000334)
+nextpnr-ice40: "nextpnr-ice40" -- Next Generation Place and Route (Version )
+nextpnr-ice40 binary: ../Cellar/nextpnr-ice40/0.11.1_2/bin/nextpnr-ice40

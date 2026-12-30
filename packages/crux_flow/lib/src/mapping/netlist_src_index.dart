@@ -37,6 +37,20 @@ bool isStorageCell(Cell cell) {
   return ports.any(_clockLikePorts.contains);
 }
 
+/// Whether [port] of [cell] is an output: from the direction Yosys wrote,
+/// or, when it wrote none, from the output names Yosys's own cells use.
+bool cellPortDrives(Cell cell, String port) {
+  final direction = cell.portDirections[port];
+  if (direction != null) return direction == PortDirection.output;
+  return const {'Y', 'Q', 'O', 'Z', 'CO', 'X'}.contains(port);
+}
+
+/// The cell and port that drive a net, as [NetlistSrcIndex.driverOfNet]
+/// answers.
+typedef NetDriver = ({String cell, String port});
+
+final RegExp _bitSelect = RegExp(r'^(.*)\[(\d+)\]$');
+
 /// One module of a synthesized design, indexed for mapping a tool's cell and
 /// net names back to the source spans Yosys recorded on them.
 ///
@@ -45,7 +59,13 @@ bool isStorageCell(Cell cell) {
 /// flat, so one module is indexed: the top, or the one named.
 @immutable
 class NetlistSrcIndex {
-  const NetlistSrcIndex._(this.moduleName, this._cells, this._nets);
+  const NetlistSrcIndex._(
+    this.moduleName,
+    this._cells,
+    this._nets,
+    this._netBits,
+    this._drivers,
+  );
 
   /// Indexes [module] of [design], or its top module when [module] is null.
   ///
@@ -54,6 +74,15 @@ class NetlistSrcIndex {
   /// named is absent or no module can be chosen.
   factory NetlistSrcIndex.fromModel(NetlistModel design, {String? module}) {
     final chosen = chooseModule(design, module);
+    final drivers = <int, NetDriver>{};
+    for (final MapEntry(key: name, value: cell) in chosen.cells.entries) {
+      for (final MapEntry(key: port, value: bits) in cell.connections.entries) {
+        if (!cellPortDrives(cell, port)) continue;
+        for (final bit in bits) {
+          if (bit is NetBit) drivers[bit.netId] = (cell: name, port: port);
+        }
+      }
+    }
     return NetlistSrcIndex._(
       chosen.name,
       {
@@ -68,6 +97,8 @@ class NetlistSrcIndex {
         for (final MapEntry(:key, value: net) in chosen.nets.entries)
           key: SrcSpan.parseAll(net.attributes['src']),
       },
+      Map.unmodifiable(chosen.nets),
+      Map.unmodifiable(drivers),
     );
   }
 
@@ -103,6 +134,8 @@ class NetlistSrcIndex {
 
   final Map<String, ({String type, List<SrcSpan> spans, bool storage})> _cells;
   final Map<String, List<SrcSpan>> _nets;
+  final Map<String, Net> _netBits;
+  final Map<int, NetDriver> _drivers;
 
   /// The source spans on cell [name], declaration first; empty for a cell
   /// with none or a name not in the design.
@@ -122,6 +155,53 @@ class NetlistSrcIndex {
 
   /// Whether the design has a cell called [name].
   bool containsCell(String name) => _cells.containsKey(name);
+
+  /// The cell and port that drive net [name]; null when no cell of the
+  /// module drives it (a design input, a constant, an undriven bit) or when
+  /// [name] is not one bit of the design.
+  ///
+  /// [name] is a one-bit net of the design, or one bit of a vector the way a
+  /// place-and-route tool names it (`sum_q[3]`, read through the net's
+  /// declared range). A one-bit net whose own name ends in a bit select
+  /// (`sum_q[3]`, as LibreLane's synthesis writes them) is matched first. A
+  /// net of several bits named whole is not one bit, so it has no driver
+  /// here. Read from the module's `connections` and `port_directions`.
+  NetDriver? driverOfNet(String name) {
+    final bit = _bitOf(name);
+    return bit is int ? _drivers[bit] : null;
+  }
+
+  /// Whether net [name] is a flip-flop's or latch's own output: true when a
+  /// storage cell ([isStorageCell]) drives it; false when [name] is one bit
+  /// of the design that anything else drives, or nothing (a constant, an
+  /// input); null when [name] is not one bit of the design, so the index
+  /// cannot say. Names are read as [driverOfNet] reads them.
+  bool? isStorageOutput(String name) {
+    final bit = _bitOf(name);
+    if (bit == null) return null;
+    if (bit is! int) return false;
+    final driver = _drivers[bit];
+    if (driver == null) return false;
+    return _cells[driver.cell]?.storage ?? false;
+  }
+
+  /// The bit [name] is: its net id (an [int]), a [BitRef] for a constant,
+  /// or null when [name] is not one bit of the design.
+  Object? _bitOf(String name) {
+    final exact = _netBits[name];
+    if (exact != null) {
+      return exact.bits.length == 1 ? _idOf(exact.bits.single) : null;
+    }
+    final select = _bitSelect.firstMatch(name);
+    if (select == null) return null;
+    final net = _netBits[select.group(1)!];
+    final index = int.tryParse(select.group(2)!);
+    if (net == null || index == null) return null;
+    final position = net.positionOf(index);
+    return position == null ? null : _idOf(net.bits[position]);
+  }
+
+  static Object _idOf(BitRef bit) => bit is NetBit ? bit.netId : bit;
 
   /// The cell names, in the design's own order.
   Iterable<String> get cellNames => _cells.keys;

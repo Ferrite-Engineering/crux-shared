@@ -564,10 +564,78 @@ void main() {
       expect(m.register, 'src_b');
     });
 
-    test('a register output net names its register', () {
-      expect(resolver.resolve(net: 'src_a[7]').register, 'src_a');
-      expect(resolver.resolve(net: 'src_a').register, 'src_a');
-      expect(resolver.resolve(net: 'src_ab[1]'), RtlMapping.unmapped);
+    test('a register output net names its register with its storage cell', () {
+      // Without an index, only the net a storage cell drives is read as a
+      // register's output: the name alone could be a LUT's.
+      RtlMapping withCell(String net) =>
+          resolver.resolve(cell: 'ff', net: net, storage: true);
+      expect(withCell('src_a[7]').register, 'src_a');
+      expect(withCell('src_a').register, 'src_a');
+      expect(withCell('src_ab[1]'), RtlMapping.unmapped);
+      expect(resolver.resolve(net: 'src_a[7]'), RtlMapping.unmapped);
+      expect(
+        resolver.resolve(cell: 'lut', net: 'src_a[7]', storage: false),
+        RtlMapping.unmapped,
+      );
+    });
+
+    test('with an index, the net-name rule needs a storage driver', () {
+      // Hand-built: `r[0]` is a flip-flop's Q, `r[1]` a LUT's output, both
+      // bits of the one net `r`; `in` is driven by nothing.
+      final index = NetlistSrcIndex.parse(
+        _design({
+          't': {
+            'cells': {
+              'ff': {
+                'type': 'SB_DFF',
+                'port_directions': {'C': 'input', 'D': 'input', 'Q': 'output'},
+                'connections': {
+                  'C': [2],
+                  'D': [3],
+                  'Q': [10],
+                },
+              },
+              'lut': {
+                'type': 'SB_LUT4',
+                'port_directions': {'I0': 'input', 'O': 'output'},
+                'connections': {
+                  'I0': [10],
+                  'O': [11],
+                },
+              },
+            },
+            'netnames': {
+              'src_a': {
+                'hide_name': 0,
+                'bits': [10, 11],
+                'attributes': <String, Object?>{},
+              },
+              'in': {
+                'hide_name': 0,
+                'bits': [3],
+                'attributes': <String, Object?>{},
+              },
+            },
+          },
+        }),
+      );
+      final indexed = RtlRegisterResolver(
+        _registers('path_adder'),
+        index: index,
+      );
+      expect(indexed.resolve(net: 'src_a[0]').register, 'src_a');
+      expect(indexed.resolve(net: 'src_a[1]'), RtlMapping.unmapped);
+      // The index outranks a storage cell the caller names with the net.
+      expect(
+        indexed.resolve(cell: 'x', net: 'src_a[1]', storage: true),
+        RtlMapping.unmapped,
+      );
+      // A net the index lacks falls back to the rule without one.
+      expect(
+        indexed.resolve(cell: 'x', net: 'src_b[2]', storage: true).register,
+        'src_b',
+      );
+      expect(indexed.resolve(net: 'src_b[2]'), RtlMapping.unmapped);
     });
 
     test('storage is needed for the name stem', () {

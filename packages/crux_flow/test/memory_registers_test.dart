@@ -70,7 +70,13 @@ void main() {
         for (final label in const ['cpuregs[2][5]', 'cpuregs[0]', 'cpuregs']) {
           final net = LibreLaneNetlist.registerNet([label], set);
           expect(net, 'cpuregs', reason: label);
-          final mapping = resolver.resolve(net: net);
+          // As the LibreLane mapping passes it: the output net of the
+          // flip-flop that holds the bit.
+          final mapping = resolver.resolve(
+            cell: 'ff',
+            net: net,
+            storage: true,
+          );
           expect(mapping.fidelity, MappingFidelity.register, reason: label);
           expect(mapping.register, 'cpuregs', reason: label);
           expect(mapping.spans.first.startLine, _memoryLine, reason: label);
@@ -150,6 +156,103 @@ void main() {
         },
       });
       expect(RtlRegisterSet.parse(text).length, 0);
+    });
+
+    test('a memory is marked as one; a flip-flop register is not', () {
+      final set = _set('regfile');
+      expect(set['cpuregs']!.memory, isTrue);
+      expect(set['acc']!.memory, isFalse);
+      expect(
+        set['cpuregs'],
+        isNot(
+          RtlRegister(
+            name: 'cpuregs',
+            declaration: set['cpuregs']!.declaration,
+            assignments: set['cpuregs']!.assignments,
+            blocks: set['cpuregs']!.blocks,
+          ),
+        ),
+      );
+    });
+
+    test('a block RAM names its memory; nothing else does', () {
+      final text = jsonEncode({
+        'modules': {
+          'top': {
+            'attributes': {'top': '1'},
+            'cells': {
+              'u': {'type': 'child', 'connections': <String, Object?>{}},
+            },
+          },
+          'child': memoryModule(),
+        },
+      });
+      final set = RtlRegisterSet.parse(text);
+      for (final name in const ['u.ram.0.0', 'u.ram.1.0_RAM', 'u.ram.12']) {
+        expect(set.memoryForCellName(name)?.name, 'u.ram', reason: name);
+      }
+      for (final name in const [
+        // A LUT Yosys named after a RAM port is not the RAM.
+        'u.ram.0.0_WDATA_3_SB_LUT4_O',
+        'u.ram.0.0_WDATA_3_SB_LUT4_O_LC',
+        'u.ram',
+        'u.ram_SB_DFF_Q',
+        'u.ramx.0.0',
+        'u.ram.a.0',
+        'u.ram.0.0_RAMX',
+        '',
+      ]) {
+        expect(set.memoryForCellName(name), isNull, reason: name);
+      }
+      // Only a memory qualifies: a flip-flop register of the same shape of
+      // name is not a RAM.
+      final plain = _set('regfile');
+      expect(plain.memoryForCellName('acc.0.0'), isNull);
+      expect(plain.memoryForCellName('cpuregs.0.0')?.name, 'cpuregs');
+    });
+
+    test('a synthesized block RAM is collected as its memory', () {
+      // After synthesis the memory is gone and its RAM is named after it,
+      // with only a techmap span; a hidden or `$` cell, a flip-flop and a
+      // name with anything after the position are not memories.
+      Map<String, Object?> cell(String type, {bool hidden = false}) => {
+        'hide_name': hidden ? 1 : 0,
+        'type': type,
+        'attributes': {'src': '<yosys-share>/ice40/brams_map.v:204.5-204.7'},
+        'port_directions': {'RDATA': 'output', 'WDATA': 'input'},
+        'connections': {
+          'RDATA': <Object>[],
+          'WDATA': <Object>[],
+        },
+      };
+      final text = jsonEncode({
+        'modules': {
+          'top': {
+            'attributes': {'top': '1'},
+            'cells': {
+              'regs.0.0': cell('SB_RAM40_4K'),
+              'regs.1.0': cell('SB_RAM40_4K'),
+              'buf.0.0': cell('DP16KD'),
+              r'$auto$x.0.0': cell('SB_RAM40_4K', hidden: true),
+              'gen.0.0': cell(r'$mem_v2'),
+              'regs.0.0_WDATA_SB_LUT4_O': cell('SB_LUT4'),
+              'ff.0.0': {
+                'type': 'SB_DFF',
+                'port_directions': {'C': 'input', 'Q': 'output'},
+                'connections': {
+                  'C': <Object>[],
+                  'Q': <Object>[],
+                },
+              },
+            },
+          },
+        },
+      });
+      final set = RtlRegisterSet.parse(text);
+      expect(set.registers.map((r) => r.name).toSet(), {'regs', 'buf'});
+      expect(set['regs']!.memory, isTrue);
+      expect(set['regs']!.declaration, isEmpty);
+      expect(set.memoryForCellName('regs.1.0')?.name, 'regs');
     });
 
     test('a design with no memories section reads as before', () {
