@@ -293,6 +293,84 @@ void main() {
       expect(autoTop, isNot(contains('-check')));
     });
 
+    test('libertyFiles are read as black boxes before the sources', () {
+      const sources = <YosysSourceFile>[
+        YosysSourceFile('/tmp/top.v'),
+        YosysSourceFile(
+          '/tmp/pkg.sv',
+          language: YosysSourceLanguage.systemVerilog,
+        ),
+      ];
+      final script = YosysRunner.buildScript(
+        const YosysRunRequest(
+          sources: sources,
+          topModule: 'top',
+          libertyFiles: <String>['/lib/std cells.lib', '/lib/sram.lib.gz'],
+        ),
+        jsonOutputPath: '/tmp/out.json',
+      );
+      final statements = script.split('; ');
+      expect(statements.take(3).toList(), <String>[
+        'read_liberty -lib "/lib/std cells.lib"',
+        'read_liberty -lib "/lib/sram.lib.gz"',
+        'read_verilog "/tmp/top.v"',
+      ]);
+      expect(statements[3], startsWith('read_verilog -sv'));
+
+      // None by default: the script is unchanged.
+      final plain = YosysRunner.buildScript(
+        const YosysRunRequest(sources: sources, topModule: 'top'),
+        jsonOutputPath: '/tmp/out.json',
+      );
+      expect(plain, isNot(contains('read_liberty')));
+      expect(plain, startsWith('read_verilog'));
+    });
+
+    test('a Liberty path that would break the script is refused', () {
+      expect(
+        () => YosysRunner.buildScript(
+          const YosysRunRequest(
+            sources: <YosysSourceFile>[YosysSourceFile('/tmp/top.v')],
+            libertyFiles: <String>['/lib/a";shell rm.lib'],
+          ),
+          jsonOutputPath: '/tmp/out.json',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test(
+      'libertyFiles survive the VHDL lowering step and come before the read',
+      () async {
+        final fake = _FakeRunner(
+          exitCode: 0,
+          jsonToWrite: '{"modules": {"top": {}}}',
+          ghdlVerilog: 'module sub(); endmodule\n',
+        );
+        final runner = YosysRunner(
+          processRunner: fake,
+          executable: 'yosys',
+          ghdlExecutable: 'ghdl',
+          tempDirectory: tempDir,
+        );
+        await runner.run(
+          const YosysRunRequest(
+            sources: <YosysSourceFile>[
+              YosysSourceFile('/tmp/top.v'),
+              YosysSourceFile.vhdl('/tmp/sub.vhd'),
+            ],
+            topModule: 'top',
+            vhdlTopUnit: 'sub',
+            libertyFiles: <String>['/lib/cells.lib'],
+          ),
+        );
+        expect(
+          fake.capturedScript,
+          startsWith('read_liberty -lib "/lib/cells.lib"; read_verilog'),
+        );
+      },
+    );
+
     test(
       'allowUndefinedModules survives the VHDL lowering step',
       () async {

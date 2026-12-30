@@ -15,12 +15,16 @@ import 'package:path/path.dart' as p;
 /// For pure-Verilog requests the runner builds a script of the shape:
 ///
 /// ```text
+/// [read_liberty -lib "<liberty file>" ...]
 /// read_verilog [-I include] [-D define] file1.v file2.v ...
 /// hierarchy [-check] [-top top_module]
 /// proc
 /// [extra commands]
 /// write_json <temp file>
 /// ```
+///
+/// The `read_liberty` statements appear only for a request that names
+/// [YosysRunRequest.libertyFiles].
 ///
 /// For requests that contain any VHDL source (`YosysSourceFile.language
 /// == vhdl`), the runner first lowers the VHDL to Verilog with a
@@ -797,7 +801,12 @@ class YosysRunner {
       }
     }
 
-    final commands = <String>[];
+    // Liberty cells first, as black boxes, so the reads and `hierarchy -check`
+    // after them know every cell a gate-level netlist instantiates.
+    final commands = <String>[
+      for (final path in request.libertyFiles)
+        YosysScriptCommands.readLiberty(path),
+    ];
 
     switch (request.frontend) {
       case YosysFrontend.verilog:
@@ -1024,6 +1033,7 @@ class YosysRunner {
       slangOptions: request.slangOptions,
       parameters: request.parameters,
       allowUndefinedModules: request.allowUndefinedModules,
+      libertyFiles: request.libertyFiles,
     );
   }
 

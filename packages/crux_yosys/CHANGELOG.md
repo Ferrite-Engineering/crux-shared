@@ -22,6 +22,16 @@
 
 ### Added
 
+- **`YosysRunRequest.libertyFiles`: Liberty cells read before the sources.**
+  Each file is read with `read_liberty -lib "<path>"`, in order, ahead of
+  the source reads, so a gate-level netlist that instantiates the cells
+  elaborates under `hierarchy -check` and can be kept on disk with
+  `runKeepingJson` (a caller script through `runScript` is always read back
+  into memory). Carried through `copyWith` and the VHDL lowering step, part
+  of equality and `hashCode`. Empty by default, which leaves every script as
+  it was. A path holding a double quote, `;` or a newline is an
+  `invalidRequest`.
+
 - **`YosysDiagnostic.relatedLocations` and `YosysSourceLocation`.** The
   further source spans a diagnostic cites, in Yosys's order: a loop's other
   cells, and every continuation span of a diagnostic that already had a

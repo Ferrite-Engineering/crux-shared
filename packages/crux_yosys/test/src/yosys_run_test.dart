@@ -118,6 +118,28 @@ void main() {
       );
     });
 
+    test('libertyFiles participate in equality and survive copyWith', () {
+      const a = YosysRunRequest(
+        sources: <YosysSourceFile>[YosysSourceFile('a.v')],
+      );
+      const b = YosysRunRequest(
+        sources: <YosysSourceFile>[YosysSourceFile('a.v')],
+        libertyFiles: <String>['/l/cells.lib'],
+      );
+      const c = YosysRunRequest(
+        sources: <YosysSourceFile>[YosysSourceFile('a.v')],
+        libertyFiles: <String>['/l/cells.lib'],
+      );
+      expect(a.libertyFiles, isEmpty);
+      expect(a, isNot(equals(b)));
+      expect(b, equals(c));
+      expect(b.hashCode, c.hashCode);
+      expect(
+        b.copyWith(includePaths: const <String>['/i']).libertyFiles,
+        <String>['/l/cells.lib'],
+      );
+    });
+
     test('defaults are empty lists / null top module / null vhdl knobs', () {
       const request = YosysRunRequest(
         sources: <YosysSourceFile>[YosysSourceFile('a.v')],

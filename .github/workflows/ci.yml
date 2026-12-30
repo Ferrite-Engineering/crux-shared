@@ -193,11 +193,13 @@ jobs:
       # headless license resolver and telemetry core tests: 6375 ran on this
       # runner (run 46291544524), and the floor is that less 0.5%, 6343. The
       # nine skips are the nine real-Yosys tests named above, so the ceiling
-      # stays nine: one new skip is a test that stopped running.
+      # stays nine: one new skip is a test that stopped running. The
+      # libertyFiles test that reads Liberty cells as black boxes before a
+      # gate-level netlist drives a real Yosys too: ten.
       - name: Test count did not shrink
         env:
           MIN_TESTS: '6343'
-          MAX_SKIPPED: '9'
+          MAX_SKIPPED: '10'
         run: |
           python3 - <<'PY'
           import glob, json, os, sys

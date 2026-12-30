@@ -134,6 +134,7 @@ class YosysRunRequest {
     this.slangOptions = const <String>[],
     this.parameters = const <String, String>{},
     this.allowUndefinedModules = false,
+    this.libertyFiles = const <String>[],
   });
 
   /// Convenience constructor that takes a list of Verilog file paths.
@@ -229,8 +230,21 @@ class YosysRunRequest {
   /// draw the missing modules as black boxes.
   final bool allowUndefinedModules;
 
-  /// A copy with [includePaths] replaced; every other field, [frontend] and
-  /// [allowUndefinedModules] included, is carried over.
+  /// Liberty files read before the sources, each with
+  /// `read_liberty -lib "<path>"`, in order: every cell becomes a black box
+  /// carrying only its interface, so a gate-level netlist that instantiates
+  /// the cells elaborates under `hierarchy -check`. Plain or gzipped files.
+  ///
+  /// Yosys reads only the signal pins: a `pg_pin` is not a port of the black
+  /// box, so a netlist that connects one fails `hierarchy -check` with
+  /// "does not have a port named". A module a source defines with a cell's
+  /// name replaces the black box. Empty (the default) leaves the script as
+  /// it was. A path holding a double quote, `;` or a newline is an
+  /// invalid request.
+  final List<String> libertyFiles;
+
+  /// A copy with [includePaths] replaced; every other field, [frontend],
+  /// [allowUndefinedModules] and [libertyFiles] included, is carried over.
   YosysRunRequest copyWith({List<String>? includePaths}) => YosysRunRequest(
     sources: sources,
     topModule: topModule,
@@ -243,6 +257,7 @@ class YosysRunRequest {
     slangOptions: slangOptions,
     parameters: parameters,
     allowUndefinedModules: allowUndefinedModules,
+    libertyFiles: libertyFiles,
   );
 
   /// Returns true if any source in [sources] is VHDL.
@@ -276,6 +291,7 @@ class YosysRunRequest {
     if (!_listEq(other.includePaths, includePaths)) return false;
     if (!_listEq(other.extraCommands, extraCommands)) return false;
     if (!_listEq(other.slangOptions, slangOptions)) return false;
+    if (!_listEq(other.libertyFiles, libertyFiles)) return false;
     if (other.parameters.length != parameters.length) return false;
     for (final entry in parameters.entries) {
       if (other.parameters[entry.key] != entry.value) return false;
@@ -295,6 +311,7 @@ class YosysRunRequest {
     Object.hashAll(includePaths),
     Object.hashAll(extraCommands),
     Object.hashAll(slangOptions),
+    Object.hashAll(libertyFiles),
     Object.hashAllUnordered(
       parameters.entries.map((e) => Object.hash(e.key, e.value)),
     ),

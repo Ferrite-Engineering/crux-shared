@@ -226,4 +226,81 @@ library (cells) {
     },
     skip: skip,
   );
+
+  test(
+    'libertyFiles make the cells black boxes a checked hierarchy accepts, '
+    'without their pg_pins',
+    () async {
+      final library = File('${tempDir.path}/std cells.lib')
+        ..writeAsStringSync('''
+library (fx) {
+  cell (INV) {
+    pg_pin (VPWR) { pg_type : primary_power ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pin (A) { direction : input ; }
+    pin (Y) { direction : output ; function : "!A" ; }
+  }
+}
+''');
+      final netlist = File('${tempDir.path}/top.v')
+        ..writeAsStringSync(
+          'module top(input a, output y);\n'
+          '  INV u1 (.A(a), .Y(y));\n'
+          'endmodule\n',
+        );
+      final powered = File('${tempDir.path}/powered.v')
+        ..writeAsStringSync(
+          'module top(input a, input VPWR, input VGND, output y);\n'
+          '  INV u1 (.A(a), .Y(y), .VPWR(VPWR), .VGND(VGND));\n'
+          'endmodule\n',
+        );
+      final runner = YosysRunner(tempDirectory: tempDir);
+
+      // Without the library the cell is unknown.
+      final unknown = await runner.run(
+        YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile(netlist.path)],
+          topModule: 'top',
+        ),
+      );
+      expect(unknown, isA<YosysRunFailure>());
+
+      final result = await runner.runKeepingJson(
+        YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile(netlist.path)],
+          topModule: 'top',
+          libertyFiles: <String>[library.path],
+        ),
+      );
+      expect(
+        result,
+        isA<YosysRunSuccess>(),
+        reason: result is YosysRunFailure ? result.stderr : '',
+      );
+      final jsonFile = File((result as YosysRunSuccess).jsonPath!);
+      final json =
+          jsonDecode(jsonFile.readAsStringSync()) as Map<String, Object?>;
+      jsonFile.deleteSync();
+      final modules = json['modules']! as Map<String, Object?>;
+      final inv = modules['INV']! as Map<String, Object?>;
+      expect(
+        (inv['ports']! as Map<String, Object?>).keys,
+        unorderedEquals(<String>['A', 'Y']),
+      );
+
+      final rejected = await runner.run(
+        YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile(powered.path)],
+          topModule: 'top',
+          libertyFiles: <String>[library.path],
+        ),
+      );
+      expect(rejected, isA<YosysRunFailure>());
+      expect(
+        rejected.stderr + rejected.stdout,
+        contains('does not have a port named'),
+      );
+    },
+    skip: skip,
+  );
 }
