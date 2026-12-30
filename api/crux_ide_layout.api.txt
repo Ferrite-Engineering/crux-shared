@@ -24,6 +24,15 @@ enum CruxButtonVariant
   static const normal: CruxButtonVariant
   static const primary: CruxButtonVariant
   static const tertiary: CruxButtonVariant
+class CruxCheckbox extends StatelessWidget
+  const CruxCheckbox({FocusNode? focusNode, Key? key, String? semanticLabel, bool autofocus, bool tristate, required bool? value, required void Function(bool?)? onChanged})
+  build(BuildContext context) -> Widget
+  final autofocus: bool
+  final focusNode: FocusNode?
+  final onChanged: void Function(bool?)?
+  final semanticLabel: String?
+  final tristate: bool
+  final value: bool?
 class CruxChromeColors extends ThemeExtension<CruxChromeColors>
   const CruxChromeColors({Color? splitter, Color? splitterHover, Color? statusBarBackground, Color? statusBarForeground, Color? tabBarBackground, Color? tabBarLabel, Color? tabBarSelected, Color? toolbarBackground, Color? toolbarIcon, Color? toolbarIconActive})
   ==(Object other) -> bool
@@ -268,6 +277,15 @@ class CruxPopUpItem<T>
   final value: T
 class CruxPreviousRegionIntent extends Intent
   const CruxPreviousRegionIntent()
+class CruxRadio<T> extends StatefulWidget
+  const CruxRadio({FocusNode? focusNode, Key? key, String? semanticLabel, bool autofocus, bool enabled, bool toggleable, required T value})
+  createState() -> State<CruxRadio<T>>
+  final autofocus: bool
+  final enabled: bool
+  final focusNode: FocusNode?
+  final semanticLabel: String?
+  final toggleable: bool
+  final value: T
 class CruxSearchDialog<T> extends StatefulWidget
   const CruxSearchDialog({Key? fieldKey, Key? key, Widget Function(BuildContext, void Function())? headerBuilder, required List<T> Function(String) search, required String emptyLabel, required String hintText, required String title, required Widget Function(BuildContext, T, {required bool highlighted, required void Function() onActivate}) rowBuilder, required void Function(T) onActivateResult})
   createState() -> State<CruxSearchDialog<T>>
@@ -313,6 +331,43 @@ final class CruxSubmenu extends CruxMenuEntry
   final key: Key?
   final label: String
   final tooltip: String?
+class CruxTextField extends StatefulWidget
+  const CruxTextField({FocusNode? focusNode, Iterable<String>? autofillHints, Key? key, List<TextInputFormatter>? inputFormatters, SpellCheckConfiguration? spellCheckConfiguration, String? errorText, String? placeholder, String? semanticLabel, TextAlign textAlign, TextCapitalization textCapitalization, TextEditingController? controller, TextInputAction? textInputAction, TextInputType? keyboardType, TextStyle? style, UndoHistoryController? undoController, Widget? leading, Widget? trailing, bool autocorrect, bool autofocus, bool dense, bool enableSuggestions, bool enabled, bool obscureText, bool readOnly, int? maxLength, int? maxLines, int? minLines, void Function()? onEditingComplete, void Function(String)? onChanged, void Function(String)? onSubmitted})
+  createState() -> State<CruxTextField>
+  final autocorrect: bool
+  final autofillHints: Iterable<String>?
+  final autofocus: bool
+  final controller: TextEditingController?
+  final dense: bool
+  final enableSuggestions: bool
+  final enabled: bool
+  final errorText: String?
+  final focusNode: FocusNode?
+  final inputFormatters: List<TextInputFormatter>?
+  final keyboardType: TextInputType?
+  final leading: Widget?
+  final maxLength: int?
+  final maxLines: int?
+  final minLines: int?
+  final obscureText: bool
+  final onChanged: void Function(String)?
+  final onEditingComplete: void Function()?
+  final onSubmitted: void Function(String)?
+  final placeholder: String?
+  final readOnly: bool
+  final semanticLabel: String?
+  final spellCheckConfiguration: SpellCheckConfiguration?
+  final style: TextStyle?
+  final textAlign: TextAlign
+  final textCapitalization: TextCapitalization
+  final textInputAction: TextInputAction?
+  final trailing: Widget?
+  final undoController: UndoHistoryController?
+class CruxTextFormField extends FormField<String>
+  CruxTextFormField({AutovalidateMode? autovalidateMode, FocusNode? focusNode, Iterable<String>? autofillHints, Key? key, List<TextInputFormatter>? inputFormatters, String? Function(String?)? validator, String? initialValue, String? placeholder, String? semanticLabel, TextEditingController? controller, TextInputAction? textInputAction, TextInputType? keyboardType, TextStyle? style, Widget? leading, Widget? trailing, bool autocorrect, bool autofocus, bool dense, bool enableSuggestions, bool enabled, bool obscureText, bool readOnly, int? maxLength, int? maxLines, int? minLines, void Function()? onEditingComplete, void Function(String)? onChanged, void Function(String)? onFieldSubmitted, void Function(String?)? onSaved})
+  createState() -> FormFieldState<String>
+  final controller: TextEditingController?
+  final onChanged: void Function(String)?
 class CruxToastAction
   const CruxToastAction({required String label, required void Function() onPressed})
   final label: String

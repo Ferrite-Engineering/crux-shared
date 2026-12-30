@@ -6,6 +6,41 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- **New: `CruxTextField` and `CruxTextFormField`, the owned text field.** An
+  owned frame and focus ring around Material's `TextField` with a collapsed
+  decoration, so IME composition, the selection toolbar, undo
+  (`undoController`), spell check, autofill, `obscureText`, `maxLines`,
+  `inputFormatters`, `controller`, `focusNode` and `onSubmitted` all keep
+  working. 28 px tall for a single line (24 px `dense`; a 40 px frame in a
+  48 px target off a desktop theme), 8 px each side of the text, the neutral
+  control face and a 1 px border that lifts on hover; a 1.5 px primary caret
+  and the selection at 30 % primary. Focus (by click or keyboard, since the
+  caret shows either way) draws a primary border and the shared ring 2 px
+  outside, never moving layout; `errorText` draws the error border (an error
+  ring while focused) and, when not empty, the message under the field, read
+  as the field's hint. Optional `leading` (16 px, secondary colour) and
+  `trailing` widgets sit inside the frame. The theme's field outline, fill
+  and minimum height never draw inside it. One text field node, named by
+  `semanticLabel` or by a `CruxFormRow`. `CruxTextFormField` is its `Form`
+  field (validator, save, reset to the initial value or the controller's
+  first text), modelled on `CruxPopUpFormField`. Escape is never handled, so
+  a dialog around the field still closes on it.
+
+- **New: `CruxCheckbox` and `CruxRadio<T>`, the owned checkbox and radio
+  button.** A 16 px box (3 px radius) and a 16 px circle, drawn on
+  `CruxPressable`: unchecked is the neutral face with a 1 px border that
+  lifts on hover and press, checked, mixed or selected is the primary face
+  with an `onPrimary` check, dash or 6 px dot, darkening on hover and press
+  in both brightnesses; disabled is half alpha. Space and Enter toggle; the
+  ring shows on keyboard focus only. `CruxCheckbox` is `tristate` on request
+  (a null value is mixed; Material's toggle order) and is one checkbox node
+  with checked and mixed states. `CruxRadio` belongs to the framework's
+  `RadioGroup<T>` above it, which holds the value and gives one Tab stop on
+  the selected button and arrow keys between buttons; each is one radio
+  button node, checked, in a mutually exclusive group (and selected on macOS
+  and iOS, as Material's `Radio`). An enabled `CruxRadio` without a group is
+  an assertion. Off a desktop theme both sit in a 48 px target.
+
 - **New: `CruxButton` and `CruxIconButton`, the owned push and icon
   buttons.** `CruxButton` has four variants (`CruxButtonVariant.normal`,
   `primary`, `destructive`, `tertiary`), is 28 px tall (24 px `dense`) and at

@@ -3,7 +3,7 @@
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxDesktopTokens, CruxSegmentedControl;
+    show CruxCheckbox, CruxDesktopTokens, CruxSegmentedControl;
 import 'package:crux_material/crux_material.dart';
 
 /// The label column width a [CruxFormSection] gives its rows by default.
@@ -139,8 +139,8 @@ class CruxFormRow extends StatelessWidget {
        child = null,
        mergeSemantics = true;
 
-  /// A row holding a checkbox, for an option in a form that applies on OK.
-  /// The label sits after the box and toggles it.
+  /// A row holding a [CruxCheckbox], for an option in a form that applies on
+  /// OK. The label sits after the box and toggles it.
   const CruxFormRow.checkbox({
     required this.label,
     required bool this.value,
@@ -261,7 +261,7 @@ class CruxFormRow extends StatelessWidget {
                 onChanged: onChanged == null ? null : (v) => onChanged!(v),
               )
             : CruxSwitch(value: value ?? false, onChanged: onChanged),
-      _RowKind.checkbox => Checkbox(
+      _RowKind.checkbox => CruxCheckbox(
         value: value ?? false,
         onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
       ),
@@ -271,6 +271,8 @@ class CruxFormRow extends StatelessWidget {
     if (_kind == _RowKind.checkbox) {
       // The box leads and the label follows it, in the control column when
       // there is one.
+      // The 16 px box lines up with the label's first line on desktop; off
+      // it the box sits in a 48 px target, so the label drops to its middle.
       final box = Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -279,7 +281,7 @@ class CruxFormRow extends StatelessWidget {
           Expanded(
             child: clickable(
               Padding(
-                padding: const EdgeInsets.only(top: 3),
+                padding: EdgeInsets.only(top: desktop == null ? 14 : 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,

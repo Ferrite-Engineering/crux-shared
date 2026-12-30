@@ -69,10 +69,11 @@ typedef CruxPressBuilder =
 ///   true only while the keyboard focus highlight shows, so a click never
 ///   draws the ring.
 /// - **Screen reader.** One node: a button named [semanticLabel], with
-///   [semanticValue], and the [selected], [expanded] and [toggled] states
-///   when they are given. A switch passes [button] false, so it is read as a
-///   switch rather than a button. What [builder] draws is excluded, so a
-///   visible label is not read a second time.
+///   [semanticValue], and the [selected], [expanded], [toggled], [checked]
+///   and [mixed] states when they are given. A switch, a checkbox and a
+///   radio button pass [button] false, so each is read by its own role (a
+///   radio button also sets [inMutuallyExclusiveGroup]). What [builder]
+///   draws is excluded, so a visible label is not read a second time.
 /// - **Disabled** when [onPressed] is null: no focus, no hover, no press.
 class CruxPressable extends StatefulWidget {
   /// Creates a pressable.
@@ -84,6 +85,9 @@ class CruxPressable extends StatefulWidget {
     this.selected,
     this.expanded,
     this.toggled,
+    this.checked,
+    this.mixed,
+    this.inMutuallyExclusiveGroup = false,
     this.button = true,
     this.focusNode,
     this.autofocus = false,
@@ -114,8 +118,20 @@ class CruxPressable extends StatefulWidget {
   /// Whether a switch is on; null leaves the state out.
   final bool? toggled;
 
-  /// Whether the node is a button. False for a switch, whose [toggled]
-  /// state is its role.
+  /// Whether a checkbox or radio button is checked; null leaves the state
+  /// out.
+  final bool? checked;
+
+  /// Whether a tristate checkbox is mixed (neither checked nor unchecked);
+  /// null leaves the state out.
+  final bool? mixed;
+
+  /// Whether the node is one of a set of which only one can be checked: a
+  /// radio button.
+  final bool inMutuallyExclusiveGroup;
+
+  /// Whether the node is a button. False for a switch, a checkbox or a
+  /// radio button, whose [toggled] or [checked] state is its role.
   final bool button;
 
   /// An optional focus node.
@@ -167,6 +183,9 @@ class _CruxPressableState extends State<CruxPressable> {
       selected: widget.selected,
       expanded: widget.expanded,
       toggled: widget.toggled,
+      checked: widget.checked,
+      mixed: widget.mixed,
+      inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup ? true : null,
       onTap: _enabled ? _activate : null,
       child: FocusableActionDetector(
         focusNode: widget.focusNode,

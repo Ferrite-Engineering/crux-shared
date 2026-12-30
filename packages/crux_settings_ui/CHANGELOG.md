@@ -6,6 +6,14 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- **Changed: `CruxFormRow.checkbox` draws a `CruxCheckbox`** (`crux_ide_layout`'s
+  owned 16 px box) in place of Material's `Checkbox`, on desktop and on phone
+  and tablet layouts alike (there the box sits in a 48 px target). The row's
+  semantics are unchanged: one node with the label, the checked state and
+  the help as its hint; the label and Space still toggle it. On desktop the
+  label now lines up with the box's top rather than 3 px below it. A test
+  that found the box by `Checkbox` finds it by `CruxCheckbox`.
+
 - **`CruxFormRow` takes a text field with a prefix or suffix.** A `TextField`
   with `prefix`, `prefixText`, `suffix` or `suffixText` inside the merged row
   made the framework assert as soon as text was entered. The row now detects

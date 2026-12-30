@@ -92,6 +92,79 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('checked, mixed and in a mutually exclusive group, without '
+      'the button flag', (tester) async {
+    final handle = tester.ensureSemantics();
+    Widget pressable({bool? checked, bool? mixed, bool group = false}) =>
+        MaterialApp(
+          home: Center(
+            child: CruxPressable(
+              semanticLabel: 'Option',
+              button: false,
+              checked: checked,
+              mixed: mixed,
+              inMutuallyExclusiveGroup: group,
+              onPressed: () {},
+              builder: (context, state) =>
+                  const SizedBox(width: 16, height: 16),
+            ),
+          ),
+        );
+    const common = (
+      hasEnabledState: true,
+      isEnabled: true,
+      isFocusable: true,
+      hasTapAction: true,
+      hasFocusAction: true,
+    );
+
+    await tester.pumpWidget(pressable(checked: true));
+    expect(
+      tester.getSemantics(find.byType(CruxPressable)),
+      matchesSemantics(
+        label: 'Option',
+        hasCheckedState: true,
+        isChecked: true,
+        hasEnabledState: common.hasEnabledState,
+        isEnabled: common.isEnabled,
+        isFocusable: common.isFocusable,
+        hasTapAction: common.hasTapAction,
+        hasFocusAction: common.hasFocusAction,
+      ),
+    );
+
+    await tester.pumpWidget(pressable(checked: false, mixed: true));
+    expect(
+      tester.getSemantics(find.byType(CruxPressable)),
+      matchesSemantics(
+        label: 'Option',
+        hasCheckedState: true,
+        isCheckStateMixed: true,
+        hasEnabledState: common.hasEnabledState,
+        isEnabled: common.isEnabled,
+        isFocusable: common.isFocusable,
+        hasTapAction: common.hasTapAction,
+        hasFocusAction: common.hasFocusAction,
+      ),
+    );
+
+    await tester.pumpWidget(pressable(checked: false, group: true));
+    expect(
+      tester.getSemantics(find.byType(CruxPressable)),
+      matchesSemantics(
+        label: 'Option',
+        hasCheckedState: true,
+        isInMutuallyExclusiveGroup: true,
+        hasEnabledState: common.hasEnabledState,
+        isEnabled: common.isEnabled,
+        isFocusable: common.isFocusable,
+        hasTapAction: common.hasTapAction,
+        hasFocusAction: common.hasFocusAction,
+      ),
+    );
+    handle.dispose();
+  });
+
   test('the ring is 2 px outside the control, or 2 px inside when inset', () {
     const outside = CruxFocusRingPainter(
       color: Colors.blue,

@@ -1,0 +1,5 @@
+# Tab walk: 4 stops, cycles
+1. Wrap lines check box checked
+2. Show grid check box not checked
+3. All signals check box half checked
+4. Decimal radio button checked

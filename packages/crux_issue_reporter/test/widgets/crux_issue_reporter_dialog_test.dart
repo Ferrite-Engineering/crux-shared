@@ -4,7 +4,8 @@
 import 'dart:convert';
 
 import 'package:crux_app_info/crux_app_info.dart';
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxCheckbox, CruxDesktopTokens;
 import 'package:crux_issue_reporter/crux_issue_reporter.dart';
 import 'package:crux_issue_reporter/src/widgets/crux_issue_reporter_dialog.dart';
 import 'package:crux_material/crux_material.dart';
@@ -277,13 +278,13 @@ void main() {
       // A checkbox: the choice applies when the report is sent.
       final tileBox = find.descendant(
         of: tile,
-        matching: find.byType(Checkbox),
+        matching: find.byType(CruxCheckbox),
       );
-      expect(tester.widget<Checkbox>(tileBox).value, isTrue);
+      expect(tester.widget<CruxCheckbox>(tileBox).value, isTrue);
 
       await tester.tap(tile);
       await tester.pump();
-      expect(tester.widget<Checkbox>(tileBox).value, isFalse);
+      expect(tester.widget<CruxCheckbox>(tileBox).value, isFalse);
     }
   });
 
@@ -299,8 +300,8 @@ void main() {
       matching: find.byType(CruxFormRow),
     );
     expect(lockedRow, findsOneWidget);
-    final box = tester.widget<Checkbox>(
-      find.descendant(of: lockedRow, matching: find.byType(Checkbox)),
+    final box = tester.widget<CruxCheckbox>(
+      find.descendant(of: lockedRow, matching: find.byType(CruxCheckbox)),
     );
     expect(box.value, isTrue);
     expect(box.onChanged, isNull);

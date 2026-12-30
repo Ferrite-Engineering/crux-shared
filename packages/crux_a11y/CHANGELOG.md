@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **`CruxPressable`: `checked`, `mixed` and `inMutuallyExclusiveGroup`.** A
+  pressable can carry a checkbox's checked and mixed states and a radio
+  button's group membership, with `button: false`, so a checkbox or radio
+  button drawn on it is read by its own role (`crux_ide_layout`'s
+  `CruxCheckbox` and `CruxRadio`).
 - **`CruxPressable`: `toggled` and `button`.** A pressable can carry a
   switch's toggled state and leave the button flag off (`button: false`), so
   a switch drawn on it is read as a switch.

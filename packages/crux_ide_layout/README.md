@@ -116,6 +116,13 @@ keyboard focus only, 2 px outside, never moving layout), in the colours of
 | `CruxIconButton` | `IconButton` | 28 x 28 with an 18 px glyph by default; `toggled` for an on/off button (the secondary container as its face, the selected state on its node); the `tooltip` is its name. `CruxOverflowMenu` and `crux_toolbar`'s `CruxToolbarButton` draw one |
 | `CruxSegmentedControl` | `SegmentedButton` | one Tab stop, arrows between segments |
 | `CruxPopUpButton` | `DropdownButton`, `DropdownButtonFormField` | an owned menu with type-ahead |
+| `CruxTextField`, `CruxTextFormField` | `TextField`, `TextFormField` | an owned frame and ring around Material's editing (IME, selection toolbar, undo, spell check, autofill kept): 28 px single line (24 px `dense`), 8 px text padding, a 1.5 px primary caret, the selection at 30 % primary; focus draws a primary border and the ring on any focus (the caret shows either way); `errorText` draws the error border and message; optional `leading` and `trailing` inside the frame. `CruxTextFormField` adds validation, save and reset |
+| `CruxCheckbox` | `Checkbox` | a 16 px box, `tristate` (a null value is mixed, Material's toggle order); one checkbox node with checked and mixed states. `CruxFormRow.checkbox` (`crux_settings_ui`) draws one |
+| `CruxRadio<T>` | `Radio<T>` | a 16 px circle in a framework `RadioGroup<T>`, which holds the value: one Tab stop on the selected button, the arrows move the selection; one radio button node, checked, in a mutually exclusive group |
+
+The ring is painted outside the control, so a parent that clips at its edge (a
+`ClipRect`, a scroll view's edge) must leave 4 px of room, 5 px in high
+contrast.
 
 `CruxControlStyle.of(context)` gives the sizes (from `CruxDesktopTokens`) and
 colours (from the `ColorScheme`) they all draw with, for a product drawing a

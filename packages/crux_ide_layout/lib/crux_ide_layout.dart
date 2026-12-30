@@ -76,6 +76,12 @@
 /// - `CruxIconButton` — the icon button (a toggled state, a tooltip that is
 ///   its name), the desktop replacement for `IconButton`; the toolbar
 ///   buttons and `CruxOverflowMenu` draw one.
+/// - `CruxTextField` / `CruxTextFormField` — the text field: an owned frame
+///   and ring around Material's editing, the desktop replacement for
+///   `TextField` and `TextFormField`.
+/// - `CruxCheckbox` / `CruxRadio` — the 16 px checkbox (tristate) and radio
+///   button (in a `RadioGroup`), the desktop replacement for `Checkbox` and
+///   `Radio`; `CruxFormRow.checkbox` draws a `CruxCheckbox`.
 /// - `CruxControlStyle` — the sizes and colours every owned control draws
 ///   with, from `CruxDesktopTokens` and the `ColorScheme`, for a product
 ///   drawing a control of its own on `CruxPressable`.
@@ -94,6 +100,7 @@ export 'src/crux_button.dart'
         kCruxButtonPadding,
         kCruxButtonTouchHeight,
         kCruxDialogButtonMinWidth;
+export 'src/crux_checkbox.dart' show CruxCheckbox, CruxRadio;
 export 'src/crux_chrome_colors.dart';
 export 'src/crux_control_style.dart';
 export 'src/crux_desktop_tokens.dart';
@@ -107,6 +114,7 @@ export 'src/crux_pop_up_button.dart';
 export 'src/crux_search_dialog.dart'
     hide kCruxSearchDialogRowExtent, kCruxSearchDialogSize;
 export 'src/crux_segmented_control.dart';
+export 'src/crux_text_field.dart' show CruxTextField, CruxTextFormField;
 export 'src/crux_toast.dart' show CruxToastAction, CruxToasts;
 export 'src/dock_restore_frame.dart';
 export 'src/escape_dismissible.dart';

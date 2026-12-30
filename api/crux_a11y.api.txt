@@ -48,13 +48,16 @@ class CruxPressState
   get hashCode -> int
   toString() -> String
 class CruxPressable extends StatefulWidget
-  const CruxPressable({FocusNode? focusNode, Key? key, String? semanticLabel, String? semanticValue, bool autofocus, bool button, bool? expanded, bool? selected, bool? toggled, required Widget Function(BuildContext, CruxPressState) builder, required void Function()? onPressed, void Function(bool)? onFocusChange})
+  const CruxPressable({FocusNode? focusNode, Key? key, String? semanticLabel, String? semanticValue, bool autofocus, bool button, bool inMutuallyExclusiveGroup, bool? checked, bool? expanded, bool? mixed, bool? selected, bool? toggled, required Widget Function(BuildContext, CruxPressState) builder, required void Function()? onPressed, void Function(bool)? onFocusChange})
   createState() -> State<CruxPressable>
   final autofocus: bool
   final builder: Widget Function(BuildContext, CruxPressState)
   final button: bool
+  final checked: bool?
   final expanded: bool?
   final focusNode: FocusNode?
+  final inMutuallyExclusiveGroup: bool
+  final mixed: bool?
   final onFocusChange: void Function(bool)?
   final onPressed: void Function()?
   final selected: bool?

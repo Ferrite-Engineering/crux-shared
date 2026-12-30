@@ -3,10 +3,12 @@
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_a11y/crux_a11y_testing.dart';
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxCheckbox, CruxDesktopTokens;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:crux_settings_ui/src/crux_form_row.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A form with every kind of row: a field, a dropdown, a switch and a
@@ -91,6 +93,47 @@ void main() {
     await tester.pumpWidget(_app(const _Form()));
     expect(find.byType(CruxSwitch), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
+  });
+
+  for (final desktop in <bool>[true, false]) {
+    testWidgets('a checkbox row draws a CruxCheckbox '
+        '(${desktop ? 'desktop' : 'phone'})', (tester) async {
+      await tester.pumpWidget(_app(const _Form(), desktop: desktop));
+      expect(find.byType(CruxCheckbox), findsOneWidget);
+      expect(find.byType(Checkbox), findsNothing);
+      final box = tester.widget<CruxCheckbox>(find.byType(CruxCheckbox));
+      expect(box.value, isFalse);
+      expect(box.tristate, isFalse);
+      // On desktop the 16 px box lines up with the label's first line.
+      if (desktop) {
+        expect(
+          tester.getTopLeft(find.byType(CruxCheckbox)).dy,
+          tester.getTopLeft(find.text('Snap to nearest edge')).dy,
+        );
+      }
+    });
+  }
+
+  testWidgets('Space toggles a checkbox row', (tester) async {
+    await tester.pumpWidget(_app(const _Form()));
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    final drawn = find.descendant(
+      of: find.byType(CruxCheckbox),
+      matching: find.byType(CustomPaint),
+    );
+    Focus.of(tester.element(drawn.first)).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(
+      tester.widget<CruxFormRow>(find.byKey(const Key('snap'))).value,
+      isTrue,
+    );
   });
 
   testWidgets('a phone toggle row keeps the Material switch, stacked', (

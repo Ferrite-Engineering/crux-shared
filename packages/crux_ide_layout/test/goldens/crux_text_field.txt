@@ -1,0 +1,4 @@
+# Tab walk: 3 stops, cycles
+1. Signal Signal name edit
+2. Token edit •••
+3. Width edit
