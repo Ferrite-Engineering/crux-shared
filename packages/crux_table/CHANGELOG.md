@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Columns known only at run time.** The column type parameter `C` is
+  widened from `Enum` to `Object` on `CruxTableColumns`, `CruxColumnLayout`,
+  `CruxColumnLayoutCodec`, `CruxColumnLayoutNotifier`,
+  `CruxColumnLayoutProviders`, `CruxColumnResizeController`,
+  `CruxTableHeader` and `CruxTableHeaderCellBuilder`, so a table whose
+  columns come from the data (one per decoder field) uses `String` columns.
+  New `cruxTableColumnName(column)` names a column for storage and keys: an
+  enum's `name` (unchanged), otherwise `toString()`. `cruxTableHeaderKey`
+  and `cruxTableResizeKey` take any column. Source-compatible: every enum
+  table compiles and stores under the same names; the API snapshot lines
+  change only in their bound.
+- **`CruxSortableHeaderCell.semanticsValue`**, optional: the cell's spoken
+  value, such as the sort direction on the sorted column. Without it the
+  cell has no value, as before.
+
 - **Export namespace narrowed by 5 symbols.** `CruxColumnResizeHandle`, `cruxTableResizeKey`, `kCruxTableMinColumnWidth`, `kCruxTableResizeHandleWidth`, `kCruxTableSortArrowSize` left the barrel. No product build and no other package referenced them, so none was deprecated first; the declarations are unchanged and stay under `lib/src/`.
 
 - **A sorted column narrower than its arrow no longer overflows.**

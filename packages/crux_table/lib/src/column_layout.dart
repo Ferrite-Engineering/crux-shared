@@ -22,8 +22,14 @@ import 'package:flutter/foundation.dart';
 ///
 /// A fixed-width column (a check box) is not listed here; it sits beside the
 /// weighted ones and takes no part in the layout.
+///
+/// A table whose columns are known only at run time (one per field the data
+/// reports) has no enum to name them: it uses `String` columns, built when
+/// the data arrives, with equal names meaning equal columns. A column's
+/// stored and keyed name is [cruxTableColumnName]: an enum's `name`,
+/// otherwise its `toString()`, which must be stable and unique in the set.
 @immutable
-class CruxTableColumns<C extends Enum> {
+class CruxTableColumns<C extends Object> {
   /// Creates the column set. Every column in [columns] needs an entry in
   /// [defaultWeights]; [CruxColumnLayout] asserts it.
   const CruxTableColumns({
@@ -76,7 +82,7 @@ class CruxTableColumns<C extends Enum> {
 /// columns ([resize]), which keeps the total, and so every other column,
 /// unchanged.
 @immutable
-class CruxColumnLayout<C extends Enum> {
+class CruxColumnLayout<C extends Object> {
   /// Creates a layout from [weights]. A column missing from [weights], or
   /// carrying a weight that is not a positive finite number, takes its
   /// default.

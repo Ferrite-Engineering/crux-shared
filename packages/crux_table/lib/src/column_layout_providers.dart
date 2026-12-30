@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 ///
 /// [CruxColumnLayoutNotifier] implements it, so a host hands its notifier to
 /// the header; a host without Riverpod, or a test, supplies its own.
-abstract interface class CruxColumnResizeController<C extends Enum> {
+abstract interface class CruxColumnResizeController<C extends Object> {
   /// Drags the divider after [column] by [dx] pixels in a table whose
   /// resizable columns span [tableWidth] pixels. Not saved until [commit].
   void resize(C column, double dx, double tableWidth);
@@ -28,7 +28,7 @@ abstract interface class CruxColumnResizeController<C extends Enum> {
 }
 
 /// Notifier backing [CruxColumnLayoutProviders.layout].
-class CruxColumnLayoutNotifier<C extends Enum>
+class CruxColumnLayoutNotifier<C extends Object>
     extends Notifier<CruxColumnLayout<C>>
     implements CruxColumnResizeController<C> {
   /// Creates the notifier for its providers. Constructed by
@@ -89,7 +89,7 @@ class CruxColumnLayoutNotifier<C extends Enum>
 ///   shows the same columns, and a width the user dragged in one is the
 ///   width they want in the next. Its notifier is the
 ///   [CruxColumnResizeController] the header's dividers drive.
-class CruxColumnLayoutProviders<C extends Enum> {
+class CruxColumnLayoutProviders<C extends Object> {
   /// Creates the providers for [columns], persisting under [prefsKey]. [name]
   /// names the providers for the Riverpod devtools.
   CruxColumnLayoutProviders({

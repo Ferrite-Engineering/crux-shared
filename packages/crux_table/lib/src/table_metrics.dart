@@ -25,13 +25,18 @@ const double kCruxTableSortArrowSize = 18;
 /// The width of the drag target on a header cell's right edge.
 const double kCruxTableResizeHandleWidth = 8;
 
+/// The name a column is stored and keyed under: an enum's `name`, otherwise
+/// its `toString()` (a `String` column is its own name).
+String cruxTableColumnName(Object column) =>
+    column is Enum ? column.name : column.toString();
+
 /// The key of the header cell for [column] in the table named [tableId]:
-/// `<tableId>Header-<column>`. The products' widget tests find header cells
-/// by this convention.
-Key cruxTableHeaderKey(String tableId, Enum column) =>
-    ValueKey<String>('${tableId}Header-${column.name}');
+/// `<tableId>Header-<column>`, the column named by [cruxTableColumnName].
+/// The products' widget tests find header cells by this convention.
+Key cruxTableHeaderKey(String tableId, Object column) =>
+    ValueKey<String>('${tableId}Header-${cruxTableColumnName(column)}');
 
 /// The key of the resize handle after [column] in the table named [tableId]:
 /// `<tableId>Resize-<column>`.
-Key cruxTableResizeKey(String tableId, Enum column) =>
-    ValueKey<String>('${tableId}Resize-${column.name}');
+Key cruxTableResizeKey(String tableId, Object column) =>
+    ValueKey<String>('${tableId}Resize-${cruxTableColumnName(column)}');

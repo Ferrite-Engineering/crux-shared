@@ -3,7 +3,8 @@
 The table model two products arrived at separately and now share: a sortable
 header over a virtualized list, columns sized by weight and resizable by dragging
 the dividers between them, widths that persist, and body cells with a hover-only
-tooltip. Generic over the host's column enum.
+tooltip. Generic over the host's column type: an enum, or `String` when the
+columns are known only at run time.
 
 ## What the host keeps
 
@@ -72,6 +73,31 @@ The header's dividers carry the key `cruxTableResizeKey('results', column)`
 (`resultsResize-name`), and the header cells the key the host gives them
 (`resultsHeader-name`), so the host's widget tests find them by the convention
 they already use.
+
+`CruxSortableHeaderCell.semanticsValue` gives a header cell a spoken value, such
+as the sort direction on the sorted column, in the host's own words.
+
+## Columns known only at run time
+
+A table whose columns come from the data (one per field a decoder reports) has
+no enum to name them. It builds a `CruxTableColumns<String>` when the data
+arrives; two sets built from the same names are equal, so a rebuild keeps the
+layout. A column is stored and keyed under `cruxTableColumnName(column)`: an
+enum's `name`, otherwise its `toString()`, so string names must be unique in the
+set. Such a table usually keeps one layout per data source and persists each
+through its own `CruxColumnLayoutCodec<String>` key, rather than through the
+app-wide `CruxColumnLayoutProviders`.
+
+```dart
+final columns = CruxTableColumns<String>(
+  columns: ['time', ...fieldNames.map((f) => 'field:$f')],
+  defaultWeights: {'time': 1.2, for (final f in fieldNames) 'field:$f': 1},
+);
+final codec = CruxColumnLayoutCodec<String>(
+  prefsKey: 'myapp.fieldColumns.$sourceId',
+  columns: columns,
+);
+```
 
 ## Rules the shared widgets pin
 

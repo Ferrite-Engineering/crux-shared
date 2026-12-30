@@ -7,7 +7,7 @@
 # disappears or changes shape is a breaking change for all four
 # products; a line that appears is new public surface to justify.
 
-class CruxColumnLayout<C extends Enum>
+class CruxColumnLayout<C extends Object>
   CruxColumnLayout(CruxTableColumns<C> columns, Map<C, double> weights)
   ==(Object other) -> bool
   final columns: CruxTableColumns<C>
@@ -18,19 +18,19 @@ class CruxColumnLayout<C extends Enum>
   get totalWeight -> double
   resize(C column, double dx, double tableWidth) -> CruxColumnLayout<C>
   toString() -> String
-class CruxColumnLayoutCodec<C extends Enum> implements SettingsCodec<CruxColumnLayout<C>>
+class CruxColumnLayoutCodec<C extends Object> implements SettingsCodec<CruxColumnLayout<C>>
   const CruxColumnLayoutCodec({required CruxTableColumns<C> columns, required String prefsKey})
   final columns: CruxTableColumns<C>
   final prefsKey: String
   load(SharedPreferences prefs) -> Future<CruxColumnLayout<C>>
   save(SharedPreferences prefs, CruxColumnLayout<C> settings) -> Future<void>
-class CruxColumnLayoutNotifier<C extends Enum> extends Notifier<CruxColumnLayout<C>> implements CruxColumnResizeController<C>
+class CruxColumnLayoutNotifier<C extends Object> extends Notifier<CruxColumnLayout<C>> implements CruxColumnResizeController<C>
   CruxColumnLayoutNotifier(CruxColumnLayoutProviders<C> _providers)
   build() -> CruxColumnLayout<C>
   commit() -> void
   reset() -> void
   resize(C column, double dx, double tableWidth) -> void
-class CruxColumnLayoutProviders<C extends Enum>
+class CruxColumnLayoutProviders<C extends Object>
   CruxColumnLayoutProviders({required CruxTableColumns<C> columns, required String name, required String prefsKey})
   final codec: CruxColumnLayoutCodec<C>
   final columns: CruxTableColumns<C>
@@ -39,16 +39,17 @@ class CruxColumnLayoutProviders<C extends Enum>
   final settingsService: Provider<SettingsService<CruxColumnLayout<C>>>
   launchOverride(CruxColumnLayout<C> loaded) -> Override
   load({SettingsService<CruxColumnLayout<C>>? service}) -> Future<CruxColumnLayout<C>>
-interface abstract class CruxColumnResizeController<C extends Enum>
+interface abstract class CruxColumnResizeController<C extends Object>
   commit() -> void
   reset() -> void
   resize(C column, double dx, double tableWidth) -> void
 class CruxSortableHeaderCell extends StatelessWidget
-  const CruxSortableHeaderCell({Key? key, bool ascending, bool sorted, required String label, required void Function() onTap})
+  const CruxSortableHeaderCell({Key? key, String? semanticsValue, bool ascending, bool sorted, required String label, required void Function() onTap})
   build(BuildContext context) -> Widget
   final ascending: bool
   final label: String
   final onTap: void Function()
+  final semanticsValue: String?
   final sorted: bool
 class CruxTableCell extends StatelessWidget
   const CruxTableCell({Key? key, String? tooltip, TextStyle? style, Widget? annotation, required String text, required int flex})
@@ -60,7 +61,7 @@ class CruxTableCell extends StatelessWidget
   final tooltip: String?
   static const annotationGap: double
   static const minTextWidth: double
-class CruxTableColumns<C extends Enum>
+class CruxTableColumns<C extends Object>
   const CruxTableColumns({double minColumnWidth, required List<C> columns, required Map<C, double> defaultWeights})
   ==(Object other) -> bool
   final columns: List<C>
@@ -71,7 +72,7 @@ class CruxTableColumns<C extends Enum>
   isLast(C column) -> bool
   isResizable(C column) -> bool
   toString() -> String
-class CruxTableHeader<C extends Enum> extends StatelessWidget
+class CruxTableHeader<C extends Object> extends StatelessWidget
   const CruxTableHeader({CruxColumnResizeController<C>? controller, Key? key, List<Widget> leading, double height, required CruxColumnLayout<C> layout, required String tableId, required Widget Function(BuildContext, C) cellBuilder})
   build(BuildContext context) -> Widget
   final cellBuilder: Widget Function(BuildContext, C)
@@ -80,7 +81,8 @@ class CruxTableHeader<C extends Enum> extends StatelessWidget
   final layout: CruxColumnLayout<C>
   final leading: List<Widget>
   final tableId: String
-typedef CruxTableHeaderCellBuilder<C extends Enum> = Widget Function(BuildContext, C)
-cruxTableHeaderKey(String tableId, Enum column) -> Key
+typedef CruxTableHeaderCellBuilder<C extends Object> = Widget Function(BuildContext, C)
+cruxTableColumnName(Object column) -> String
+cruxTableHeaderKey(String tableId, Object column) -> Key
 get kCruxTableCellPadding -> double
 get kCruxTableRowHeight -> double

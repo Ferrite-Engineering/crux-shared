@@ -25,6 +25,7 @@ class CruxSortableHeaderCell extends StatelessWidget {
     required this.onTap,
     this.sorted = false,
     this.ascending = true,
+    this.semanticsValue,
     super.key,
   });
 
@@ -41,6 +42,11 @@ class CruxSortableHeaderCell extends StatelessWidget {
   /// The sort direction shown when [sorted].
   final bool ascending;
 
+  /// What a screen reader hears as the cell's value, such as the sort
+  /// direction on the sorted column ("sorted descending"), in the host's
+  /// locale. `null` gives the cell no value; the arrow itself is not spoken.
+  final String? semanticsValue;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -48,6 +54,7 @@ class CruxSortableHeaderCell extends StatelessWidget {
     return Semantics(
       button: true,
       container: true,
+      value: semanticsValue,
       child: InkWell(
         onTap: onTap,
         child: Padding(

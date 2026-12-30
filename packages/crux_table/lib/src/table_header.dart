@@ -9,7 +9,7 @@ import 'package:crux_table/src/table_metrics.dart';
 
 /// Builds the header cell for one column: usually a `CruxSortableHeaderCell`
 /// keyed with `cruxTableHeaderKey`.
-typedef CruxTableHeaderCellBuilder<C extends Enum> =
+typedef CruxTableHeaderCellBuilder<C extends Object> =
     Widget Function(BuildContext context, C column);
 
 /// The header row above a table's virtualized list.
@@ -24,7 +24,7 @@ typedef CruxTableHeaderCellBuilder<C extends Enum> =
 ///
 /// The body rows read the same [layout] and use `flexOf` for their cells, so
 /// a drag on a divider moves the header and every row together.
-class CruxTableHeader<C extends Enum> extends StatelessWidget {
+class CruxTableHeader<C extends Object> extends StatelessWidget {
   /// Creates the header for the table named [tableId].
   const CruxTableHeader({
     required this.tableId,

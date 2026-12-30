@@ -15,7 +15,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 ///
 /// Give it `cruxTableResizeKey(tableId, column)` as its key, as
 /// `CruxTableHeader` does.
-class CruxColumnResizeHandle<C extends Enum> extends StatelessWidget {
+class CruxColumnResizeHandle<C extends Object> extends StatelessWidget {
   /// Creates the handle after [column].
   const CruxColumnResizeHandle({
     required this.column,

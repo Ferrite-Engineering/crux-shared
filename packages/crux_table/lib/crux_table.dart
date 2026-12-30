@@ -5,9 +5,11 @@
 ///
 /// A sortable header over a virtualized list, columns sized by weight and
 /// resizable by dragging the dividers between them, widths that persist, and
-/// body cells with a hover-only tooltip. Generic over the host's column enum
-/// `C`, so each product keeps its own columns, default weights, preference
-/// key and row widget, and shares everything else:
+/// body cells with a hover-only tooltip. Generic over the host's column type
+/// `C`, usually an enum, or `String` for a column set known only at run time
+/// (named by `cruxTableColumnName`), so each product keeps its own columns,
+/// default weights, preference key and row widget, and shares everything
+/// else:
 ///
 /// - `CruxTableColumns<C>` / `CruxColumnLayout<C>` — the column set with its
 ///   default weights and minimum width, and a layout of weights over it
