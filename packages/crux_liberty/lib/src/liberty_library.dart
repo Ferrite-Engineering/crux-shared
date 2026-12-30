@@ -481,6 +481,14 @@ class LibertyStorage {
   };
 }
 
+Map<String, LibertyPortDirection> _pgDirectionsOf(List<LibertyPgPin> pins) =>
+    <String, LibertyPortDirection>{
+      for (final pin in pins)
+        if (pin.direction case final direction?)
+          if (direction != LibertyPinDirection.internal)
+            pin.name: LibertyPortDirection.values.byName(direction.name),
+    };
+
 /// One `cell` group: its name and its ports in declaration order, and the
 /// parts of its data sheet the suite reads: the function of each output
 /// pin, which pins are clocks and which are tri-state, the type of each
@@ -505,6 +513,7 @@ class LibertyCell {
     List<LibertyPin> pins = const <LibertyPin>[],
     List<LibertyPgPin> pgPinDetails = const <LibertyPgPin>[],
     List<LibertyGroup> groups = const <LibertyGroup>[],
+    Map<String, LibertyPortDirection>? pgPinDirections,
   }) : ports = List<LibertyPort>.unmodifiable(ports),
        functions = Map<String, String>.unmodifiable(functions),
        clockPins = List<String>.unmodifiable(clockPins),
@@ -514,12 +523,24 @@ class LibertyCell {
        attributeLines = Map<String, int>.unmodifiable(attributeLines),
        pins = List<LibertyPin>.unmodifiable(pins),
        pgPinDetails = List<LibertyPgPin>.unmodifiable(pgPinDetails),
-       groups = List<LibertyGroup>.unmodifiable(groups);
+       groups = List<LibertyGroup>.unmodifiable(groups),
+       pgPinDirections = Map<String, LibertyPortDirection>.unmodifiable(
+         pgPinDirections ?? _pgDirectionsOf(pgPinDetails),
+       );
 
   /// Decodes a cell written by [toJson].
   factory LibertyCell.fromJson(Map<String, Object?> json) {
     final storage = json['storage'];
+    final directions = json['pg_dir'] as Map<String, Object?>?;
     return LibertyCell(
+      pgPinDirections: directions == null
+          ? null
+          : <String, LibertyPortDirection>{
+              for (final entry in directions.entries)
+                entry.key: LibertyPortDirection.values.byName(
+                  entry.value! as String,
+                ),
+            },
       name: json['name']! as String,
       ports: <LibertyPort>[
         for (final port in json['ports']! as List<Object?>)
@@ -584,6 +605,14 @@ class LibertyCell {
   /// `primary_ground`, `nwell`, ...) or `null` when it declares none.
   final Map<String, String?> pgPins;
 
+  /// The `direction` each `pg_pin` declares, by name, for the pins that
+  /// declare `input`, `output` or `inout`; a pin with no direction, or
+  /// another value, is absent. An `output` `pg_pin` is the switched rail a
+  /// power switch or regulator cell drives. The Verilog port of every
+  /// `pg_pin` stays [LibertyPortDirection.inout] in [ports] whatever this
+  /// says. Unlike [pgPinDetails], [withoutDetails] keeps it.
+  final Map<String, LibertyPortDirection> pgPinDirections;
+
   /// The cell's single `ff` or `latch` group, or `null`.
   final LibertyStorage? storage;
 
@@ -641,9 +670,9 @@ class LibertyCell {
 
   /// This cell with only its interface and the data-sheet fields a
   /// schematic draws ([name], [ports], [area], [functions], [clockPins],
-  /// [threeStatePins], [pgPins], [storage] without its details and
-  /// [hasOtherStorage]): no [line], [attributes], [pins], [pgPinDetails]
-  /// or [groups]. See [LibertyLibrary.withoutDetails].
+  /// [threeStatePins], [pgPins], [pgPinDirections], [storage] without its
+  /// details and [hasOtherStorage]): no [line], [attributes], [pins],
+  /// [pgPinDetails] or [groups]. See [LibertyLibrary.withoutDetails].
   LibertyCell withoutDetails() => LibertyCell(
     name: name,
     ports: ports,
@@ -652,6 +681,7 @@ class LibertyCell {
     clockPins: clockPins,
     threeStatePins: threeStatePins,
     pgPins: pgPins,
+    pgPinDirections: pgPinDirections,
     storage: storage?.withoutDetails(),
     hasOtherStorage: hasOtherStorage,
   );
@@ -665,6 +695,11 @@ class LibertyCell {
     if (clockPins.isNotEmpty) 'clocks': clockPins,
     if (threeStatePins.isNotEmpty) 'three_state': threeStatePins,
     if (pgPins.isNotEmpty) 'pg': pgPins,
+    if (pgPinDirections.isNotEmpty)
+      'pg_dir': <String, String>{
+        for (final entry in pgPinDirections.entries)
+          entry.key: entry.value.name,
+      },
     if (storage != null) 'storage': storage!.toJson(),
     if (hasOtherStorage) 'other_storage': true,
     if (line != null) 'line': line,

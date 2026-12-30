@@ -2,6 +2,9 @@
 
 ## 0.1.0
 
+- `LibertyCell.pgPinDirections`: the `direction` each `pg_pin` declares
+  (`input`, `output`, `inout`), kept by `withoutDetails()` and in the cache
+  form (`pg_dir`).
 - Initial release, lifted out of NetCrux: `LibertyParser`,
   `LibertyLibrary`, `LibertyCell`, `LibertyPort`, `LibertyStorage`,
   `LibertyParseException`, and the function grammar (`LibertyExpression`,

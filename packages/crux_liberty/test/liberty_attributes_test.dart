@@ -549,4 +549,50 @@ library (s) {
       expect(LibertyLibrary.fromJson(slim.toJson()).toJson(), slim.toJson());
     });
   });
+
+  group('pg_pin direction map', () {
+    const text = '''
+library (pgdir) {
+  cell (HDR) {
+    pg_pin (VPWR) { pg_type : primary_power ; direction : input ; }
+    pg_pin (VGND) { pg_type : primary_ground ; }
+    pg_pin (VVDD) { pg_type : internal_power ; direction : OUTPUT ; }
+    pg_pin (VX) { direction : internal ; }
+  }
+  cell (TIE) {
+    pg_pin (VDD) { direction : inout ; pg_type : primary_power ; }
+  }
+}
+''';
+    final lib = LibertyParser.parseString(text, path: 'pgdir.lib');
+    final hdr = lib.cells.firstWhere((c) => c.name == 'HDR');
+
+    test('keeps input, output and inout; a missing or other one is absent', () {
+      expect(hdr.pgPinDirections, <String, LibertyPortDirection>{
+        'VPWR': LibertyPortDirection.input,
+        'VVDD': LibertyPortDirection.output,
+      });
+      expect(
+        lib.cells.firstWhere((c) => c.name == 'TIE').pgPinDirections,
+        <String, LibertyPortDirection>{'VDD': LibertyPortDirection.inout},
+      );
+    });
+
+    test('withoutDetails and the cache form keep it', () {
+      final slim = lib.withoutDetails().cells.first;
+      expect(slim.pgPinDetails, isEmpty);
+      expect(slim.pgPinDirections, hdr.pgPinDirections);
+      final back = LibertyLibrary.fromJson(lib.withoutDetails().toJson());
+      expect(back.cells.first.pgPinDirections, hdr.pgPinDirections);
+    });
+
+    test('a cache entry without directions reads as none', () {
+      final cell = LibertyCell.fromJson(const <String, Object?>{
+        'name': 'OLD',
+        'ports': <Object?>[],
+        'pg': <String, Object?>{'VDD': 'primary_power'},
+      });
+      expect(cell.pgPinDirections, isEmpty);
+    });
+  });
 }
