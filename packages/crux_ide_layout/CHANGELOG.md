@@ -64,11 +64,12 @@ increments that built it. Changes from here on get their own entries.
 - **New: `CruxListRow`, the owned list row.** 24 px for one line
   (`CruxDesktopTokens.rowHeight`) and 40 px with a `subtitle`
   (`twoLineRowHeight`), held by the row itself, each line one line and
-  ellipsized; a 16 px `leading` glyph in a 20 px slot, `trailing`, 8 px
+  ellipsized; a 16 px `leading` glyph in a 20 px slot, `trailing` (a text
+  or glyph there takes the subtitle's style and a 16 px glyph size), 8 px
   gaps and `padding`. A tappable row (`onTap`) is a Tab stop that Space and
   Enter activate and takes a 6 % hover and 12 % press overlay; a `selected`
-  row the selected segment's fill and label colour; `enabled: false` draws
-  the text at 38 %. One semantics node per row (title and subtitle read
+  row the selected segment's fill and label colour on every part;
+  `enabled: false` draws the text and glyphs at 38 %. One semantics node per row (title and subtitle read
   together, a button when tappable, selected when selected); a trailing
   control keeps its own node. The focus ring is drawn inside the row.
 

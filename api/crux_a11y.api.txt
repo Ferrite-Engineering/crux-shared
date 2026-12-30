@@ -106,10 +106,12 @@ class CruxSlider extends StatelessWidget
   final value: double
 class CruxSliderOverlayShape extends SliderComponentShape
   const CruxSliderOverlayShape({double height, double ringWidth, double thumbRadius})
+  ==(Object other) -> bool
   final height: double
   final ringWidth: double
   final thumbRadius: double
   get discRadius -> double
+  get hashCode -> int
   get ringRadius -> double
   getPreferredSize(bool isEnabled, bool isDiscrete) -> Size
   paint(PaintingContext context, Offset center, {required Animation<double> activationAnimation, required Animation<double> enableAnimation, required RenderBox parentBox, required Size sizeWithOverflow, required SliderThemeData sliderTheme, required TextDirection textDirection, required TextPainter labelPainter, required bool isDiscrete, required double textScaleFactor, required double value}) -> void

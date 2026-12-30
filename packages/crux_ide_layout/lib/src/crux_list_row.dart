@@ -25,8 +25,9 @@ const double kCruxListRowGap = 8;
 ///   when the platform's text scale needs it. The title is 13 px
 ///   `onSurface`, the subtitle 12 px `onSurfaceVariant`, each one line,
 ///   ellipsized. A [leading] glyph of 16 px in a slot at least 20 px wide;
-///   [trailing] at the end; 8 px between the parts and 8 px each side
-///   ([padding]). No border: a list of rows reads as one surface. A
+///   [trailing] at the end, whose text and glyphs take the subtitle's
+///   style unless they draw their own; 8 px between the parts and 8 px
+///   each side ([padding]). No border: a list of rows reads as one surface. A
 ///   tappable row takes a 6 % `onSurface` overlay on hover and 12 % on
 ///   press; a [selected] row the selected segment's fill.
 /// - **Keyboard.** A row with [onTap] is a Tab stop; Space and Enter
@@ -37,8 +38,8 @@ const double kCruxListRowGap = 8;
 /// - **Screen reader.** One node per row: the title and subtitle are read
 ///   together; a button when [onTap] is given; selected when [selected]. A
 ///   trailing control keeps its own node.
-/// - **Disabled** when [enabled] is false: the text at 38 %, no hover, no
-///   focus, no tap.
+/// - **Disabled** when [enabled] is false: the text, the leading glyph and
+///   a trailing value or glyph at 38 %, no hover, no focus, no tap.
 class CruxListRow extends StatefulWidget {
   /// Creates a row.
   const CruxListRow({
@@ -65,7 +66,10 @@ class CruxListRow extends StatefulWidget {
   /// colour of its own takes the row's.
   final Widget? leading;
 
-  /// A widget at the end: a value, a glyph or a control.
+  /// A widget at the end: a value, a glyph or a control. A [Text] or an
+  /// [Icon] with no style of its own takes the subtitle's size and colour
+  /// (the 16 px glyph size for an [Icon]), so it follows the selected and
+  /// disabled states; a control that draws its own colours keeps them.
   final Widget? trailing;
 
   /// Whether the row is the selected one.
@@ -122,6 +126,14 @@ class _CruxListRowState extends State<CruxListRow> {
     final look = cruxListRowLook(style, state, selected: widget.selected);
     final twoLine = widget.subtitle != null;
     final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    final secondaryText = style.value.copyWith(
+      fontSize: tokens.secondaryFontSize,
+      color: look.secondary,
+    );
+    final secondaryGlyph = IconThemeData(
+      size: kCruxListRowGlyphSize,
+      color: look.secondary,
+    );
 
     final text = Column(
       mainAxisSize: MainAxisSize.min,
@@ -136,10 +148,7 @@ class _CruxListRowState extends State<CruxListRow> {
         ),
         if (twoLine)
           DefaultTextStyle(
-            style: style.value.copyWith(
-              fontSize: tokens.secondaryFontSize,
-              color: look.secondary,
-            ),
+            style: secondaryText,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.ellipsis,
@@ -169,10 +178,7 @@ class _CruxListRowState extends State<CruxListRow> {
                   minWidth: kCruxListRowLeadingWidth,
                 ),
                 child: IconTheme.merge(
-                  data: IconThemeData(
-                    size: kCruxListRowGlyphSize,
-                    color: look.secondary,
-                  ),
+                  data: secondaryGlyph,
                   child: Center(widthFactor: 1, child: widget.leading),
                 ),
               ),
@@ -181,7 +187,15 @@ class _CruxListRowState extends State<CruxListRow> {
             Expanded(child: text),
             if (widget.trailing != null) ...<Widget>[
               const SizedBox(width: kCruxListRowGap),
-              widget.trailing!,
+              // A trailing value or glyph follows the row's state like the
+              // subtitle; a control that draws its own colours ignores both.
+              IconTheme.merge(
+                data: secondaryGlyph,
+                child: DefaultTextStyle.merge(
+                  style: secondaryText,
+                  child: widget.trailing!,
+                ),
+              ),
             ],
           ],
         ),

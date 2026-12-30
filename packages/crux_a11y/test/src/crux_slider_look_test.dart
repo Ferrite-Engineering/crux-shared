@@ -98,6 +98,25 @@ void main() {
     }
   });
 
+  group('CruxSliderOverlayShape', () {
+    test('equal by value, so a rebuilt slider theme is unchanged', () {
+      // A runtime ring width, as the theme and the slider build it.
+      final ringWidth = <double>[1.5].single;
+      final a = CruxSliderOverlayShape(ringWidth: ringWidth);
+      final b = CruxSliderOverlayShape(ringWidth: ringWidth);
+      expect(identical(a, b), isFalse);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(
+        SliderThemeData(overlayShape: a),
+        SliderThemeData(overlayShape: b),
+      );
+      expect(a, isNot(const CruxSliderOverlayShape(ringWidth: 2.5)));
+      expect(a, isNot(const CruxSliderOverlayShape(thumbRadius: 8)));
+      expect(a, isNot(const CruxSliderOverlayShape(height: 30)));
+    });
+  });
+
   group('under the desktop theme', () {
     for (final brightness in Brightness.values) {
       testWidgets('${brightness.name}: Tab draws the ring; a click neither '

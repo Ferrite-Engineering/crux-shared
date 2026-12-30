@@ -18,7 +18,8 @@
   Material's, hosted in its own `Overlay` as before, so its keyboard, drag
   and slider semantics are unchanged; under any other theme it is the stock
   slider. `kCruxSliderHeight` (24) and `kCruxSliderThumbRadius` (6) are the
-  sizes the shape and the theme use.
+  sizes the shape and the theme use. `CruxSliderOverlayShape` is equal by
+  value, so a slider theme rebuilt with the same sizes is unchanged.
 
 - **`CruxPressable`: `toggled` and `button`.** A pressable can carry a
   switch's toggled state and leave the button flag off (`button: false`), so

@@ -236,4 +236,17 @@ class CruxSliderOverlayShape extends SliderComponentShape {
     }
     canvas.drawCircle(center, discRadius, Paint()..color = color);
   }
+
+  // Built at runtime (the ring width follows high contrast), so equality by
+  // value keeps a rebuilt SliderTheme from reporting a change and repainting.
+  @override
+  bool operator ==(Object other) =>
+      other is CruxSliderOverlayShape &&
+      other.runtimeType == runtimeType &&
+      other.thumbRadius == thumbRadius &&
+      other.height == height &&
+      other.ringWidth == ringWidth;
+
+  @override
+  int get hashCode => Object.hash(thumbRadius, height, ringWidth);
 }

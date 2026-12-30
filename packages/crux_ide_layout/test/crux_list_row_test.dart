@@ -3,7 +3,8 @@
 
 // Expected colours come from the Crux Desktop list-row spec, written out
 // here from the ColorScheme roles: a transparent face with an `onSurface`
-// title and an `onSurfaceVariant` subtitle and leading glyph at rest;
+// title and an `onSurfaceVariant` subtitle, leading glyph and trailing
+// text or glyph at rest;
 // `onSurface` at 6 % on hover and 12 % on press; selected, the selected
 // segment's fill (`secondaryContainer` dark, `secondaryFixedDim` light) with
 // its label colour for every line; disabled, the text at 38 %.
@@ -181,6 +182,13 @@ void main() {
                     leading: const Icon(Icons.description_outlined),
                     title: const Text('counter.v'),
                     subtitle: const Text('rtl/counter.v'),
+                    trailing: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text('42 lines'),
+                        Icon(Icons.chevron_right),
+                      ],
+                    ),
                     selected: selected,
                     enabled: state != _State.disabled,
                     onTap: () {},
@@ -211,6 +219,20 @@ void main() {
                 want.secondary,
                 reason: 'leading',
               );
+              expect(
+                _textColor(tester, '42 lines'),
+                want.secondary,
+                reason: 'trailing text',
+              );
+              final trailingGlyph = IconTheme.of(
+                tester.element(find.byIcon(Icons.chevron_right)),
+              );
+              expect(
+                trailingGlyph.color,
+                want.secondary,
+                reason: 'trailing glyph',
+              );
+              expect(trailingGlyph.size, 16, reason: 'trailing glyph size');
               expect(_ring(tester).focused, state == _State.focused);
               await end();
             });
@@ -362,6 +384,9 @@ void main() {
           ),
         ),
       );
+      // The button draws its own 18 px glyph; the row's 16 px trailing
+      // style does not reach it.
+      expect(IconTheme.of(tester.element(find.byIcon(Icons.close))).size, 18);
       await tester.tap(find.byType(CruxIconButton));
       await tester.pumpAndSettle();
       expect(buttonTaps, 1);
