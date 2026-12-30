@@ -213,8 +213,13 @@ class _CruxResizablePaneRowState extends State<CruxResizablePaneRow> {
                           // The first pane is on the right in RTL, so a
                           // drag to the left widens it.
                           final dx = rtl ? -details.delta.dx : details.delta.dx;
+                          // Accumulate from state, not from the width this
+                          // closure captured at the last build: several move
+                          // events can arrive before the next frame rebuilds.
                           setState(() {
-                            final next = (startWidth + dx) / usable;
+                            final current =
+                                _fraction.clamp(minFrac, maxFrac) * usable;
+                            final next = (current + dx) / usable;
                             _fraction = next.clamp(minFrac, maxFrac);
                           });
                         }

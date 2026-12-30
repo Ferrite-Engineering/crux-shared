@@ -163,9 +163,9 @@ class MyAppRoot extends StatelessWidget {
   (panel visibility, statistics-strip visibility, …) that don't justify
   a schema-version bump. Unknown keys round-trip safely.
 - `splitFraction` (optional) is the first pane's share of the split row,
-  written only while the workspace has two panes and a ratio other than the
-  even split. A missing, non-numeric or out-of-range value reads as the even
-  split rather than failing the load.
+  written only while the workspace has two panes and a stored ratio (a
+  double-click reset clears it). A missing, non-numeric or out-of-range value
+  reads as the even split rather than failing the load.
 - Invariants enforced by the constructor: 1 or 2 panes, unique tab ids,
   every `WorkspaceTab.paneId` references one of `panes`, every
   `WorkspacePane.activeTabId` references a tab hosted in that pane, and

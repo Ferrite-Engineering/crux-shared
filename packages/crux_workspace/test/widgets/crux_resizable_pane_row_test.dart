@@ -133,6 +133,29 @@ void main() {
     expect(_width(tester, _first), lessThan(500));
   });
 
+  testWidgets('moves that arrive within one frame all count', (tester) async {
+    // A high-poll mouse can deliver several move events before the next
+    // frame rebuilds the row; each must add to the last, not restart from
+    // the width of the last build.
+    await _pump(tester);
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_splitter)),
+      kind: PointerDeviceKind.mouse,
+    );
+    // Past the drag slop, then measure from where the panes are.
+    await gesture.moveBy(const Offset(20, 0));
+    await tester.pump();
+    final before = _width(tester, _first);
+
+    await gesture.moveBy(const Offset(50, 0));
+    await gesture.moveBy(const Offset(50, 0));
+    await tester.pump();
+    expect(_width(tester, _first), before + 100);
+
+    await gesture.up();
+    await tester.pump(kDoubleTapTimeout);
+  });
+
   testWidgets('neither pane goes below 240 dp', (tester) async {
     final reported = <double?>[];
     await _pump(tester, onFractionChanged: reported.add);
