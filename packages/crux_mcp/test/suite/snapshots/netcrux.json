@@ -97,6 +97,49 @@
       }
     },
     {
+      "name": "render",
+      "description": "Draw cones, nets or instances to an SVG, as the app does.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "top": {
+            "type": "string"
+          },
+          "cone": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "net": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "instance": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "svg": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "design",
+          "svg"
+        ]
+      }
+    },
+    {
       "name": "cone",
       "description": "Pro. The cone of influence of a cell or net within its module: the cells that drive it (fanin) or that it drives (fanout), to a depth. Structural; reads no waveform.",
       "inputSchema": {
