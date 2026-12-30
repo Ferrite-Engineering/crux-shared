@@ -131,11 +131,13 @@ void main() {
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
 
-      final button = tester.widget<FilledButton>(find.byType(FilledButton));
-      expect(
-        button.style?.backgroundColor?.resolve(const <WidgetState>{}),
-        colorScheme.error,
+      final face = tester.widget<Container>(
+        find.descendant(
+          of: find.widgetWithText(CruxButton, 'Delete'),
+          matching: find.byType(Container),
+        ),
       );
+      expect((face.decoration! as BoxDecoration).color, colorScheme.error);
     });
 
     testWidgets('confirm resolves true', (tester) async {

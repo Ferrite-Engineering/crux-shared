@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/src/crux_desktop_tokens.dart';
+import 'package:crux_ide_layout/src/crux_icon_button.dart';
 import 'package:crux_ide_layout/src/platform_context_menu.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
@@ -342,7 +343,8 @@ class _SubmenuRow extends StatelessWidget {
 }
 
 /// The visible overflow button: a "⋯" ([Icons.more_horiz]) that opens
-/// [entries] below itself.
+/// [entries] below itself. It is a [CruxIconButton], the control height
+/// square under a desktop theme.
 ///
 /// The suite never shows a vertical "⋮": row and item actions are on
 /// right-click first, and a visible overflow is this horizontal glyph. Pair
@@ -393,20 +395,15 @@ class CruxOverflowMenu extends StatelessWidget {
     unawaited(_openMenu(context, position ?? RelativeRect.fill, entries));
   }
 
+  // The control height under a desktop theme; the touch target elsewhere.
   @override
-  Widget build(BuildContext context) {
-    final height = CruxDesktopTokens.of(context)?.controlHeight;
-    return IconButton(
-      key: const ValueKey('cruxOverflowMenuButton'),
-      icon: Icon(Icons.more_horiz, size: iconSize, color: color),
-      tooltip: tooltip,
-      constraints: height == null
-          ? null
-          : BoxConstraints.tightFor(width: height, height: height),
-      padding: EdgeInsets.zero,
-      onPressed: entries.isEmpty ? null : () => _open(context),
-    );
-  }
+  Widget build(BuildContext context) => CruxIconButton(
+    key: const ValueKey('cruxOverflowMenuButton'),
+    icon: Icon(Icons.more_horiz, color: color),
+    iconSize: iconSize,
+    tooltip: tooltip,
+    onPressed: entries.isEmpty ? null : () => _open(context),
+  );
 }
 
 /// Whether [event] is the keyboard's way to open a context menu: the Menu

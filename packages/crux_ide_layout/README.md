@@ -102,6 +102,27 @@ page of its navigator (a dialog, a sheet, a popup menu) on any navigator.
 or on its first page's route scope, as lost (both announce nothing), and puts
 it back unless a route is open above that page.
 
+## Owned controls
+
+The Crux Desktop controls are drawn by the suite on `crux_a11y`'s
+`CruxPressable` (Space and Enter, hover, press, one semantics node, the click
+cursor on Windows and Linux and the arrow on macOS) and `CruxFocusRing` (on
+keyboard focus only, 2 px outside, never moving layout), in the colours of
+`CruxControlStyle`:
+
+| Control | Replaces | Notes |
+|---|---|---|
+| `CruxButton` | `FilledButton`, `OutlinedButton`, `TextButton` and their `.icon` constructors | `CruxButtonVariant.normal`, `primary`, `destructive`, `tertiary`; 28 px tall (24 px `dense`), at least 64 px wide; an optional 16 px leading `icon`. `CruxDialogAction` draws one, at least 72 px wide |
+| `CruxIconButton` | `IconButton` | 28 x 28 with an 18 px glyph by default; `toggled` for an on/off button (the secondary container as its face, the selected state on its node); the `tooltip` is its name. `CruxOverflowMenu` and `crux_toolbar`'s `CruxToolbarButton` draw one |
+| `CruxSegmentedControl` | `SegmentedButton` | one Tab stop, arrows between segments |
+| `CruxPopUpButton` | `DropdownButton`, `DropdownButtonFormField` | an owned menu with type-ahead |
+
+`CruxControlStyle.of(context)` gives the sizes (from `CruxDesktopTokens`) and
+colours (from the `ColorScheme`) they all draw with, for a product drawing a
+control of its own: the neutral face and its 6 % and 12 % overlays, the
+border that lifts on hover, the accent and destructive faces that darken in
+both brightnesses, the disabled half-alpha face and 38 % label.
+
 ## Dependencies
 
 `flutter`, `panes`. No Riverpod dependency — the host drives rebuilds.
@@ -115,3 +136,5 @@ it back unless a route is open above that page.
 - **Intent a host binds when it rebinds the region keys instead of taking `kCruxRegionShortcuts`**: `CruxNextRegionIntent`, `CruxPreviousRegionIntent`.
 - **Callback type named in an exported signature; a host passing a closure never writes it**: `CruxSearchRowBuilder`.
 - **The default region-key map a host replaces or extends**: `kCruxRegionShortcuts`.
+- **The style a product's own owned control draws with, so it matches the shared ones** (no product draws one yet): `CruxControlStyle`.
+- **The owned controls the product sweeps move their Material buttons onto**: `CruxButton`, `CruxButtonVariant`, `CruxIconButton`.

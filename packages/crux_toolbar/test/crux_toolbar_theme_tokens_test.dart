@@ -12,6 +12,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
@@ -241,10 +242,10 @@ void main() {
     }
 
     Color? restingColor(WidgetTester tester, _A action) => tester
-        .widget<IconButton>(
+        .widget<CruxIconButton>(
           find.descendant(
             of: find.byKey(ValueKey<_A>(action)),
-            matching: find.byType(IconButton),
+            matching: find.byType(CruxIconButton),
           ),
         )
         .color;

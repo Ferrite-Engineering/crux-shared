@@ -1,0 +1,6 @@
+# Tab walk: 5 stops, cycles
+1. Cancel button
+2. Save button
+3. Delete button
+4. Learn more button
+5. Export button

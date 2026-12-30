@@ -1,5 +1,18 @@
 ## Unreleased
 
+- **Changed: `CruxToolbarButton` draws `crux_ide_layout`'s `CruxIconButton`**
+  in place of Material's `IconButton`, at the same `CruxToolbarMetrics` size
+  and glyph size. A selected button is the icon button's toggled state (the
+  secondary container as its face, the selected state on its node); the
+  `toolbar.icon` and `toolbar.iconActive` chrome tokens still colour the
+  glyph, and a disabled button's glyph is the disabled colour. The ring
+  shows on keyboard focus only and never moves layout, and the cursor is the
+  click cursor on Windows and Linux and the arrow on macOS. The split
+  button's face and the run/stop button, which draw a `CruxToolbarButton`,
+  follow. A test that found a toolbar button by `IconButton` finds it by
+  `CruxIconButton`. `crux_toolbar` now depends on `crux_ide_layout` directly
+  (it was already in its closure through `crux_theme`).
+
 - **Fix: the overflow popup opens under its button inside a tab's navigator**
   (crux-shared#76). `CruxToolbarOverflowMenu` measured its position against
   the root overlay but laid the popup out in the nearest navigator's, so in a

@@ -284,7 +284,7 @@ void main() {
       expect(
         find.ancestor(
           of: find.byWidget(focused.widget),
-          matching: find.widgetWithText(OutlinedButton, 'Cancel'),
+          matching: find.widgetWithText(CruxButton, 'Cancel'),
         ),
         findsOneWidget,
       );
@@ -367,11 +367,13 @@ void main() {
       final colorScheme = Theme.of(
         tester.element(find.text('Delete')),
       ).colorScheme;
-      final delete = tester.widget<FilledButton>(find.byType(FilledButton));
-      expect(
-        delete.style?.backgroundColor?.resolve(const <WidgetState>{}),
-        colorScheme.error,
+      final face = tester.widget<Container>(
+        find.descendant(
+          of: find.widgetWithText(CruxButton, 'Delete'),
+          matching: find.byType(Container),
+        ),
       );
+      expect((face.decoration! as BoxDecoration).color, colorScheme.error);
       // Enter on arrival cancels.
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();

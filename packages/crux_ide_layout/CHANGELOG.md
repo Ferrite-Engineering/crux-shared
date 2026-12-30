@@ -6,6 +6,43 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- **New: `CruxButton` and `CruxIconButton`, the owned push and icon
+  buttons.** `CruxButton` has four variants (`CruxButtonVariant.normal`,
+  `primary`, `destructive`, `tertiary`), is 28 px tall (24 px `dense`) and at
+  least 64 px wide with 12 px each side of the label, takes an optional
+  16 px leading `icon` in place of Material's `.icon` constructors, and draws
+  its faces and borders from the `ColorScheme`: a neutral face under a 6 %
+  hover and 12 % press overlay with a border that lifts to `outline`, filled
+  faces that darken on hover and press in both brightnesses, and a disabled
+  label at 38 % over a half-alpha face. `CruxIconButton` is 28 x 28 with an
+  18 px glyph, a transparent face that takes 8 % on hover and 12 % on press,
+  a `toggled` state (the secondary container, and the selected state on its
+  node) and a `tooltip` that is its name. Both are drawn on `CruxPressable`:
+  Space and Enter activate them, the focus ring shows on keyboard focus only
+  and never moves layout, the cursor is the click cursor on Windows and Linux
+  and the arrow on macOS, and each is one button node. Under a theme
+  without `CruxDesktopTokens` (a phone or tablet layout) both keep the
+  48 px touch target: the button a 40 px face inside it, the icon button
+  48 px square.
+
+- **Changed: `CruxDialogAction` draws a `CruxButton`** of its role's variant,
+  at least 72 px wide, in place of `OutlinedButton`, `FilledButton` and
+  `TextButton`. Behaviour (focus, autofocus, Enter, the destructive role's
+  safe focus) is unchanged; the pixels follow the owned button. A test that
+  found an action by `FilledButton`, `OutlinedButton` or `TextButton` finds
+  it by `CruxButton` now.
+
+- **Changed: `CruxOverflowMenu`'s "⋯" trigger is a `CruxIconButton`** (the
+  control height square under a desktop theme and the 48 px touch target
+  otherwise, as before) in place of `IconButton`. A test that found it by `IconButton`
+  finds it by `CruxIconButton` (its `cruxOverflowMenuButton` key is kept).
+
+- **New: `CruxControlStyle` is exported**: the sizes and colours every owned
+  control draws with, from `CruxDesktopTokens` and the `ColorScheme`, for a
+  product drawing a control of its own. It gains the accent, destructive and
+  toggled colours and the `accentHover`, `accentPressed` and `iconHover`
+  overlays the buttons use.
+
 - **Fix: clicking the scrim of a typed-input dialog keeps focus in its text
   field** (crux-shared#91). On desktop a text field unfocuses itself when a
   pointer goes down outside its tap region, and the barrier of a

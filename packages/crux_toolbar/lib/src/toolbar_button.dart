@@ -1,9 +1,10 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxChromeColors, CruxIconButton;
 import 'package:crux_keybindings/crux_keybindings.dart';
 import 'package:crux_material/crux_material.dart';
-import 'package:crux_theme/crux_theme.dart' show CruxChromeColors;
 import 'package:crux_toolbar/src/toolbar_metrics.dart';
 
 /// Builds the tooltip text for a toolbar button: the label, plus the user's
@@ -18,7 +19,8 @@ String cruxToolbarTooltip(String label, ShortcutActivator? activator) {
   return shortcut.isEmpty ? label : '$label  ($shortcut)';
 }
 
-/// A compact icon button sized for a `CruxToolbar`.
+/// A compact icon button sized for a `CruxToolbar`: a [CruxIconButton] whose
+/// toggled state is [isSelected].
 ///
 /// Hit box and glyph size come from [metrics], so the whole suite is one
 /// density decision rather than four.
@@ -77,37 +79,21 @@ class CruxToolbarButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final chrome = CruxChromeColors.of(context);
     final activeTint = chrome?.toolbarIconActive ?? scheme.primary;
-    final iconButton = IconButton(
-      // `toolbar.icon` at rest; IconButton keeps its disabled colour.
-      color: chrome?.toolbarIcon,
+    final button = CruxIconButton(
+      // `toolbar.icon` at rest; the button keeps its disabled colour.
+      color: onPressed == null ? null : chrome?.toolbarIcon,
       icon: Icon(
         icon,
-        size: metrics.iconSize,
-        color: isSelected && tintWhenSelected ? activeTint : null,
+        color: isSelected && tintWhenSelected && onPressed != null
+            ? activeTint
+            : null,
       ),
-      tooltip: tooltipOnHoverOnly ? null : tooltip,
-      isSelected: isSelected,
+      iconSize: metrics.iconSize,
+      size: metrics.buttonSize,
+      tooltip: tooltip,
+      toggled: isSelected,
       onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-    );
-    final button = SizedBox(
-      width: metrics.buttonSize,
-      height: metrics.buttonSize,
-      child: tooltipOnHoverOnly
-          ? Tooltip(
-              message: tooltip,
-              triggerMode: TooltipTriggerMode.manual,
-              // The tooltip's own semantics land on a separate node above
-              // the button, leaving the button itself nameless: a screen
-              // reader announces a bare "button". State the name on the
-              // button's own node instead.
-              excludeFromSemantics: true,
-              child: MergeSemantics(
-                child: Semantics(label: tooltip, child: iconButton),
-              ),
-            )
-          : iconButton,
+      tooltipOnHoverOnly: tooltipOnHoverOnly,
     );
     if (badgeCount <= 0) return button;
     // The bubble is an overlay, NOT a wrapper: wrapping the button in

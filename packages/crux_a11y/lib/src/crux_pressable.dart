@@ -69,9 +69,10 @@ typedef CruxPressBuilder =
 ///   true only while the keyboard focus highlight shows, so a click never
 ///   draws the ring.
 /// - **Screen reader.** One node: a button named [semanticLabel], with
-///   [semanticValue], and the [selected] and [expanded] states when they are
-///   given. What [builder] draws is excluded, so a visible label is not read
-///   a second time.
+///   [semanticValue], and the [selected], [expanded] and [toggled] states
+///   when they are given. A switch passes [button] false, so it is read as a
+///   switch rather than a button. What [builder] draws is excluded, so a
+///   visible label is not read a second time.
 /// - **Disabled** when [onPressed] is null: no focus, no hover, no press.
 class CruxPressable extends StatefulWidget {
   /// Creates a pressable.
@@ -82,6 +83,8 @@ class CruxPressable extends StatefulWidget {
     this.semanticValue,
     this.selected,
     this.expanded,
+    this.toggled,
+    this.button = true,
     this.focusNode,
     this.autofocus = false,
     this.onFocusChange,
@@ -107,6 +110,13 @@ class CruxPressable extends StatefulWidget {
   /// Whether the control's menu or panel is open; null leaves the state
   /// out.
   final bool? expanded;
+
+  /// Whether a switch is on; null leaves the state out.
+  final bool? toggled;
+
+  /// Whether the node is a button. False for a switch, whose [toggled]
+  /// state is its role.
+  final bool button;
 
   /// An optional focus node.
   final FocusNode? focusNode;
@@ -150,12 +160,13 @@ class _CruxPressableState extends State<CruxPressable> {
     final mac = defaultTargetPlatform == TargetPlatform.macOS;
     return Semantics(
       container: true,
-      button: true,
+      button: widget.button,
       enabled: _enabled,
       label: widget.semanticLabel,
       value: widget.semanticValue,
       selected: widget.selected,
       expanded: widget.expanded,
+      toggled: widget.toggled,
       onTap: _enabled ? _activate : null,
       child: FocusableActionDetector(
         focusNode: widget.focusNode,

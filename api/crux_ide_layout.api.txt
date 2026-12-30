@@ -7,6 +7,23 @@
 # disappears or changes shape is a breaking change for all four
 # products; a line that appears is new public surface to justify.
 
+class CruxButton extends StatelessWidget
+  const CruxButton({CruxButtonVariant variant, FocusNode? focusNode, IconData? icon, Key? key, String? semanticLabel, bool autofocus, bool dense, double minWidth, required String label, required void Function()? onPressed})
+  build(BuildContext context) -> Widget
+  final autofocus: bool
+  final dense: bool
+  final focusNode: FocusNode?
+  final icon: IconData?
+  final label: String
+  final minWidth: double
+  final onPressed: void Function()?
+  final semanticLabel: String?
+  final variant: CruxButtonVariant
+enum CruxButtonVariant
+  static const destructive: CruxButtonVariant
+  static const normal: CruxButtonVariant
+  static const primary: CruxButtonVariant
+  static const tertiary: CruxButtonVariant
 class CruxChromeColors extends ThemeExtension<CruxChromeColors>
   const CruxChromeColors({Color? splitter, Color? splitterHover, Color? statusBarBackground, Color? statusBarForeground, Color? tabBarBackground, Color? tabBarLabel, Color? tabBarSelected, Color? toolbarBackground, Color? toolbarIcon, Color? toolbarIconActive})
   ==(Object other) -> bool
@@ -31,6 +48,38 @@ class CruxContextMenuRegion extends StatelessWidget
   final child: Widget
   final entries: List<CruxMenuEntry>
   final isTouchLayout: bool
+class CruxControlStyle
+  factory CruxControlStyle.of(BuildContext context, {bool dense})
+  accentHover(Color base, {required Color on}) -> Color
+  accentPressed(Color base, {required Color on}) -> Color
+  disabled(Color base) -> Color
+  final accent: Color
+  final border: Color
+  final borderStrong: Color
+  final button: TextStyle
+  final dark: bool
+  final destructive: Color
+  final error: Color
+  final face: Color
+  final focus: Color
+  final height: double
+  final label: Color
+  final labelDisabled: Color
+  final labelSecondary: Color
+  final menuRadius: double
+  final menuSurface: Color
+  final onAccent: Color
+  final onDestructive: Color
+  final onSelected: Color
+  final onToggled: Color
+  final overlay: Color
+  final radius: double
+  final selectedFill: Color
+  final toggledFill: Color
+  final value: TextStyle
+  hover(Color base) -> Color
+  iconHover(Color base) -> Color
+  pressed(Color base) -> Color
 class CruxDesktopTokens extends ThemeExtension<CruxDesktopTokens>
   const CruxDesktopTokens({double bodyFontSize, double controlHeight, double controlRadius, double denseControlHeight, double dialogRadius, double focusRingWidth, double groupRadius, double menuRadius, double rowHeight, double scrimOpacity, double secondaryFontSize, double titleFontSize, double toastBottomInset, double toastMaxWidth, double twoLineRowHeight})
   const CruxDesktopTokens.highContrast()
@@ -131,6 +180,19 @@ class CruxHelpLink extends StatelessWidget
   final onTap: void Function()?
   final tooltip: String
   final url: String
+class CruxIconButton extends StatelessWidget
+  const CruxIconButton({Color? color, FocusNode? focusNode, Key? key, bool autofocus, bool tooltipOnHoverOnly, bool? toggled, double iconSize, double? size, required String tooltip, required Widget icon, required void Function()? onPressed})
+  build(BuildContext context) -> Widget
+  final autofocus: bool
+  final color: Color?
+  final focusNode: FocusNode?
+  final icon: Widget
+  final iconSize: double
+  final onPressed: void Function()?
+  final size: double?
+  final toggled: bool?
+  final tooltip: String
+  final tooltipOnHoverOnly: bool
 class CruxIdeLayout extends StatefulWidget
   const CruxIdeLayout({CruxIdeLayoutTheme theme, Key? key, PaneSize? bottomMinSize, PaneSize? centerMinSize, PaneSize? leftMinSize, PaneSize? rightMinSize, required IdePanelLayout layout, required IdePanelLayoutSink sink, required Widget Function(BuildContext, double) bottomBuilder, required Widget Function(BuildContext, double) centerBuilder, required Widget Function(BuildContext, double) leftBuilder, required Widget Function(BuildContext, double) rightBuilder})
   createState() -> State<CruxIdeLayout>

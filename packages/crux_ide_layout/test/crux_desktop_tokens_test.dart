@@ -128,15 +128,19 @@ void main() {
           ),
         );
 
-    testWidgets('each role draws its button family', (tester) async {
+    testWidgets('each role draws its button variant', (tester) async {
+      CruxButtonVariant variant() =>
+          tester.widget<CruxButton>(find.byType(CruxButton)).variant;
       await pump(tester, CruxDialogActionRole.secondary);
-      expect(find.byType(OutlinedButton), findsOneWidget);
+      expect(variant(), CruxButtonVariant.normal);
       await pump(tester, CruxDialogActionRole.primary);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(variant(), CruxButtonVariant.primary);
       await pump(tester, CruxDialogActionRole.tertiary);
-      expect(find.byType(TextButton), findsOneWidget);
+      expect(variant(), CruxButtonVariant.tertiary);
       await pump(tester, CruxDialogActionRole.destructive);
-      expect(find.byType(FilledButton), findsOneWidget);
+      expect(variant(), CruxButtonVariant.destructive);
+      // No Material button family underneath.
+      expect(find.byType(ButtonStyleButton), findsNothing);
     });
   });
 

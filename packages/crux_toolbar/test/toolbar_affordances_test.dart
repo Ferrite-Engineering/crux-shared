@@ -3,6 +3,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
 import 'package:flutter/gestures.dart'
@@ -254,8 +255,10 @@ void main() {
         await tester.pumpAndSettle();
         final node = tester.getSemantics(
           find.descendant(
+            // The glyph sits inside the button's one node, which excludes
+            // what it draws, so the node above the glyph is the button's.
             of: find.byKey(const ValueKey(_Export.sarif)),
-            matching: find.byType(IconButton),
+            matching: find.byIcon(Icons.upload_file_outlined),
           ),
         );
         final data = node.getSemanticsData();
@@ -382,7 +385,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+        tester.widget<CruxIconButton>(find.byType(CruxIconButton)).onPressed,
         isNull,
       );
     });

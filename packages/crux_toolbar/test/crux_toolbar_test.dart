@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_toolbar/crux_toolbar.dart';
 import 'package:crux_toolbar/src/toolbar_button.dart';
@@ -158,10 +159,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      IconButton buttonFor(_A a) => tester.widget<IconButton>(
+      CruxIconButton buttonFor(_A a) => tester.widget<CruxIconButton>(
         find.descendant(
           of: find.byKey(ValueKey(a)),
-          matching: find.byType(IconButton),
+          matching: find.byType(CruxIconButton),
         ),
       );
       expect(buttonFor(_A.open).onPressed, isNotNull);
@@ -339,6 +340,71 @@ void main() {
 
     test('returns the bare label when the action is unbound', () {
       expect(cruxToolbarTooltip('Open Project…', null), 'Open Project…');
+    });
+  });
+
+  group('CruxToolbarButton is a CruxIconButton', () {
+    Widget host({required bool selected, bool desktop = true}) => MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: CruxToolbarButton(
+            icon: Icons.sensors,
+            tooltip: 'Cross-probe',
+            isSelected: selected,
+            onPressed: () {},
+            metrics: desktop
+                ? CruxToolbarMetrics.desktop
+                : CruxToolbarMetrics.touch,
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('at the toolbar metrics, toggled when selected', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(selected: true));
+      final button = tester.widget<CruxIconButton>(
+        find.byType(CruxIconButton),
+      );
+      expect(button.toggled, isTrue);
+      expect(button.size, CruxToolbarMetrics.desktop.buttonSize);
+      expect(button.iconSize, CruxToolbarMetrics.desktop.iconSize);
+      expect(tester.getSize(find.byType(CruxIconButton)), const Size(36, 36));
+      expect(find.byType(IconButton), findsNothing);
+
+      await tester.pumpWidget(host(selected: false, desktop: false));
+      expect(tester.getSize(find.byType(CruxIconButton)), const Size(48, 48));
+      expect(
+        tester.widget<CruxIconButton>(find.byType(CruxIconButton)).toggled,
+        isFalse,
+      );
+    });
+
+    testWidgets('Space and Enter activate it from keyboard focus', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: CruxToolbarButton(
+                icon: Icons.save,
+                tooltip: 'Save',
+                onPressed: () => presses++,
+                metrics: CruxToolbarMetrics.desktop,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(presses, 2);
     });
   });
 }

@@ -13,6 +13,10 @@ environment:
 resolution: workspace
 
 dependencies:
+  # CruxIconButton, the owned icon button every toolbar button draws. Already
+  # in the closure through crux_theme, which depends on it.
+  crux_ide_layout:
+    path: ../crux_ide_layout
   crux_keybindings:
     path: ../crux_keybindings
   crux_material:

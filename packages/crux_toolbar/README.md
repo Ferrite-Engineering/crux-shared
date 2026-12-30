@@ -76,6 +76,10 @@ CruxToolbar<MyAction>(
   the user rebinds the action — which the keymap editor lets them do.
 - **Keys** — every button carries `ValueKey(action)`, so conformance tests
   find it by action rather than by glyph.
+- **The button** — every toolbar button is `crux_ide_layout`'s owned
+  `CruxIconButton` at the metrics' hit box and glyph size: no ink, a hover and
+  press overlay, the keyboard-only focus ring, one button node named by its
+  tooltip. A toggled-on button takes the secondary container as its face.
 - **The "on" tint** — a toggled-on button's glyph takes the active theme's
   `toolbar.iconActive` chrome token (`crux_theme`'s `CruxChromeColors`), and
   `primary` when the theme leaves it unset.

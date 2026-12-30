@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_keybindings/crux_keybindings.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
@@ -273,7 +274,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reset all shortcuts?'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Reset all'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Reset all'));
     await tester.pumpAndSettle();
     expect(reset, isTrue);
   });
@@ -285,9 +286,9 @@ void main() {
     );
     await tester.tap(find.widgetWithText(TextButton, 'Reset all'));
     await tester.pumpAndSettle();
-    // The confirm is a destructive CruxDialog: Cancel is its outlined safe
+    // The confirm is a destructive CruxDialog: Cancel is its normal safe
     // action.
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Cancel'));
     await tester.pumpAndSettle();
     expect(reset, isFalse);
   });

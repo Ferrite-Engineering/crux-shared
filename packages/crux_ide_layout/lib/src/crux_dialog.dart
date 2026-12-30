@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
+import 'package:crux_ide_layout/src/crux_button.dart';
 import 'package:crux_ide_layout/src/modal_guard.dart';
 import 'package:crux_ide_layout/src/pushed_route.dart';
 import 'package:crux_material/crux_material.dart';
@@ -293,21 +294,24 @@ class _CruxDialogRouteScope extends StatelessWidget {
 
 /// What a [CruxDialogAction] does, which sets how it looks.
 enum CruxDialogActionRole {
-  /// A neutral choice: Cancel, Close, Back. Outlined.
+  /// A neutral choice: Cancel, Close, Back. A normal [CruxButton].
   secondary,
 
-  /// The dialog's default choice: OK, Save, Add. Filled.
+  /// The dialog's default choice: OK, Save, Add. A primary [CruxButton].
   primary,
 
-  /// A choice that destroys something: Delete, Discard. Filled in the error
-  /// colour. The dialog's safe choice should take [CruxDialogAction.autofocus].
+  /// A choice that destroys something: Delete, Discard. A destructive
+  /// [CruxButton]. The dialog's safe choice should take
+  /// [CruxDialogAction.autofocus].
   destructive,
 
-  /// A low-emphasis choice beside the others: Learn more, Copy. Text only.
+  /// A low-emphasis choice beside the others: Learn more, Copy. A tertiary
+  /// [CruxButton].
   tertiary,
 }
 
-/// A button in a [CruxDialog]'s action row.
+/// A button in a [CruxDialog]'s action row: a [CruxButton] of its [role]'s
+/// variant, at least 72 px wide.
 class CruxDialogAction extends StatelessWidget {
   /// Creates an action. A null [onPressed] renders it disabled.
   const CruxDialogAction({
@@ -336,44 +340,19 @@ class CruxDialogAction extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Text(label);
-    switch (role) {
-      case CruxDialogActionRole.secondary:
-        return OutlinedButton(
-          onPressed: onPressed,
-          autofocus: autofocus,
-          focusNode: focusNode,
-          child: text,
-        );
-      case CruxDialogActionRole.primary:
-        return FilledButton(
-          onPressed: onPressed,
-          autofocus: autofocus,
-          focusNode: focusNode,
-          child: text,
-        );
-      case CruxDialogActionRole.destructive:
-        final colorScheme = Theme.of(context).colorScheme;
-        return FilledButton(
-          onPressed: onPressed,
-          autofocus: autofocus,
-          focusNode: focusNode,
-          style: FilledButton.styleFrom(
-            backgroundColor: colorScheme.error,
-            foregroundColor: colorScheme.onError,
-          ),
-          child: text,
-        );
-      case CruxDialogActionRole.tertiary:
-        return TextButton(
-          onPressed: onPressed,
-          autofocus: autofocus,
-          focusNode: focusNode,
-          child: text,
-        );
-    }
-  }
+  Widget build(BuildContext context) => CruxButton(
+    label: label,
+    onPressed: onPressed,
+    variant: switch (role) {
+      CruxDialogActionRole.secondary => CruxButtonVariant.normal,
+      CruxDialogActionRole.primary => CruxButtonVariant.primary,
+      CruxDialogActionRole.destructive => CruxButtonVariant.destructive,
+      CruxDialogActionRole.tertiary => CruxButtonVariant.tertiary,
+    },
+    minWidth: kCruxDialogButtonMinWidth,
+    autofocus: autofocus,
+    focusNode: focusNode,
+  );
 }
 
 /// The Crux Desktop dialog frame: an optional title, a body, and an action

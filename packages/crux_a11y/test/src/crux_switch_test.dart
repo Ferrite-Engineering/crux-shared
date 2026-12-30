@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_a11y/src/crux_pressable.dart';
 import 'package:crux_a11y/src/crux_switch.dart';
 import 'package:crux_material/crux_material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -182,6 +185,77 @@ void main() {
     await tester.pump();
     expect(_value(tester), isFalse);
   });
+
+  testWidgets('it is drawn on CruxPressable, as a switch, not a button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const _Host());
+    final pressable = tester.widget<CruxPressable>(
+      find.descendant(
+        of: find.byType(CruxSwitch),
+        matching: find.byType(CruxPressable),
+      ),
+    );
+    expect(pressable.button, isFalse);
+    expect(pressable.toggled, isFalse);
+    expect(pressable.semanticLabel, 'Auto-reload');
+  });
+
+  testWidgets('a click never draws the ring', (tester) async {
+    await tester.pumpWidget(const _Host());
+    await tester.tap(find.byType(CruxSwitch));
+    await tester.pump();
+    final boxes = tester.widgetList<DecoratedBox>(
+      find.descendant(
+        of: find.byType(CruxSwitch),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    final ring = boxes
+        .map((b) => b.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((d) => d.color == null);
+    expect((ring.border! as Border).top.color, Colors.transparent);
+  });
+
+  testWidgets(
+    'the click cursor on Windows and Linux',
+    (tester) async {
+      await tester.pumpWidget(const _Host());
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(
+        location: tester.getCenter(find.byType(CruxSwitch)),
+      );
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.click,
+      );
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    }),
+  );
+
+  testWidgets(
+    'the arrow on macOS',
+    (tester) async {
+      await tester.pumpWidget(const _Host());
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(
+        location: tester.getCenter(find.byType(CruxSwitch)),
+      );
+      addTearDown(mouse.removePointer);
+      await tester.pump();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.basic,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('the focus walk names it as a switch', (tester) async {
     final handle = tester.ensureSemantics();

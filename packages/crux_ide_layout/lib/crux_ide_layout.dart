@@ -70,6 +70,15 @@
 /// - `CruxPopUpButton` / `CruxPopUpItem` / `CruxPopUpFormField` — one
 ///   choice of a list in a menu: the desktop replacement for
 ///   `DropdownButton` and `DropdownButtonFormField`.
+/// - `CruxButton` / `CruxButtonVariant` — the push button (normal, primary,
+///   destructive, tertiary), the desktop replacement for `FilledButton`,
+///   `OutlinedButton` and `TextButton`; `CruxDialogAction` draws one.
+/// - `CruxIconButton` — the icon button (a toggled state, a tooltip that is
+///   its name), the desktop replacement for `IconButton`; the toolbar
+///   buttons and `CruxOverflowMenu` draw one.
+/// - `CruxControlStyle` — the sizes and colours every owned control draws
+///   with, from `CruxDesktopTokens` and the `ColorScheme`, for a product
+///   drawing a control of its own on `CruxPressable`.
 /// - `CruxDesktopTokens` — the layout tokens a Crux Desktop theme carries;
 ///   their presence is how the helpers above know they are on desktop.
 /// - `CruxChromeColors` — the chrome colours Material has no slot for,
@@ -78,9 +87,19 @@ library;
 
 export 'package:panes/panes.dart' show IdePaneBuilder, PaneSize;
 
+export 'src/crux_button.dart'
+    hide
+        cruxButtonLook,
+        kCruxButtonMinWidth,
+        kCruxButtonPadding,
+        kCruxButtonTouchHeight,
+        kCruxDialogButtonMinWidth;
 export 'src/crux_chrome_colors.dart';
+export 'src/crux_control_style.dart';
 export 'src/crux_desktop_tokens.dart';
 export 'src/crux_dialog.dart' hide kCruxDialogDefaultWidth, kCruxDialogGutter;
+export 'src/crux_icon_button.dart'
+    hide cruxIconButtonLook, kCruxIconButtonGlyphSize;
 export 'src/crux_ide_layout.dart' hide kCruxPaneResizeStep;
 export 'src/crux_ide_layout_theme.dart';
 export 'src/crux_overflow_menu.dart';
