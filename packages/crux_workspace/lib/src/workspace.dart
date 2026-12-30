@@ -201,23 +201,31 @@ class WorkspacePane {
 /// * Tab ids are unique across the workspace.
 /// * For every [WorkspacePane.activeTabId], that tab exists in `tabs` and is
 ///   hosted by that pane.
+/// * [splitFraction] is null unless there are two panes, and otherwise null
+///   or finite and strictly between 0 and 1.
 ///
 /// Pure Dart — no Flutter imports.
 @immutable
 class Workspace<P> {
   /// Creates a workspace, validating its structural invariants.
+  ///
+  /// [splitFraction] is dropped (stored as null) unless [panes] has two
+  /// entries, so a workspace that stops being split forgets its ratio and the
+  /// next split starts even.
   Workspace({
     required this.tabs,
     required this.panes,
     required this.activePaneId,
     this.extras = const <String, Object?>{},
     this.version = kWorkspaceSchemaVersion,
-  }) {
+    double? splitFraction,
+  }) : splitFraction = panes.length == 2 ? splitFraction : null {
     _validate(
       tabs: tabs,
       panes: panes,
       activePaneId: activePaneId,
       version: version,
+      splitFraction: this.splitFraction,
     );
   }
 
@@ -286,8 +294,23 @@ class Workspace<P> {
       activePaneId: PaneId.fromString(activePaneIdRaw),
       extras: extras,
       version: version,
+      splitFraction: _splitFractionFromJson(json['splitFraction']),
     );
   }
+
+  /// Reads the stored split ratio leniently: a missing, non-numeric,
+  /// non-finite or out-of-range value is an even split (null), never an
+  /// exception. A layout preference must not quarantine a whole session.
+  static double? _splitFractionFromJson(Object? raw) {
+    if (raw is! num) return null;
+    final value = raw.toDouble();
+    return isValidSplitFraction(value) ? value : null;
+  }
+
+  /// Whether [fraction] can be stored as [splitFraction]: finite and strictly
+  /// between 0 and 1 (NaN and the infinities fail both comparisons).
+  static bool isValidSplitFraction(double fraction) =>
+      fraction > 0 && fraction < 1;
 
   /// Schema version. Always equal to [kWorkspaceSchemaVersion] for accepted
   /// documents.
@@ -306,6 +329,13 @@ class Workspace<P> {
   /// Free-form per-product extras (top-level layout/ambient flags). Stored as
   /// JSON-natural scalar values so unknown keys round-trip safely.
   final Map<String, Object?> extras;
+
+  /// The first pane's share of the split row's usable width (the width less
+  /// the divider), in document order, or null for an even split. Always null
+  /// when the workspace is not split. Written by the split row's divider (see
+  /// `CruxResizablePaneRow`) and persisted as the top-level `splitFraction`
+  /// of the workspace document.
+  final double? splitFraction;
 
   /// `true` when no tabs are open. Products use this to trigger an empty-
   /// canvas UI state.
@@ -347,8 +377,26 @@ class Workspace<P> {
       activePaneId: activePaneId ?? this.activePaneId,
       extras: extras ?? this.extras,
       version: version,
+      // Kept while the result is still split; the constructor drops it when
+      // the result has one pane.
+      splitFraction: splitFraction,
     );
   }
+
+  /// Returns a copy with [splitFraction] set to [fraction], or cleared (an
+  /// even split) when [fraction] is null. On a workspace that is not split
+  /// the result is unchanged, since only a split workspace holds a ratio.
+  ///
+  /// Throws [WorkspaceInvariantException] when [fraction] is not finite and
+  /// strictly between 0 and 1.
+  Workspace<P> withSplitFraction(double? fraction) => Workspace<P>(
+    tabs: tabs,
+    panes: panes,
+    activePaneId: activePaneId,
+    extras: extras,
+    version: version,
+    splitFraction: fraction,
+  );
 
   /// Serializes the workspace to a JSON-compatible map using [codec] to
   /// flatten each tab's payload.
@@ -359,6 +407,7 @@ class Workspace<P> {
     ],
     'panes': panes.map((p) => p.toJson()).toList(growable: false),
     'activePaneId': activePaneId.value,
+    if (splitFraction != null) 'splitFraction': splitFraction,
     'extras': extras,
   };
 
@@ -404,9 +453,16 @@ class Workspace<P> {
     required List<WorkspacePane> panes,
     required PaneId activePaneId,
     required int version,
+    required double? splitFraction,
   }) {
     if (version != kWorkspaceSchemaVersion) {
       throw WorkspaceSchemaVersionException(version);
+    }
+    if (splitFraction != null && !isValidSplitFraction(splitFraction)) {
+      throw WorkspaceInvariantException(
+        'splitFraction must be finite and strictly between 0 and 1 '
+        '(got $splitFraction)',
+      );
     }
     if (panes.isEmpty) {
       throw const WorkspaceInvariantException(
@@ -462,6 +518,7 @@ class Workspace<P> {
     if (other is! Workspace<P>) return false;
     if (version != other.version) return false;
     if (activePaneId != other.activePaneId) return false;
+    if (splitFraction != other.splitFraction) return false;
     if (tabs.length != other.tabs.length) return false;
     if (panes.length != other.panes.length) return false;
     for (var i = 0; i < tabs.length; i++) {
@@ -481,6 +538,7 @@ class Workspace<P> {
   int get hashCode => Object.hash(
     version,
     activePaneId,
+    splitFraction,
     Object.hashAll(tabs),
     Object.hashAll(panes),
     Object.hashAllUnordered(extras.entries.map((e) => e.key)),

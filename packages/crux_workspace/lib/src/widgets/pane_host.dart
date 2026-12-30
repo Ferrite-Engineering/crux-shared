@@ -8,6 +8,7 @@ import 'package:crux_workspace/src/pane_container_manager.dart';
 import 'package:crux_workspace/src/pane_id.dart';
 import 'package:crux_workspace/src/tab_container_manager.dart';
 import 'package:crux_workspace/src/tab_id.dart';
+import 'package:crux_workspace/src/widgets/crux_resizable_pane_row.dart';
 import 'package:crux_workspace/src/widgets/crux_tab_navigators.dart';
 import 'package:crux_workspace/src/widgets/viewer_tab_bar.dart';
 import 'package:crux_workspace/src/widgets/viewer_tab_bar_strings.dart';
@@ -37,8 +38,9 @@ typedef PaneStackBuilder = Widget Function(int index, List<Widget> children);
 
 /// Builder for the multi-pane layout. Receives the per-pane subtrees (already
 /// wrapped in their pane scopes) and returns the row that arranges them.
-/// Defaults to an even [Row] with a thin [VerticalDivider]; products that want
-/// a drag-resizable splitter supply their own layout here.
+/// Defaults to a [CruxResizablePaneRow] whose ratio is the workspace's
+/// [Workspace.splitFraction]; a product with a layout of its own (for example
+/// one that wraps the row to lock it on a foldable's hinge) supplies it here.
 typedef PaneSplitLayoutBuilder =
     Widget Function(BuildContext context, List<Widget> panes);
 
@@ -64,7 +66,8 @@ typedef PaneBorderBuilder =
 /// (the host product supplies the `emptyCanvasContent` widget — typically an
 /// [`EmptyCanvasState`] with product-specific recent-files / actions). When
 /// the workspace has tabs, renders one or two panes side-by-side per
-/// `workspace.panes.length`.
+/// `workspace.panes.length`. Two panes sit in a [CruxResizablePaneRow]
+/// unless [splitLayoutBuilder] is given.
 ///
 /// Each pane:
 /// * Hosts its own [ViewerTabBar] filtered to that pane's tabs.
@@ -187,8 +190,10 @@ class PaneHost<P> extends ConsumerWidget {
   /// Defaults to a lazy keep-alive stack — see [PaneStackBuilder].
   final PaneStackBuilder? stackBuilder;
 
-  /// Optional override for the multi-pane layout. Defaults to an even [Row]
-  /// with a thin [VerticalDivider]; supply a drag-resizable splitter here.
+  /// Optional override for the multi-pane layout. Defaults to a
+  /// [CruxResizablePaneRow]: a drag-resizable divider whose ratio is stored
+  /// in the workspace ([WorkspaceNotifier.setSplitFraction]) when a drag ends
+  /// and cleared by a double-click.
   final PaneSplitLayoutBuilder? splitLayoutBuilder;
 
   /// Forwarded to each pane's [ViewerTabBar.sizing].
@@ -265,14 +270,11 @@ class PaneHost<P> extends ConsumerWidget {
       return splitBuilder(context, paneWidgets);
     }
 
-    return Row(
-      children: [
-        for (var i = 0; i < paneWidgets.length; i++) ...[
-          Expanded(child: paneWidgets[i]),
-          if (i < paneWidgets.length - 1)
-            const VerticalDivider(width: 1, thickness: 1),
-        ],
-      ],
+    return CruxResizablePaneRow(
+      fraction: ws.splitFraction,
+      onFractionChanged: (fraction) =>
+          unawaited(notifier.setSplitFraction(fraction)),
+      children: paneWidgets,
     );
   }
 

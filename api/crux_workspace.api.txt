@@ -22,6 +22,13 @@ class CruxGlowingAppIcon extends StatefulWidget
   final palette: CruxGlowPalette
   final size: double
   static var debugDisableAnimations: bool
+class CruxLockedPaneSplit
+  const CruxLockedPaneSplit({required double endWidth, required double gap, required double startWidth})
+  ==(Object other) -> bool
+  final endWidth: double
+  final gap: double
+  final startWidth: double
+  get hashCode -> int
 class CruxPrefsRecentStore implements CruxRecentStore
   const CruxPrefsRecentStore(String prefsKey, {SharedPreferences? prefsOverride})
   final prefsKey: String
@@ -85,6 +92,17 @@ class CruxRecentTile extends StatelessWidget
   final onRemove: void Function()
   final path: String
   final strings: CruxRecentListStrings
+class CruxResizablePaneRow extends StatefulWidget
+  const CruxResizablePaneRow({CruxLockedPaneSplit? Function(double)? lockedLayout, Key? key, double minPaneWidth, double? fraction, required List<Widget> children, void Function(double?)? onFractionChanged})
+  createState() -> State<CruxResizablePaneRow>
+  final children: List<Widget>
+  final fraction: double?
+  final lockedLayout: CruxLockedPaneSplit? Function(double)?
+  final minPaneWidth: double
+  final onFractionChanged: void Function(double?)?
+  static const barWidth: double
+  static const defaultMinPaneWidth: double
+  static const hitWidth: double
 class CruxSuiteFooter extends StatelessWidget
   const CruxSuiteFooter({Key? key, String linkText, required String label, required void Function() onTap})
   build(BuildContext context) -> Widget
@@ -191,6 +209,7 @@ class PaneId
   static const primary: PaneId
   toString() -> String
 typedef PaneSplitLayoutBuilder = Widget Function(BuildContext, List<Widget>)
+typedef PaneSplitLockedLayout = CruxLockedPaneSplit? Function(double)
 typedef PaneStackBuilder = Widget Function(int, List<Widget>)
 typedef PaneTrailingActionsBuilder = Widget Function(BuildContext, PaneId)
 abstract class PanelPopOutDelegate
@@ -285,7 +304,7 @@ class ViewerTabBarStringsEn extends ViewerTabBarStrings
   get reorderHandleTooltip -> String
   get unnamedTabFallback -> String
 class Workspace<P>
-  Workspace({Map<String, Object?> extras, int version, required List<WorkspacePane> panes, required List<WorkspaceTab<P>> tabs, required PaneId activePaneId})
+  Workspace({Map<String, Object?> extras, double? splitFraction, int version, required List<WorkspacePane> panes, required List<WorkspaceTab<P>> tabs, required PaneId activePaneId})
   factory Workspace.empty()
   factory Workspace.fromJson(Map<String, Object?> json, WorkspaceCodec<P> codec)
   ==(Object other) -> bool
@@ -293,6 +312,7 @@ class Workspace<P>
   final activePaneId: PaneId
   final extras: Map<String, Object?>
   final panes: List<WorkspacePane>
+  final splitFraction: double?
   final tabs: List<WorkspaceTab<P>>
   final version: int
   get activePane -> WorkspacePane
@@ -300,9 +320,11 @@ class Workspace<P>
   get canSplitPaneRight -> bool
   get hashCode -> int
   get isEmpty -> bool
+  static isValidSplitFraction(double fraction) -> bool
   tabsForPane(PaneId paneId) -> List<WorkspaceTab<P>>
   toJson(WorkspaceCodec<P> codec) -> Map<String, Object?>
   toString() -> String
+  withSplitFraction(double? fraction) -> Workspace<P>
 abstract class WorkspaceCodec<P>
   const WorkspaceCodec()
   displayNameFor(P payload) -> String
@@ -348,6 +370,7 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>>
   saveAs(String path) -> Future<void>
   setActivePane(PaneId paneId) -> Future<void>
   setActiveTab(TabId id) -> Future<void>
+  setSplitFraction(double? fraction) -> Future<void>
   shouldRestoreOnLaunch() -> Future<bool>
   splitPaneRight() -> Future<PaneId>
   tabWithSameIdentityAs(P payload) -> TabId?

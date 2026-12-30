@@ -26,6 +26,7 @@ export 'src/scoped_container_manager.dart';
 export 'src/tab_container_manager.dart';
 export 'src/tab_id.dart';
 export 'src/widgets/crux_glowing_app_icon.dart';
+export 'src/widgets/crux_resizable_pane_row.dart';
 export 'src/widgets/crux_suite_footer.dart';
 export 'src/widgets/crux_suite_peers.dart';
 export 'src/widgets/crux_tab_navigators.dart'

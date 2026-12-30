@@ -1,0 +1,11 @@
+# Tab walk: 10 stops, cycles
+1. Scroll tabs left button
+2. Left button selected
+3. [Left button] Close tab button
+4. Scroll tabs right button
+5. [Active pane grouping] Scroll tabs left button
+6. Right button selected
+7. [Right button] Close tab button
+8. Scroll tabs right button
+9. Open in Left button
+10. Open in Right button

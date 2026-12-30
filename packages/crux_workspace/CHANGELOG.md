@@ -1,5 +1,27 @@
 ## Unreleased
 
+- **New: `CruxResizablePaneRow`, and `PaneHost`'s split is resizable by
+  default.** Two panes now sit either side of a drag-resizable divider (a
+  12 dp hit area around a 6 dp bar, the resize-column cursor, 240 dp minimum
+  per pane) instead of an even row with a 1 px divider. Double-click the
+  divider to restore the even split. The bar follows the theme's `splitter`
+  and `splitter.hover` chrome tokens (`outlineVariant` and `primary` when
+  unset), and `outline` and `primary` under the platform's high-contrast
+  setting. In a right-to-left locale the divider follows the pointer. Like
+  the tables' column dividers it is pointer-only: not in the semantics tree
+  and not a Tab stop. `lockedLayout` (a `PaneSplitLockedLayout` returning a
+  `CruxLockedPaneSplit`) fixes the widths for a layout that decides them,
+  such as a foldable's hinge, without remounting the panes. A host that
+  passes `splitLayoutBuilder` keeps its own layout.
+- **The split ratio is saved with the workspace.** `Workspace.splitFraction`
+  (the first pane's share, null for an even split) is written as a
+  top-level `splitFraction` in the workspace document and read back on
+  load; `PaneHost` stores it through the new
+  `WorkspaceNotifier.setSplitFraction` when a drag ends, and a double-click
+  clears it. It is null unless the workspace is split, so closing a pane
+  forgets it and the next split starts even. A missing or invalid stored
+  value reads as an even split; no schema version change.
+
 - **Fix: no focus ring on the launch focus** (crux-shared#90). `EmptyCanvasState`
   still focuses its first action at launch, which a screen reader needs, but on
   desktop Flutter drew the keyboard ring on it before any key was pressed. The

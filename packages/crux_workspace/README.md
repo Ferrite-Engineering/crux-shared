@@ -20,7 +20,7 @@ to host a workspace-aware product end-to-end:
 | Persistence | `WorkspaceCodec<P>`, `WorkspaceService<P>` |
 | Riverpod plumbing | `tabIdProvider`, `paneIdProvider`, `TabContainerManager`, `PaneContainerManager` |
 | State | `WorkspaceNotifier<P>` (AsyncNotifier base), `WorkspaceLifecycleObserver<P>` |
-| Widgets | `EmptyCanvasState`, `CruxSuiteFooter`, `CruxSuitePeers`, `ViewerTabBar<P>`, `PaneHost<P>`, `ViewerTabBarStrings` |
+| Widgets | `EmptyCanvasState`, `CruxSuiteFooter`, `CruxSuitePeers`, `ViewerTabBar<P>`, `PaneHost<P>`, `CruxResizablePaneRow`, `ViewerTabBarStrings` |
 | Multi-window | `kMultiWindowAvailable`, `TabDetachingDelegate` / `Noop` + provider, `PanelPopOutDelegate` / `Noop` + provider |
 
 **Deferred to follow-on releases**:
@@ -148,6 +148,7 @@ class MyAppRoot extends StatelessWidget {
     {"id": "...", "activeTabId": "..."}
   ],
   "activePaneId": "...",
+  "splitFraction": 0.4,
   "extras": {}
 }
 ```
@@ -161,9 +162,42 @@ class MyAppRoot extends StatelessWidget {
 - `extras` is a free-form top-level map products use for ambient flags
   (panel visibility, statistics-strip visibility, …) that don't justify
   a schema-version bump. Unknown keys round-trip safely.
+- `splitFraction` (optional) is the first pane's share of the split row,
+  written only while the workspace has two panes and a ratio other than the
+  even split. A missing, non-numeric or out-of-range value reads as the even
+  split rather than failing the load.
 - Invariants enforced by the constructor: 1 or 2 panes, unique tab ids,
   every `WorkspaceTab.paneId` references one of `panes`, every
-  `WorkspacePane.activeTabId` references a tab hosted in that pane.
+  `WorkspacePane.activeTabId` references a tab hosted in that pane, and
+  `splitFraction` null unless split, otherwise strictly between 0 and 1.
+
+## Split panes
+
+With two panes, `PaneHost` lays them out in a `CruxResizablePaneRow`:
+
+- **Drag** the divider (a 12 dp hit area around a 6 dp bar, keyed
+  `paneSplitter` and `paneSplitterBar`, with the resize-column cursor) to
+  move width between the panes; neither goes below 240 dp, and a window too
+  narrow for two minimums splits evenly. **Double-click** it to restore the
+  even split. In a right-to-left locale the first pane is on the right and
+  the divider still follows the pointer.
+- **Remembered.** When a drag ends, `PaneHost` calls
+  `WorkspaceNotifier.setSplitFraction`, so the ratio is in the workspace
+  document and the next launch draws its first frame at it. A double-click
+  stores null. Closing a pane forgets the ratio.
+- **Colour.** The theme's `splitter` and `splitter.hover` chrome tokens, or
+  `outlineVariant` and `primary` when unset; `outline` and `primary` under
+  the platform's high-contrast setting.
+- **Pointer-only**, like the tables' column dividers: the divider is not in
+  the semantics tree and is not a Tab stop, so keyboard order and
+  screen-reader output are those of the two panes. The even split keeps both
+  usable without it.
+
+`enableSplitPane: false` still renders only the active pane (a product
+decides by device class and window width whether a split can be shown).
+A product with a layout of its own passes `splitLayoutBuilder`; to keep the
+shared divider and fix the widths in some postures (a foldable's hinge, for
+example) it builds a `CruxResizablePaneRow` there with a `lockedLayout`.
 
 ## Mutation API
 
@@ -272,7 +306,7 @@ Apache 2.0 (at the public flip — currently private alongside the other
 `tool/unused-exports.py` reports a symbol as *internal* when no other package and no product references it. These stay in the export namespace, for the reason given:
 
 - **Named by an exported signature** (a host can receive or must name the type): `CruxRecentListNotifier` (in `CruxRecentList`), `PanelPopOutDelegate` (in `NoopPanelPopOutDelegate`), `ScopedContainerManager` (in `PaneContainerManager`), `TabDetachingDelegate` (in `NoopTabDetachingDelegate`).
-- **Callback type named in an exported signature; a host passing a closure never writes it**: `CruxRecentEntryExists`, `PaneBorderBuilder`, `PaneSplitLayoutBuilder`, `PaneStackBuilder`, `PaneTrailingActionsBuilder`, `ScopeOverridesFactory`, `TabContentBuilder`, `TabContextMenuBuilder`, `TabContextMenuItemsBuilder`, `TabTooltipBuilder`.
+- **Callback type named in an exported signature; a host passing a closure never writes it**: `CruxRecentEntryExists`, `PaneBorderBuilder`, `PaneSplitLayoutBuilder`, `PaneSplitLockedLayout`, `PaneStackBuilder`, `PaneTrailingActionsBuilder`, `ScopeOverridesFactory`, `TabContentBuilder`, `TabContextMenuBuilder`, `TabContextMenuItemsBuilder`, `TabTooltipBuilder`.
 - **Named null-object default of an exported seam**: `NoopPanelPopOutDelegate`, `NoopTabDetachingDelegate`.
 - **Vocabulary of the exported tab-context-menu builders**: `TabContextAction`.
 - **Default-locale implementation of an exported strings seam; a host wraps or subclasses it**: `ViewerTabBarStringsEn`.

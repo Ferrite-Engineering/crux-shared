@@ -502,6 +502,24 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
     });
   }
 
+  /// Stores the split row's ratio ([Workspace.splitFraction]): the first
+  /// pane's share of the usable width, or null to restore the even split.
+  /// No-op when the workspace is not split. Scopes are kept and the save is
+  /// debounced, like every incremental change.
+  ///
+  /// Throws [ArgumentError] when [fraction] is not finite and strictly
+  /// between 0 and 1.
+  Future<void> setSplitFraction(double? fraction) async {
+    if (fraction != null && !Workspace.isValidSplitFraction(fraction)) {
+      throw ArgumentError.value(
+        fraction,
+        'fraction',
+        'must be finite and strictly between 0 and 1',
+      );
+    }
+    await mutate((c) => c.withSplitFraction(fraction));
+  }
+
   /// Replaces the workspace with [Workspace.empty]. Triggers a save.
   ///
   /// Every per-tab and per-pane scope is evicted first — this is a wholesale
