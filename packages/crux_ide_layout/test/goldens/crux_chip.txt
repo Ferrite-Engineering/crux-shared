@@ -1,0 +1,5 @@
+# Tab walk: 4 stops, cycles
+1. Errors button selected
+2. Warnings button
+3. Reset filters button
+4. Delete button

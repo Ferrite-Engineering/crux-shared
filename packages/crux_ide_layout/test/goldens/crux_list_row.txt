@@ -1,0 +1,4 @@
+# Tab walk: 3 stops, cycles
+1. counter.v rtl/counter.v button selected
+2. alu.v rtl/alu.v button
+3. [Cross-probe grouping] Broadcast selection automatically switch off

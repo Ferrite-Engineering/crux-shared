@@ -1,5 +1,15 @@
 ## Unreleased
 
+- **Desktop theme: the slider draws the Crux ring; tooltips gain the
+  high-contrast border.** `cruxDesktopTheme`'s slider theme puts
+  `crux_a11y`'s `CruxSliderOverlayShape` in place of the round overlay (the
+  shared focus ring around the thumb on keyboard focus, `CruxSlider` reads
+  its presence as the desktop signal), a flat 12 px thumb (no shadow), an
+  inactive track in `outlineVariant` (`outline` in high contrast) and the
+  disabled colours at 38 % and 12 %. The tooltip border rises to `outline` in
+  high contrast. Tooltips stay Material's `Tooltip`; the dark fill and text
+  pair is unchanged.
+
 - **JetBrains Mono is bundled, once, for every product.** The no-ligature
   cut of JetBrains Mono 2.304 (Regular and Bold, SIL Open Font License 1.1,
   from the official release) ships in this package as the family

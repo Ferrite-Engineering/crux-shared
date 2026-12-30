@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_a11y/crux_a11y.dart'
+    show CruxSlider, CruxSliderOverlayShape;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_theme/src/crux_desktop_theme.dart';
@@ -73,6 +75,87 @@ void main() {
         expect(theme.colorScheme.primary, scheme.primary);
         expect(theme.colorScheme.surface, scheme.surface);
         expect(theme.colorScheme.surfaceTint, Colors.transparent);
+      });
+
+      test('slider: 4 px track, flat 12 px thumb, the Crux ring overlay', () {
+        final s = theme.sliderTheme;
+        expect(s.trackHeight, 4);
+        final thumb = s.thumbShape! as RoundSliderThumbShape;
+        expect(thumb.enabledThumbRadius, 6);
+        expect(thumb.elevation, 0);
+        expect(thumb.pressedElevation, 0);
+        final overlay = s.overlayShape! as CruxSliderOverlayShape;
+        expect(overlay.ringWidth, ring);
+        expect(overlay.getPreferredSize(true, false), const Size(24, 24));
+        expect(s.activeTrackColor, scheme.primary);
+        expect(
+          s.inactiveTrackColor,
+          v.highContrast ? scheme.outline : scheme.outlineVariant,
+        );
+        expect(s.thumbColor, scheme.primary);
+        final disabled = scheme.onSurface.withValues(alpha: 0.38);
+        expect(s.disabledActiveTrackColor, disabled);
+        expect(s.disabledThumbColor, disabled);
+        expect(
+          s.disabledInactiveTrackColor,
+          scheme.onSurface.withValues(alpha: 0.12),
+        );
+        final overlayColor = s.overlayColor! as WidgetStateColor;
+        expect(overlayColor.resolve({WidgetState.focused}), scheme.primary);
+        expect(
+          overlayColor.resolve({WidgetState.hovered}),
+          scheme.onSurface.withValues(alpha: 0.06),
+        );
+        expect(
+          overlayColor.resolve({WidgetState.dragged}),
+          scheme.onSurface.withValues(alpha: 0.12),
+        );
+        expect(overlayColor.resolve(<WidgetState>{}), const Color(0x00000000));
+      });
+
+      test('tooltip: Material, compact and dark, border one step up in high '
+          'contrast', () {
+        final t = theme.tooltipTheme;
+        final box = t.decoration! as BoxDecoration;
+        expect(box.color, const Color(0xFF2A2A35));
+        expect(box.borderRadius, BorderRadius.circular(4));
+        expect(
+          (box.border! as Border).top.color,
+          v.highContrast ? scheme.outline : scheme.outlineVariant,
+        );
+        expect(
+          t.padding,
+          const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        );
+        expect(t.textStyle?.fontSize, 12);
+        expect(t.waitDuration, const Duration(milliseconds: 600));
+      });
+
+      testWidgets('a CruxSlider under it is the Crux Desktop slider', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 200,
+                  child: CruxSlider(value: 0.5, onChanged: (_) {}),
+                ),
+              ),
+            ),
+          ),
+        );
+        final slider = tester.widget<Slider>(find.byType(Slider));
+        expect(
+          slider.overlayColor?.resolve({WidgetState.focused}),
+          scheme.primary,
+        );
+        expect(
+          SliderTheme.of(tester.element(find.byType(Slider))).overlayShape,
+          isA<CruxSliderOverlayShape>(),
+        );
       });
 
       test('type: 13 body, 12 secondary, 14 semibold titles', () {

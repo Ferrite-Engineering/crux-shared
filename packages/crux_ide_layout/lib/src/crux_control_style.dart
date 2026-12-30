@@ -9,8 +9,9 @@ import 'package:crux_material/crux_material.dart';
 /// defaults when the theme carries none), colours from the [ColorScheme],
 /// so a product seed or a theme pack carries through.
 ///
-/// `CruxButton`, `CruxIconButton`, `CruxSegmentedControl` and
-/// `CruxPopUpButton` draw with it; a product drawing a control of its own
+/// `CruxButton`, `CruxIconButton`, `CruxSegmentedControl`,
+/// `CruxPopUpButton`, `CruxChip` and `CruxListRow` draw with it; a product
+/// drawing a control of its own
 /// takes the same style, so its faces, borders, overlays and ring match:
 ///
 /// ```dart

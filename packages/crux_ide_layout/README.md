@@ -119,10 +119,15 @@ keyboard focus only, 2 px outside, never moving layout), in the colours of
 | `CruxTextField`, `CruxTextFormField` | `TextField`, `TextFormField` | an owned frame and ring around Material's editing (IME, selection toolbar, undo, spell check, autofill kept): 28 px single line (24 px `dense`), 8 px text padding, a 1.5 px primary caret, the selection at 30 % primary; focus draws a primary border and the ring on any focus (the caret shows either way); `errorText` draws the error border and message; optional `leading` and `trailing` inside the frame. `CruxTextFormField` adds validation, save and reset |
 | `CruxCheckbox` | `Checkbox` | a 16 px box, `tristate` (a null value is mixed, Material's toggle order); one checkbox node with checked and mixed states. `CruxFormRow.checkbox` (`crux_settings_ui`) draws one |
 | `CruxRadio<T>` | `Radio<T>` | a 16 px circle in a framework `RadioGroup<T>`, which holds the value: one Tab stop on the selected button, the arrows move the selection; one radio button node, checked, in a mutually exclusive group |
+| `CruxChip` | `Chip`, `InputChip`, `ActionChip`, `FilterChip`, `ChoiceChip` | a 22 px face, 4 px radius, 12 px medium label; `CruxChip(...)` is a tag (no Tab stop; `onDeleted` adds a delete button that is one), `.action` a button, `.selectable` a button with its selected state and a leading check when selected; an interactive chip lays out in a 24 px target; `faceColor` and `foregroundColor` for a status tint |
+| `CruxListRow` | `ListTile` | 24 px for one line, 40 px with a `subtitle`, each line ellipsized; `leading` (16 px glyph, 20 px slot), `trailing`, `selected` (the selected segment's fill), `onTap` (a Tab stop; Space and Enter), `enabled`, `padding`; one node per row, the ring drawn inside the row |
 
 The ring is painted outside the control, so a parent that clips at its edge (a
 `ClipRect`, a scroll view's edge) must leave 4 px of room, 5 px in high
 contrast.
+
+Tooltips stay Material's `Tooltip`, styled by `crux_theme`'s desktop theme;
+there is no owned tooltip.
 
 `CruxControlStyle.of(context)` gives the sizes (from `CruxDesktopTokens`) and
 colours (from the `ColorScheme`) they all draw with, for a product drawing a
@@ -145,3 +150,4 @@ both brightnesses, the disabled half-alpha face and 38 % label.
 - **The default region-key map a host replaces or extends**: `kCruxRegionShortcuts`.
 - **The style a product's own owned control draws with, so it matches the shared ones** (no product draws one yet): `CruxControlStyle`.
 - **The owned controls the product sweeps move their Material buttons onto**: `CruxButton`, `CruxButtonVariant`, `CruxIconButton`.
+- **The owned controls the product sweeps move their Material chips and list tiles onto**: `CruxChip`, `CruxListRow`, `kCruxChipHeight`, `kCruxChipTargetHeight`.

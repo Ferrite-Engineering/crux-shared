@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_a11y/crux_a11y.dart'
+    show CruxSliderOverlayShape, cruxSliderOverlayColor, kCruxSliderThumbRadius;
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_focus_ring_borders.dart';
@@ -524,13 +526,32 @@ ThemeData cruxDesktopTheme(ColorScheme scheme, {required bool highContrast}) {
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       splashRadius: 0,
     ),
+    // A 4 px track and a flat 12 px thumb in a 24 px slider. The overlay
+    // shape draws the shared focus ring around the thumb; `CruxSlider` reads
+    // its presence as the desktop signal and shows the ring on keyboard
+    // focus only.
     sliderTheme: SliderThemeData(
       trackHeight: 4,
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-      overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
+      thumbShape: const RoundSliderThumbShape(
+        enabledThumbRadius: kCruxSliderThumbRadius,
+        disabledThumbRadius: kCruxSliderThumbRadius,
+        elevation: 0,
+        pressedElevation: 0,
+      ),
+      overlayShape: CruxSliderOverlayShape(ringWidth: ring),
+      overlayColor: WidgetStateColor.resolveWith(
+        (states) => cruxSliderOverlayColor(colorScheme, states),
+      ),
       activeTrackColor: colorScheme.primary,
-      inactiveTrackColor: colorScheme.surfaceContainerHighest,
+      inactiveTrackColor: highContrast
+          ? colorScheme.outline
+          : colorScheme.outlineVariant,
       thumbColor: colorScheme.primary,
+      disabledActiveTrackColor: disabled,
+      disabledInactiveTrackColor: colorScheme.onSurface.withValues(
+        alpha: 0.12,
+      ),
+      disabledThumbColor: disabled,
     ),
     expansionTileTheme: ExpansionTileThemeData(
       tilePadding: const EdgeInsets.symmetric(horizontal: 8),
@@ -592,12 +613,19 @@ ThemeData cruxDesktopTheme(ColorScheme scheme, {required bool highContrast}) {
       crossAxisMargin: 2,
     ),
 
-    // Compact dark tooltips, the same in both brightnesses for legibility.
+    // Compact dark tooltips, the same in both brightnesses for legibility:
+    // the one fixed colour pair of the desktop layer, on purpose. Tooltips
+    // stay Material's `Tooltip` under this theme (no owned tooltip); the
+    // border rises one step in high contrast, as every control's does.
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A35),
         borderRadius: controlRadius,
-        border: Border.all(color: colorScheme.outlineVariant),
+        border: Border.all(
+          color: highContrast
+              ? colorScheme.outline
+              : colorScheme.outlineVariant,
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       textStyle: textTheme.bodySmall?.copyWith(

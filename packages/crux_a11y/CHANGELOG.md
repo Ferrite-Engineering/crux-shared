@@ -7,6 +7,19 @@
   button's group membership, with `button: false`, so a checkbox or radio
   button drawn on it is read by its own role (`crux_ide_layout`'s
   `CruxCheckbox` and `CruxRadio`).
+
+- **`CruxSlider` draws the Crux Desktop focus ring.** Under a theme whose
+  slider theme carries the new `CruxSliderOverlayShape` (`crux_theme`'s
+  desktop theme installs it), `CruxSlider` resolves the slider's overlay
+  colour through the new `cruxSliderOverlayColor`: the shared ring around
+  the thumb on keyboard focus (1.5 px, 2.5 px in high contrast, 2 px outside
+  the thumb), a 6 % `onSurface` disc while the pointer is over the thumb and
+  12 % while dragged, nothing when disabled. The slider is otherwise
+  Material's, hosted in its own `Overlay` as before, so its keyboard, drag
+  and slider semantics are unchanged; under any other theme it is the stock
+  slider. `kCruxSliderHeight` (24) and `kCruxSliderThumbRadius` (6) are the
+  sizes the shape and the theme use.
+
 - **`CruxPressable`: `toggled` and `button`.** A pressable can carry a
   switch's toggled state and leave the button flag off (`button: false`), so
   a switch drawn on it is read as a switch.

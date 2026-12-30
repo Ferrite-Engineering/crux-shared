@@ -33,6 +33,22 @@ class CruxCheckbox extends StatelessWidget
   final semanticLabel: String?
   final tristate: bool
   final value: bool?
+class CruxChip extends StatelessWidget
+  const CruxChip({Color? faceColor, Color? foregroundColor, Key? key, String? deleteTooltip, Widget? avatar, required String label, void Function()? onDeleted})
+  const CruxChip.action({Color? faceColor, Color? foregroundColor, FocusNode? focusNode, Key? key, Widget? avatar, bool autofocus, required String label, required void Function()? onPressed})
+  const CruxChip.selectable({Color? faceColor, Color? foregroundColor, FocusNode? focusNode, Key? key, Widget? avatar, bool autofocus, required String label, required bool selected, required void Function(bool)? onSelected})
+  build(BuildContext context) -> Widget
+  final autofocus: bool
+  final avatar: Widget?
+  final deleteTooltip: String?
+  final faceColor: Color?
+  final focusNode: FocusNode?
+  final foregroundColor: Color?
+  final label: String
+  final onDeleted: void Function()?
+  final onPressed: void Function()?
+  final onSelected: void Function(bool)?
+  final selected: bool
 class CruxChromeColors extends ThemeExtension<CruxChromeColors>
   const CruxChromeColors({Color? splitter, Color? splitterHover, Color? statusBarBackground, Color? statusBarForeground, Color? tabBarBackground, Color? tabBarLabel, Color? tabBarSelected, Color? toolbarBackground, Color? toolbarIcon, Color? toolbarIconActive})
   ==(Object other) -> bool
@@ -223,6 +239,19 @@ class CruxIdeLayoutTheme
   final resizerHitTestThickness: double
   final resizerHoverColor: Color?
   final resizerThickness: double
+class CruxListRow extends StatefulWidget
+  const CruxListRow({EdgeInsetsGeometry padding, FocusNode? focusNode, Key? key, Widget? leading, Widget? subtitle, Widget? trailing, bool autofocus, bool enabled, bool selected, required Widget title, void Function()? onTap})
+  createState() -> State<CruxListRow>
+  final autofocus: bool
+  final enabled: bool
+  final focusNode: FocusNode?
+  final leading: Widget?
+  final onTap: void Function()?
+  final padding: EdgeInsetsGeometry
+  final selected: bool
+  final subtitle: Widget?
+  final title: Widget
+  final trailing: Widget?
 final class CruxMenuDivider extends CruxMenuEntry
   const CruxMenuDivider()
 sealed class CruxMenuEntry
@@ -426,6 +455,8 @@ hideCruxReloadPrompt(BuildContext context) -> void
 hideCruxSnack(BuildContext context) -> void
 isCruxContextMenuKey(KeyEvent event, {bool? shiftPressed}) -> bool
 get kCruxActionSnackDuration -> Duration
+get kCruxChipHeight -> double
+get kCruxChipTargetHeight -> double
 get kCruxErrorSnackDuration -> Duration
 get kCruxInfoSnackDuration -> Duration
 get kCruxRegionShortcuts -> Map<ShortcutActivator, Intent>

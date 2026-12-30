@@ -47,6 +47,31 @@ increments that built it. Changes from here on get their own entries.
   and iOS, as Material's `Radio`). An enabled `CruxRadio` without a group is
   an assertion. Off a desktop theme both sit in a 48 px target.
 
+- **New: `CruxChip`, the owned chip.** A 22 px face (`kCruxChipHeight`, the
+  desktop token Material's `Chip` could not reach under the theme: it drew
+  30 px), 4 px radius, 6 px each side of a 12 px medium label that
+  ellipsizes, a 14 px avatar in a 16 px slot. `CruxChip(...)` is a tag (plain
+  text to a screen reader, no Tab stop; `onDeleted` adds a 16 px delete
+  button that is a Tab stop named by `deleteTooltip`, Material's localized
+  "Delete" by default); `CruxChip.action` is a button; `CruxChip.selectable`
+  (for `FilterChip` and `ChoiceChip` alike) is a button with its selected
+  state, the selected segment's fill and a leading check glyph when
+  selected. Interactive chips lay out in a 24 px target
+  (`kCruxChipTargetHeight`). The neutral face takes 6 % on hover and 12 % on
+  press with the border lifting to `outline` (one step up in high contrast);
+  `faceColor` and `foregroundColor` tint a status chip.
+
+- **New: `CruxListRow`, the owned list row.** 24 px for one line
+  (`CruxDesktopTokens.rowHeight`) and 40 px with a `subtitle`
+  (`twoLineRowHeight`), held by the row itself, each line one line and
+  ellipsized; a 16 px `leading` glyph in a 20 px slot, `trailing`, 8 px
+  gaps and `padding`. A tappable row (`onTap`) is a Tab stop that Space and
+  Enter activate and takes a 6 % hover and 12 % press overlay; a `selected`
+  row the selected segment's fill and label colour; `enabled: false` draws
+  the text at 38 %. One semantics node per row (title and subtitle read
+  together, a button when tappable, selected when selected); a trailing
+  control keeps its own node. The focus ring is drawn inside the row.
+
 - **New: `CruxButton` and `CruxIconButton`, the owned push and icon
   buttons.** `CruxButton` has four variants (`CruxButtonVariant.normal`,
   `primary`, `destructive`, `tertiary`), is 28 px tall (24 px `dense`) and at
