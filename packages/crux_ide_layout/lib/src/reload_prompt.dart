@@ -111,7 +111,11 @@ class _PromptContentState extends State<_PromptContent> {
 /// regions. All labels are caller-supplied and already localized.
 ///
 /// A no-op when no [ScaffoldMessenger] is in scope.
-void showCruxReloadPrompt(
+///
+/// Returns whether this call raised the prompt: false when a prompt was
+/// already showing (another caller's, which the caller then does not own and
+/// must not hide) or no messenger is in scope.
+bool showCruxReloadPrompt(
   BuildContext context, {
   required String message,
   required String reloadLabel,
@@ -120,8 +124,8 @@ void showCruxReloadPrompt(
   required VoidCallback onIgnore,
 }) {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (messenger == null) return;
-  if (_shown[messenger] != null) return;
+  if (messenger == null) return false;
+  if (_shown[messenger] != null) return false;
   void choose(VoidCallback callback) {
     _close(messenger);
     callback();
@@ -162,6 +166,7 @@ void showCruxReloadPrompt(
       if (identical(_shown[messenger], prompt)) _shown[messenger] = null;
     }),
   );
+  return true;
 }
 
 /// Hides the prompt [showCruxReloadPrompt] is showing in [context]'s
@@ -175,6 +180,12 @@ void hideCruxReloadPrompt(BuildContext context) {
   if (messenger == null) return;
   _close(messenger);
 }
+
+/// [hideCruxReloadPrompt] for a caller that holds the messenger rather than a
+/// live context: a widget that captured it earlier and is now being disposed,
+/// where looking one up from its context is no longer allowed.
+void hideCruxReloadPromptOn(ScaffoldMessengerState messenger) =>
+    _close(messenger);
 
 /// Closes the messenger's prompt, and only that. A prompt that is the current
 /// banner closes through its controller; one still queued behind another

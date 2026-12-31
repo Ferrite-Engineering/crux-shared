@@ -311,4 +311,73 @@ void main() {
       },
     );
   });
+
+  group('ownership', () {
+    testWidgets('showCruxReloadPrompt says whether it raised the prompt', (
+      tester,
+    ) async {
+      final calls = _Calls();
+      final results = <bool>[];
+      await tester.pumpWidget(
+        _host(
+          (context) => results.add(
+            showCruxReloadPrompt(
+              context,
+              message: 'changed',
+              reloadLabel: 'Reload',
+              ignoreLabel: 'Ignore',
+              onReload: () => calls.reload++,
+              onIgnore: () => calls.ignore++,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(results, <bool>[true, false]);
+    });
+
+    testWidgets('without a messenger it raises nothing', (tester) async {
+      var result = true;
+      await tester.pumpWidget(
+        _host(
+          (context) => result = showCruxReloadPrompt(
+            context,
+            message: 'changed',
+            reloadLabel: 'Reload',
+            ignoreLabel: 'Ignore',
+            onReload: () {},
+            onIgnore: () {},
+          ),
+          messenger: false,
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(result, isFalse);
+    });
+
+    testWidgets('hideCruxReloadPromptOn hides from a held messenger', (
+      tester,
+    ) async {
+      final calls = _Calls();
+      late ScaffoldMessengerState messenger;
+      await tester.pumpWidget(
+        _host((context) {
+          messenger = ScaffoldMessenger.of(context);
+          _show(calls)(context);
+        }),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
+
+      hideCruxReloadPromptOn(messenger);
+      await tester.pumpAndSettle();
+      expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+      expect(calls.reload + calls.ignore, 0);
+    });
+  });
 }
