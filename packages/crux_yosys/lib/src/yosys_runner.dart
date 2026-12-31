@@ -1176,7 +1176,7 @@ abstract final class YosysScriptCommands {
   /// warning reads `Warning: Found log message matching -W regex:` with the
   /// message on the next line; on one that already warns (0.70) the original
   /// warning is followed by that pair, the message repeated with its
-  /// `Warning: ` prefix. [YosysDiagnosticParser] reads both shapes as one
+  /// `Warning: ` prefix. `YosysDiagnosticParser` reads both shapes as one
   /// diagnostic per latch. See [YosysRunRequest.warnOnLatchInference].
   static const String latchInferenceWarning = 'logger -warn "Latch inferred"';
 

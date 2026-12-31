@@ -246,14 +246,14 @@ class YosysRunRequest {
 
   /// Whether `proc`'s latch inference is reported as a warning on every
   /// Yosys. `true` puts `logger -warn "Latch inferred"`
-  /// ([YosysScriptCommands.latchInferenceWarning]) directly before `proc`.
+  /// (`YosysScriptCommands.latchInferenceWarning`) directly before `proc`.
   ///
   /// The runner runs Yosys with `-q`, which prints warnings and errors only.
   /// Newer Yosys releases (0.70) print `Latch inferred for signal ...` as a
   /// warning; older ones (0.52, the Ubuntu package) log it as plain text,
   /// which `-q` hides, so a design with a latch looked clean. The logger
   /// command turns the log line into a warning on both. On a Yosys that
-  /// already warns, the logger repeats the warning; [YosysDiagnosticParser]
+  /// already warns, the logger repeats the warning; `YosysDiagnosticParser`
   /// reads the logger's copy and drops it when the original is there too, so
   /// each latch is one diagnostic either way.
   ///
