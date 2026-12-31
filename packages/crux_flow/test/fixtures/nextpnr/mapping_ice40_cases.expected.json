@@ -12,7 +12,17 @@
     "worst_path_start": {
       "cell": "q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_DFF_Q_D_SB_LUT4_O_LC",
       "register": "acc"
-    }
+    },
+    "acc_flip_flops": [
+      "q_SB_LUT4_O_I3_SB_LUT4_O_1_I0_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_1_I1_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_1_I2_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_1_I3_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_I1_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_I2_SB_DFF_Q",
+      "q_SB_LUT4_O_I3_SB_LUT4_O_I3_SB_DFF_Q"
+    ]
   },
   "ram_end_ice40": {
     "design": "rtl/ram_end.v",
@@ -23,5 +33,31 @@
     "start_registers": ["src_a", "src_b"],
     "declaration_lines": {"src_a": 10, "src_b": 11},
     "ram_cell": {"synthesized": "mem.0.0", "placed": "mem.0.0_RAM"}
+  },
+  "mixed_init_ice40": {
+    "design": "rtl/mixed_init.v",
+    "rtl_registers": ["state", "cnt"],
+    "declaration_lines": {"state": 9, "cnt": 12},
+    "flip_flops": {
+      "cnt_SB_DFF_Q": "cnt",
+      "cnt_SB_DFF_Q_1": "cnt",
+      "cnt_SB_DFF_Q_2": "cnt",
+      "cnt_SB_DFF_Q_3": "cnt",
+      "cnt_SB_DFF_Q_4": "cnt",
+      "cnt_SB_DFF_Q_5": "cnt",
+      "cnt_SB_DFF_Q_5_D_SB_LUT4_O_I3_SB_CARRY_CI_CO_SB_LUT4_I3_O_SB_DFF_D": "cnt",
+      "cnt_SB_DFF_Q_5_D_SB_LUT4_O_I3_SB_CARRY_CO_I1_SB_LUT4_I2_O_SB_DFF_D": "cnt",
+      "state_SB_DFFE_Q": "state",
+      "state_SB_DFFE_Q_1": "state",
+      "state_SB_DFFE_Q_2": "state",
+      "state_SB_LUT4_O_I3_SB_DFFE_Q": "state"
+    },
+    "worst_path": {
+      "start_cell": "state_SB_LUT4_O_I3_SB_DFFE_Q_D_SB_LUT4_O_LC",
+      "start_register": "state",
+      "end_cell": "cnt_SB_DFF_Q_D_SB_LUT4_O_LC",
+      "end_register": "cnt"
+    },
+    "input_path_end": {"cell": "state_SB_DFFE_Q_2_DFFLC", "register": "state"}
   }
 }

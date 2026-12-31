@@ -9,12 +9,16 @@
   worst path started at register `q_SB_LUT4_O_I3_SB_LUT4_O_I0`, a name no
   schematic of the sources has. A net is now a register only when its
   spans name one of the design's own files (a register's net carries its
-  declaration; a synthesis-made one carries a techmap span or none) and no
-  bit of it is another cell's output or a design input (a LUT's input bus
-  can carry the adder's line). Elaborations are unchanged: every register
-  there is declared and driven only by its storage cells. A register that
-  synthesis kept no net for, such as one stored inverted, is absent rather
-  than misnamed. Follows #100.
+  declaration; a synthesis-made one carries a techmap span or none), no bit
+  of it is a design input, and, when it also carries techmap spans, no bit
+  of it is another cell's output (a LUT's input bus can carry the adder's
+  line). A declared register may still hold a LUT output: one that powers
+  up partly at one is stored inverted on iCE40, so `state` powering up
+  `4'b0001` stays a register. A register that synthesis kept no net for,
+  such as `acc` stored inverted, is absent, and its flip-flops map to no
+  register rather than to another one assigned in the same always block:
+  `assignedInBlock` names nothing for a block holding storage no register
+  names. Every elaboration fixture reads as before. Follows #100.
 - **A LUT output no longer reads as Register, and a path ending at an
   inferred block RAM maps to its memory.** `RtlRegisterResolver` took any
   net whose name was a register's as that register's own output, but Yosys

@@ -74,9 +74,9 @@ extraction of upstream's `library.py`; aggregation and key parsing carry
 upstream's own unit-test vectors; and the comparison's decimal strings were
 checked against Python's `decimal` module. The mapping's expectations are
 written from the designed-path RTL (`mapping.expected.json`), over Yosys's
-own elaboration and synthesis of it, and from two iCE40 designs written for
-the LUT-output, synthesis-made-net and block RAM rules
-(`mapping_ice40_cases.expected.json`).
+own elaboration and synthesis of it, and from three iCE40 designs written
+for the LUT-output, synthesis-made-net, partly-inverted-register and block
+RAM rules (`mapping_ice40_cases.expected.json`).
 The LibreLane expectations were written
 by hand from each case's configuration and LibreLane's own records, the
 OpenSTA ones are counted from the listings with plain regular expressions,

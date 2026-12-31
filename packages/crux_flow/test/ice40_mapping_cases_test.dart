@@ -10,12 +10,13 @@ import 'dart:io';
 import 'package:crux_flow/crux_flow.dart';
 import 'package:test/test.dart';
 
-// The two iCE40 cases written for the resolver's own rules (see
+// The three iCE40 cases written for the resolver's own rules (see
 // PROVENANCE.md). Every expectation comes from
 // `nextpnr/mapping_ice40_cases.expected.json`, written from the RTL in
-// `nextpnr/rtl/` and, for the list of combinational nets, read off the
-// synthesized design's connections outside this package (PROVENANCE.md);
-// none from the code under test.
+// `nextpnr/rtl/` and, for the lists of combinational nets and of which
+// flip-flop stores which register, read off the synthesized design's
+// connections outside this package (PROVENANCE.md); none from the code
+// under test.
 
 const _fixtures = 'test/fixtures';
 
@@ -150,6 +151,99 @@ void main() {
           if (m.register == null) continue;
           expect(rtl, contains(m.register));
         }
+      });
+    }
+
+    for (final storage in const [true, null]) {
+      final label = storage == null ? 'the index deciding' : 'storage given';
+      test('$label, an acc flip-flop names acc or nothing, never src_a', () {
+        // Every flip-flop that does not store a src_a bit stores an acc bit
+        // (the RTL declares no other register; PROVENANCE.md). acc's
+        // flip-flops share src_a's always block, but the synthesized design
+        // keeps no net for them, so the block names no one register.
+        final resolver = RtlRegisterResolver(
+          registers,
+          index: _index('lut_named'),
+        );
+        final cells = (facts['acc_flip_flops']! as List).cast<String>();
+        expect(cells, hasLength(8));
+        for (final cell in cells) {
+          final m = resolver.resolve(cell: cell, storage: storage);
+          expect(m.register, anyOf(isNull, 'acc'), reason: cell);
+        }
+      });
+    }
+  });
+
+  group('a register stored partly inverted', () {
+    // mixed_init.v: state powers up 4'b0001 and cnt 8'h05 in one always
+    // block; iCE40 stores every bit that starts at one inverted, so the
+    // declared net state holds a LUT output beside three flip-flop outputs.
+    final facts = _case('mixed_init_ice40');
+    final rtl = (facts['rtl_registers']! as List).cast<String>().toSet();
+    final declarations = (facts['declaration_lines']! as Map<String, Object?>)
+        .cast<String, int>();
+    final owners = (facts['flip_flops']! as Map<String, Object?>)
+        .cast<String, String>();
+    final sets = {
+      'synthesized': _synthesizedRegisters('mixed_init'),
+      'elaborated': _elaboratedRegisters('mixed_init'),
+    };
+
+    for (final MapEntry(key: label, value: registers) in sets.entries) {
+      test('the $label design yields every register the RTL declares', () {
+        expect(registers.registers.map((r) => r.name).toSet(), rtl);
+        for (final MapEntry(key: name, value: line) in declarations.entries) {
+          expect(registers[name]!.declaration.single.file, 'mixed_init.v');
+          expect(
+            registers[name]!.declaration.single.startLine,
+            line,
+            reason: name,
+          );
+        }
+      });
+
+      test('against the $label design, every flip-flop names its own '
+          'register or none', () {
+        final resolver = RtlRegisterResolver(
+          registers,
+          index: _index('mixed_init'),
+        );
+        expect(owners, hasLength(12));
+        for (final MapEntry(key: cell, value: owner) in owners.entries) {
+          final m = resolver.resolve(cell: cell, storage: true);
+          expect(m.register, anyOf(isNull, owner), reason: cell);
+        }
+      });
+
+      test('against the $label design, the paths name their registers', () {
+        final report = const NextpnrReportReader().parse(
+          _text('nextpnr/mixed_init_ice40/report.json'),
+        );
+        final resolver = RtlRegisterResolver(
+          registers,
+          index: _index('mixed_init'),
+        );
+        final worst = facts['worst_path']! as Map<String, Object?>;
+        final path = _worst('mixed_init_ice40');
+        expect(path.startpoint, worst['start_cell']);
+        expect(path.endpoint, worst['end_cell']);
+        final mapping = resolver.resolvePath(path);
+        expect(
+          mapping.startpoint.register,
+          anyOf(isNull, worst['start_register']),
+        );
+        expect(mapping.endpoint.register, worst['end_register']);
+
+        // The input go reaches a state flip-flop.
+        final input = facts['input_path_end']! as Map<String, Object?>;
+        final fromInput = report.criticalPaths.firstWhere(
+          (p) => p.endpoint == input['cell'],
+        );
+        final end = resolver.resolvePath(fromInput).endpoint;
+        expect(end.fidelity, MappingFidelity.register);
+        expect(end.register, input['register']);
+        expect(end.spans.first.startLine, declarations[input['register']]);
       });
     }
   });

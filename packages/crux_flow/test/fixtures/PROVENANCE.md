@@ -10,8 +10,8 @@ A copy of the SimCrux open core's place-and-route fixtures
 (`verification/fixtures/flow/nextpnr/` and `verification/fixtures/flow/fusesoc/`
 in the `simcrux` repository, commit `88b29a8`), which hold the full
 provenance: regenerator, command lines and the weekly live re-check.
-Two cases are not copies: `lut_named_ice40` and `ram_end_ice40`, written
-here (see "The two iCE40 mapping cases" below).
+Three cases are not copies: `lut_named_ice40`, `ram_end_ice40` and
+`mixed_init_ice40`, written here (see "The iCE40 mapping cases" below).
 Copied here because this package's tests run in this repository's CI, which
 has no SimCrux checkout. Refresh by copying again; never edit a capture by
 hand.
@@ -106,17 +106,25 @@ paths are the bare file names. Captured 2026-10-21.
 The mapping tests take every expectation from `nextpnr/mapping.expected.json`
 (written from the RTL); these files are inputs only.
 
-## The two iCE40 mapping cases
+## The iCE40 mapping cases
 
-`nextpnr/lut_named_ice40/` and `nextpnr/ram_end_ice40/`, with
-`synthesized/lut_named_ice40.json`, `synthesized/ram_end_ice40.json`,
-`elaboration/lut_named.json` and `elaboration/ram_end.json`: written for the
-resolver's two rules that a LUT output never reads as a register and that a
-block RAM maps to its memory. The designs are `nextpnr/rtl/lut_named.v` (an
-accumulator that powers up all ones, which iCE40 synthesis stores inverted,
-so the adder's LUT inputs mix flip-flop and LUT outputs under one net name)
-and `nextpnr/rtl/ram_end.v` (a 16-bit adder writing an inferred
-`SB_RAM40_4K`, so the worst path ends at the RAM), both hand-written.
+`nextpnr/lut_named_ice40/`, `nextpnr/ram_end_ice40/` and
+`nextpnr/mixed_init_ice40/`, with `synthesized/lut_named_ice40.json`,
+`synthesized/ram_end_ice40.json`, `synthesized/mixed_init_ice40.json`,
+`elaboration/lut_named.json`, `elaboration/ram_end.json` and
+`elaboration/mixed_init.json`: written for the resolver's rules that a LUT
+output never reads as a register, that a block RAM maps to its memory, and
+that a declared register stored partly inverted is still a register. The
+designs are `nextpnr/rtl/lut_named.v` (an accumulator that powers up all
+ones, which iCE40 synthesis stores inverted, so the adder's LUT inputs mix
+flip-flop and LUT outputs under one net name), `nextpnr/rtl/ram_end.v` (a
+16-bit adder writing an inferred `SB_RAM40_4K`, so the worst path ends at
+the RAM) and `nextpnr/rtl/mixed_init.v` (a one-hot `state` powering up
+`4'b0001` beside a counter powering up `8'h05` in one always block, so the
+declared net `state` holds an inverter LUT's output beside three flip-flop
+outputs), all hand-written. `mixed_init_ice40` was added on 2026-12-31 with
+the same tools; that run reproduced the other two cases byte for byte
+except the runtimes in `pnr.log`, which were left as they were.
 
 Made on macOS arm64 on 2026-12-29 with Homebrew's Yosys 0.70+post and
 nextpnr-ice40 0.11.1 (formula revision `0.11.1_2`, which prints an empty
@@ -173,6 +181,24 @@ prints. Each case's `verdict.expected.json` was written by hand from its
   flip-flops load another `src_a` bit or `d` directly. The synthesized
   design keeps no net named `acc`, so the start may map to `acc` or to no
   register, never to another name.
+- `acc_flip_flops` of `lut_named_ice40`: every `SB_DFF` in `synth.json`
+  whose `Q` is not a bit of `src_a`, read off the connections with a short
+  script. The RTL declares only `src_a` and `acc`, so each stores an `acc`
+  bit, and resolving it may name `acc` or nothing, never `src_a`.
+- `mixed_init_ice40`: `state` and `cnt` declared on lines 9 and 12 of
+  `mixed_init.v`. `flip_flops` maps every `SB_DFF`/`SB_DFFE` of `synth.json`
+  to the register it stores, read off the connections with a short script:
+  a flip-flop whose `Q` is a bit of the net `state` or `cnt` (each carries
+  its declaration span alone), or whose `Q` feeds a one-input `SB_LUT4`
+  (`LUT_INIT` `0000000011111111`, an inverter) whose `O` is such a bit, or,
+  for the two inverted `cnt` bits whose LUT output reaches no declared net
+  (`cnt`'s bits 0 and 2 are `x` there), by counting: the RTL holds twelve
+  register bits in twelve flip-flops, `state`'s four are accounted for, and
+  `cnt`'s six direct ones leave its bits 0 and 2. `worst_path` is the
+  report's first path, from the cell packing the inverted `state[0]`
+  flip-flop to the one packing `cnt_SB_DFF_Q` (`cnt[7]`);
+  `input_path_end` is where `go` arrives, `state_SB_DFFE_Q_2_DFFLC`,
+  packing `state_SB_DFFE_Q_2` (`state[1]`).
 
 ## `librelane/`
 

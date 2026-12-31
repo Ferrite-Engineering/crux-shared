@@ -26,6 +26,7 @@ const _cases = [
   'path_gatemate_violated',
   'lut_named_ice40',
   'ram_end_ice40',
+  'mixed_init_ice40',
 ];
 
 const _root = 'test/fixtures/nextpnr';

@@ -1,0 +1,2 @@
+Info: Max frequency for clock 'clk$SB_IO_IN_$glb_clk': 112.52 MHz (PASS at 12.00 MHz)
+Info: Max frequency for clock 'clk$SB_IO_IN_$glb_clk': 104.00 MHz (PASS at 12.00 MHz)

@@ -72,10 +72,11 @@ class RtlRegister {
 /// A synthesized design read the same way also holds public nets that
 /// synthesis named after the cells they connect
 /// (`q_SB_LUT4_O_I3_SB_LUT4_O_I0`); those are not registers. Such a net
-/// carries a techmap span or none, or bundles a flip-flop's output with
-/// another cell's, and is skipped, so a register named here is always one
-/// the sources declare. A register that synthesis kept no net for (one
-/// stored inverted, say) is absent.
+/// carries a techmap span or none, or keeps techmap spans while bundling a
+/// flip-flop's output with another cell's, and is skipped, so a register
+/// named here is always one the sources declare. A register that synthesis
+/// kept no net for (one stored inverted, say) is absent, and the block
+/// holding its storage names no register by span ([assignedInBlock]).
 ///
 /// A synthesized design read the same way keeps no memory of its own: the
 /// memory is a block RAM by then, which Yosys names after it (`mem.0.0` for
@@ -89,7 +90,7 @@ class RtlRegister {
 /// the design's own files at all ([sourceFileOf]).
 @immutable
 class RtlRegisterSet {
-  const RtlRegisterSet._(this._byName, this.sourceFiles);
+  const RtlRegisterSet._(this._byName, this.sourceFiles, this._unnamedBlocks);
 
   /// Collects every register of [elaboration], walking the instance tree
   /// from [top] (the design's top module when null; see
@@ -109,6 +110,7 @@ class RtlRegisterSet {
     final root = chooseModule(elaboration, top);
     final byName = <String, RtlRegister>{};
     final files = <String>{};
+    final unnamedBlocks = <SrcSpan>[];
     var instances = 0;
 
     void visit(Module module, String prefix, List<String> stack) {
@@ -119,7 +121,7 @@ class RtlRegisterSet {
           'the design instantiates more than $maxInstances modules',
         );
       }
-      _collect(module, prefix, byName, files);
+      _collect(module, prefix, byName, files, unnamedBlocks);
       if (stack.length > maxDepth) return;
       for (final MapEntry(key: name, value: cell) in module.cells.entries) {
         final child = elaboration.modules[cell.type];
@@ -130,7 +132,11 @@ class RtlRegisterSet {
     }
 
     visit(root, '', [root.name]);
-    return RtlRegisterSet._(Map.unmodifiable(byName), Set.unmodifiable(files));
+    return RtlRegisterSet._(
+      Map.unmodifiable(byName),
+      Set.unmodifiable(files),
+      List.unmodifiable(unnamedBlocks),
+    );
   }
 
   /// Parses an elaboration within [limits]; see [RtlRegisterSet.fromModel].
@@ -155,6 +161,9 @@ class RtlRegisterSet {
   );
 
   final Map<String, RtlRegister> _byName;
+
+  /// The blocks of storage cells no register names (see [assignedInBlock]).
+  final List<SrcSpan> _unnamedBlocks;
 
   /// Every file the elaboration's own spans name: the design's sources, as
   /// Yosys recorded them.
@@ -226,8 +235,20 @@ class RtlRegisterSet {
       _matching(span, (r) => r.assignments);
 
   /// The registers assigned in the block at [span].
-  List<RtlRegister> assignedInBlock(SrcSpan span) =>
-      _matching(span, (r) => r.blocks);
+  ///
+  /// None for a block that also holds storage no register here names (a
+  /// flip-flop synthesis stored inverted behind a net it made, or one with
+  /// no public net): the registers found are then not all the block holds,
+  /// so naming one of them for a storage cell in it would be a guess.
+  List<RtlRegister> assignedInBlock(SrcSpan span) {
+    final file = sourceFileOf(span.file);
+    if (file == null) return const <RtlRegister>[];
+    final unnamed = _unnamedBlocks.any(
+      (s) => sourceFileOf(s.file) == file && sameSourceRange(s, span),
+    );
+    if (unnamed) return const <RtlRegister>[];
+    return _matching(span, (r) => r.blocks);
+  }
 
   List<RtlRegister> _matching(
     SrcSpan span,
@@ -293,13 +314,15 @@ bool isToolLibraryPath(String file) {
 const int _assignmentDepth = 16;
 const int _assignmentCells = 256;
 
-/// Adds [module]'s registers, named under [prefix], to [out], and the files
-/// its spans name to [files].
+/// Adds [module]'s registers, named under [prefix], to [out], the files its
+/// spans name to [files], and the block spans of every storage cell that no
+/// register names to [unnamedBlocks].
 void _collect(
   Module module,
   String prefix,
   Map<String, RtlRegister> out,
   Set<String> files,
+  List<SrcSpan> unnamedBlocks,
 ) {
   void addFiles(String? src) {
     for (final span in SrcSpan.parseAll(src)) {
@@ -337,16 +360,23 @@ void _collect(
 
   for (final cell in module.cells.values) {
     if (!isStorageCell(cell)) continue;
-    final named = <Net>{
-      for (final bit in cell.connections['Q'] ?? const <BitRef>[])
-        if (bit is NetBit) ...?publicNetsOf[bit.netId],
-    };
-    if (named.isEmpty) continue;
-    final assignments = _assigningSpans(cell, driverOf, const ['D', 'AD']);
     final blocks = _userSpans(cell.attributes['src']);
+    final named = <Net>[
+      for (final net in <Net>{
+        for (final bit in cell.connections['Q'] ?? const <BitRef>[])
+          if (bit is NetBit) ...?publicNetsOf[bit.netId],
+      })
+        if (_isRegisterNet(net, driverOf, inputBits)) net,
+    ];
+    if (named.isEmpty) {
+      // Storage no register here names: an inverted flip-flop whose net
+      // synthesis made, or one with no public net at all.
+      unnamedBlocks.addAll(blocks);
+      continue;
+    }
+    final assignments = _assigningSpans(cell, driverOf, const ['D', 'AD']);
     for (final net in named) {
       final declaration = _userSpans(net.attributes['src']);
-      if (!_isRegisterNet(net, declaration, driverOf, inputBits)) continue;
       final name = '$prefix${_registerNameOf(net)}';
       out.putIfAbsent(
         name,
@@ -366,26 +396,26 @@ void _collect(
 /// the source design rather than a net synthesis made.
 ///
 /// A register's net carries its declaration: a span in one of the design's
-/// own files ([declaration], the net's spans outside Yosys's libraries).
-/// A net Yosys's `autoname` made public after synthesis carries only the
-/// techmap span it came through (`<yosys-share>/ice40/cells_map.v`), or
-/// none. Such a net can still carry a design span when it bundles bits of
-/// several cells (a LUT's input bus picks up the adder's line), so no bit
-/// may come from anything but storage: a bit another cell drives (a LUT or
-/// carry output) or a design input ([inputBits]) makes it a bus, not a
-/// register. A constant or undriven bit is allowed, as synthesis ties a
-/// register's constant bit off and a register assigned in part leaves one
-/// undriven.
-bool _isRegisterNet(
-  Net net,
-  List<SrcSpan> declaration,
-  Map<int, Cell> driverOf,
-  Set<int> inputBits,
-) {
-  if (declaration.isEmpty) return false;
+/// own files. A net Yosys's `autoname` made public after synthesis carries
+/// only the techmap span it came through (`<yosys-share>/ice40/cells_map.v`),
+/// or none. Such a net can also carry a design span when it bundles bits of
+/// several cells (a LUT's input bus picks up the adder's line), but then it
+/// keeps the techmap spans too, and is a bus, not a register, when a bit of
+/// it comes from anything but storage (a LUT or carry output). A net with
+/// only its declaration may mix them: a register that powers up partly at
+/// one is stored inverted on iCE40, whose flip-flops power up zero, so a
+/// declared bit is an inverter LUT's output. No bit of a register is a
+/// design input ([inputBits]). A constant or undriven bit is allowed, as
+/// synthesis ties a register's constant bit off and a register assigned in
+/// part leaves one undriven.
+bool _isRegisterNet(Net net, Map<int, Cell> driverOf, Set<int> inputBits) {
+  final spans = SrcSpan.parseAll(net.attributes['src']);
+  if (!spans.any((s) => !isToolLibraryPath(s.file))) return false;
+  final throughTechmap = spans.any((s) => isToolLibraryPath(s.file));
   for (final bit in net.bits) {
     if (bit is! NetBit) continue;
     if (inputBits.contains(bit.netId)) return false;
+    if (!throughTechmap) continue;
     final driver = driverOf[bit.netId];
     if (driver != null && !isStorageCell(driver)) return false;
   }

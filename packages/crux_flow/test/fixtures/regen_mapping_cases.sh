@@ -2,8 +2,9 @@
 # Copyright 2026 Ferrite Engineering LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Regenerates the two iCE40 mapping cases written for this package (not
-# copied from SimCrux): nextpnr/lut_named_ice40 and nextpnr/ram_end_ice40,
+# Regenerates the three iCE40 mapping cases written for this package (not
+# copied from SimCrux): nextpnr/lut_named_ice40, nextpnr/ram_end_ice40 and
+# nextpnr/mixed_init_ice40,
 # with their synthesized designs under synthesized/ and their source
 # elaborations under elaboration/. See PROVENANCE.md.
 #
@@ -71,6 +72,7 @@ run_case() {
 
 run_case lut_named_ice40 lut_named
 run_case ram_end_ice40 ram_end
+run_case mixed_init_ice40 mixed_init
 
 {
   echo "yosys: $("$yosys" -V)"

@@ -281,8 +281,9 @@ void main() {
       // One flip-flop stores `kept`, declared on line 10. A second stores a
       // bit only synthesis named: Yosys's autoname gives such a net the
       // techmap span it came through, or none, never a line of the design.
-      // A bus that bundles a flip-flop output with an adder's output, or
-      // with a design input, is a LUT's input bus whatever span it carries.
+      // A bus that bundles a flip-flop output with an adder's output keeps
+      // the techmap span it came through and is a LUT's input bus; one that
+      // bundles it with a design input is never a register.
       // A register with a bit synthesis tied to a constant is still one.
       Map<String, Object?> dff(int d, int q) => {
         'type': r'$dff',
@@ -365,6 +366,144 @@ void main() {
       expect(m.register, 'only');
       expect(m.spans.first.startLine, 10);
     });
+
+    Map<String, Object?> ff(String type, int q, {int d = 900}) => {
+      'type': type,
+      'attributes': {
+        'src': 'h.v:14.3-17.6|<yosys-share>/ice40/ff_map.v:2.51-2.90',
+      },
+      'port_directions': {'C': 'input', 'D': 'input', 'Q': 'output'},
+      'connections': {
+        'C': [2],
+        'D': [d],
+        'Q': [q],
+      },
+    };
+    Map<String, Object?> lut(int input, int output) => {
+      'type': 'SB_LUT4',
+      'attributes': {'src': '<yosys-share>/ice40/cells_map.v:6.21-6.22'},
+      'port_directions': {'I0': 'input', 'O': 'output'},
+      'connections': {
+        'I0': [input],
+        'O': [output],
+      },
+    };
+    Map<String, Object?> net(List<Object> bits, String src, {int hide = 0}) => {
+      'hide_name': hide,
+      'bits': bits,
+      'attributes': {'src': src},
+    };
+
+    test('a declared register with a bit stored inverted is still one', () {
+      // `output reg [3:0] state` powering up 4'b0001 on iCE40, whose
+      // flip-flops power up zero: synthesis stores bit 0 inverted, so the
+      // declared net holds an inverter LUT's output beside three flip-flop
+      // outputs, and carries its declaration alone. The inverted flip-flop's
+      // own output is a net Yosys named after the LUT, with the techmap's
+      // span. cnt shares the always block.
+      final set = RtlRegisterSet.parse(
+        _design({
+          't': {
+            'cells': {
+              'state_SB_DFFE_Q': ff('SB_DFFE', 103),
+              'state_SB_DFFE_Q_1': ff('SB_DFFE', 102),
+              'state_SB_DFFE_Q_2': ff('SB_DFFE', 101),
+              'state_SB_LUT4_O_I3_SB_DFFE_Q': ff('SB_DFFE', 110),
+              'state_SB_LUT4_O': lut(110, 100),
+              'cnt_SB_DFF_Q': ff('SB_DFF', 120),
+            },
+            'netnames': {
+              'state': net([100, 101, 102, 103], 'h.v:9.21-9.26'),
+              'state_SB_LUT4_O_I3': net([
+                110,
+              ], '<yosys-share>/ice40/cells_map.v:6.21-6.22'),
+              'cnt': net([120], 'h.v:12.13-12.16'),
+            },
+          },
+        }),
+      );
+      expect(set.registers.map((r) => r.name).toSet(), {'state', 'cnt'});
+      expect(set['state']!.declaration.single.startLine, 9);
+      final resolver = RtlRegisterResolver(set);
+      for (final cell in ['state_SB_DFFE_Q_1', 'state_SB_DFFE_Q_2']) {
+        final m = resolver.resolve(
+          cell: cell,
+          sources: ['h.v:14.3-17.6'],
+          storage: true,
+        );
+        expect(m.register, 'state', reason: cell);
+        expect(m.spans.first.startLine, 9, reason: cell);
+      }
+    });
+
+    for (final hidden in const [false, true]) {
+      final how = hidden ? 'with no public net' : 'behind a net synthesis made';
+      test('storage $how leaves its block naming no register', () {
+        // One always block (line 14 to 17) holds `kept` and a flip-flop the
+        // register set cannot name. Naming the block's only register for any
+        // storage in it would be a guess, and wrong for that flip-flop.
+        final set = RtlRegisterSet.parse(
+          _design({
+            't': {
+              'cells': {
+                'kept_SB_DFF_Q': ff('SB_DFF', 100),
+                'acc_SB_DFF_Q': ff('SB_DFF', 110),
+                // A second block whose storage is all named.
+                'other_SB_DFF_Q': {
+                  ...ff('SB_DFF', 120),
+                  'attributes': {'src': 'h.v:20.3-22.6'},
+                },
+              },
+              'netnames': {
+                'kept': net([100], 'h.v:10.13-10.17'),
+                if (hidden)
+                  r'$auto$ff.cc:337:slice$7': net(
+                    [110],
+                    'h.v:14.3-17.6',
+                    hide: 1,
+                  )
+                else
+                  'q_SB_LUT4_O_I0': net([
+                    110,
+                  ], '<yosys-share>/ice40/cells_map.v:6.21-6.22'),
+                'other': net([120], 'h.v:11.13-11.18'),
+              },
+            },
+          }),
+        );
+        expect(set.registers.map((r) => r.name).toSet(), {'kept', 'other'});
+        final resolver = RtlRegisterResolver(set);
+        final unnamed = resolver.resolve(
+          cell: r'$auto$slice$1',
+          sources: ['h.v:14.3-17.6'],
+          storage: true,
+        );
+        expect(unnamed.register, isNull);
+        expect(unnamed.fidelity, MappingFidelity.span);
+        // The name stem still names the register it descends from.
+        expect(
+          resolver
+              .resolve(
+                cell: 'kept_SB_DFF_Q',
+                sources: ['h.v:14.3-17.6'],
+                storage: true,
+              )
+              .register,
+          'kept',
+        );
+        // A block holding only named storage still names its one register.
+        expect(
+          resolver
+              .resolve(
+                cell: r'$auto$slice$2',
+                sources: ['h.v:20.3-22.6'],
+                storage: true,
+              )
+              .register,
+          'other',
+        );
+      });
+    }
 
     test('registers and path mappings compare by value', () {
       final a = RtlRegisterSet.parse(
