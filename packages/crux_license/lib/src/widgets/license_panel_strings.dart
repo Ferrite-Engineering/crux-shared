@@ -156,6 +156,12 @@ abstract class CruxLicensePanelStrings {
   /// Label of the activate button.
   String get licenseActivateButton;
 
+  /// What a screen reader hears as the activate button's value while an
+  /// activation runs (the button shows a spinner and ignores presses), e.g.
+  /// "Activating". Concrete so an adapter that has not localised it yet
+  /// still compiles; it defaults to the English word.
+  String get licenseActivatingValue => 'Activating';
+
   /// Label of the button that loads a licence file from disk.
   String get licenseChooseFileButton;
 

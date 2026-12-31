@@ -676,6 +676,287 @@ void main() {
     });
   });
 
+  group('foregroundColor', () {
+    // A strip on the tertiary container takes `onTertiaryContainer` for its
+    // actions, as Material's `TextButton.styleFrom(foregroundColor:)` did.
+    const tint = Color(0xFF7A1F5C);
+
+    Color glyphColor(WidgetTester tester) =>
+        tester.widget<Icon>(find.byIcon(Icons.download)).color!;
+
+    for (final variant in CruxButtonVariant.values) {
+      testWidgets('${variant.name}: replaces the label and glyph colour at '
+          'rest and on hover', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            child: CruxButton(
+              label: 'Download',
+              icon: Icons.download,
+              variant: variant,
+              foregroundColor: tint,
+              onPressed: () {},
+            ),
+          ),
+        );
+        expect(_label(tester), tint);
+        expect(glyphColor(tester), tint);
+        final end = await _drive(tester, _State.hover);
+        expect(_label(tester), tint);
+        expect(glyphColor(tester), tint);
+        await end();
+      });
+    }
+
+    testWidgets('leaves the face and border to the variant', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(label: 'Download', onPressed: () {}),
+        ),
+      );
+      final face = _face(tester);
+      final border = _border(tester);
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Download',
+            foregroundColor: tint,
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(_face(tester), face);
+      expect(_border(tester), border);
+    });
+
+    testWidgets('a disabled button keeps the disabled label colour', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          child: const CruxButton(
+            label: 'Download',
+            variant: CruxButtonVariant.tertiary,
+            foregroundColor: tint,
+            onPressed: null,
+          ),
+        ),
+      );
+      expect(_label(tester), _scheme(tester).onSurface.withValues(alpha: 0.38));
+    });
+  });
+
+  group('busy', () {
+    Finder spinner() => find.descendant(
+      of: _button,
+      matching: find.byType(CircularProgressIndicator),
+    );
+
+    testWidgets('a 16 px spinner takes the glyph place, before the label', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Activate',
+            icon: Icons.key,
+            variant: CruxButtonVariant.primary,
+            busy: true,
+            busyLabel: 'Activating',
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(spinner(), findsOneWidget);
+      expect(find.byIcon(Icons.key), findsNothing);
+      expect(
+        tester.getSize(find.byKey(const ValueKey<String>('cruxButtonBusy'))),
+        const Size.square(16),
+      );
+      // The label stays, so the button keeps its width and its name.
+      final text = tester.widget<RichText>(
+        find.descendant(of: _button, matching: find.byType(RichText)).first,
+      );
+      expect(text.text.toPlainText(), contains('Activate'));
+      final padding = tester.widget<Padding>(
+        find.ancestor(of: spinner(), matching: find.byType(Padding)).first,
+      );
+      expect(padding.padding, const EdgeInsetsDirectional.only(end: 6));
+    });
+
+    testWidgets('a button without an icon shows the spinner too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Activate',
+            busy: true,
+            busyLabel: 'Activating',
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(spinner(), findsOneWidget);
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(label: 'Activate', onPressed: () {}),
+        ),
+      );
+      expect(spinner(), findsNothing);
+      expect(find.text('Activate'), findsOneWidget);
+    });
+
+    testWidgets('ignores a click, Space and Enter, and is no Tab stop', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Activate',
+            busy: true,
+            busyLabel: 'Activating',
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+      await tester.tap(_button, warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(presses, 0);
+      expect(_ring(tester).focused, isFalse);
+      // It draws disabled.
+      expect(_label(tester), _scheme(tester).onSurface.withValues(alpha: 0.38));
+    });
+
+    testWidgets('a screen reader hears it disabled and busy', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Activate',
+            variant: CruxButtonVariant.primary,
+            busy: true,
+            busyLabel: 'Activating',
+            onPressed: () {},
+          ),
+        ),
+      );
+      final node = tester.getSemantics(_button);
+      expect(
+        node,
+        matchesSemantics(
+          label: 'Activate',
+          value: 'Activating',
+          isButton: true,
+          hasEnabledState: true,
+        ),
+      );
+      expect(node.childrenCount, 0);
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Activate',
+            variant: CruxButtonVariant.primary,
+            busyLabel: 'Activating',
+            onPressed: () {},
+          ),
+        ),
+      );
+      // The focus action follows the re-enabled focus node a frame later.
+      await tester.pump();
+      // Done: enabled again, and the value is gone.
+      expect(
+        tester.getSemantics(_button),
+        matchesSemantics(
+          label: 'Activate',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    test('a busy button without a busyLabel is refused', () {
+      expect(
+        () => CruxButton(label: 'Activate', busy: true, onPressed: () {}),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('minTargetHeight', () {
+    testWidgets('pads the target, never the 28 px face', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Update now',
+            minTargetHeight: 44,
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+      expect(tester.getSize(_button).height, 44);
+      expect(
+        tester
+            .getSize(
+              find.descendant(of: _button, matching: find.byType(Container)),
+            )
+            .height,
+        28,
+      );
+      // The margin above the face is part of the target.
+      await tester.tapAt(tester.getTopLeft(_button) + const Offset(20, 3));
+      expect(presses, 1);
+    });
+
+    testWidgets('a target below the face changes nothing', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          child: CruxButton(
+            label: 'Save',
+            minTargetHeight: 20,
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(tester.getSize(_button).height, 28);
+    });
+
+    testWidgets('off a desktop theme it can raise the 48 px target', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: CruxButton(
+              label: 'Save',
+              minTargetHeight: 56,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(_button).height, 56);
+      expect(
+        tester
+            .getSize(
+              find.descendant(of: _button, matching: find.byType(Container)),
+            )
+            .height,
+        40,
+      );
+    });
+  });
+
   group('CruxDialogAction', () {
     testWidgets('each role is its CruxButton variant at the dialog width', (
       tester,

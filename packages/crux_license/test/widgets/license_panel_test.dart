@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxButton, CruxDesktopTokens;
+    show CruxButton, CruxButtonVariant, CruxDesktopTokens;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_license/src/widgets/license_settings_category.dart';
 import 'package:crux_material/crux_material.dart';
@@ -237,6 +237,46 @@ void main() {
   });
 
   group('activation', () {
+    testWidgets('while busy, Activate shows a spinner, ignores presses and '
+        'says it is activating', (tester) async {
+      final handle = tester.ensureSemantics();
+      final actions = _RecordingActions();
+      await tester.pumpWidget(
+        host(
+          status: CruxLicenseStatus.openCore.copyWith(busy: true),
+          actions: actions,
+          desktop: true,
+        ),
+      );
+      final activate = _cruxButton(strings.licenseActivateButton);
+      expect(activate, findsOneWidget);
+      expect(
+        tester.widget<CruxButton>(activate).variant,
+        CruxButtonVariant.primary,
+      );
+      expect(
+        find.descendant(
+          of: activate,
+          matching: find.byType(CircularProgressIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(FilledButton), findsNothing);
+      await tester.tap(activate, warnIfMissed: false);
+      await tester.pump();
+      expect(actions.activatedWith, isEmpty);
+      expect(
+        tester.getSemantics(activate),
+        matchesSemantics(
+          label: strings.licenseActivateButton,
+          value: strings.licenseActivatingValue,
+          isButton: true,
+          hasEnabledState: true,
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets('an empty field is refused before any work happens', (
       tester,
     ) async {

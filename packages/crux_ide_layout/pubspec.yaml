@@ -25,6 +25,10 @@ dependencies:
     path: ../crux_material
   flutter:
     sdk: flutter
+  # The control finders in crux_ide_layout_testing.dart, which products'
+  # tests import. crux_a11y already brings it into every graph.
+  flutter_test:
+    sdk: flutter
   # 1.6.0 is the floor: it exports `Resizer` (the traversal policy needs it)
   # and hit-tests a resizer before the panes on either side of it, which is
   # why CruxIdeLayout passes a hit area no wider than the visible bar
@@ -34,7 +38,5 @@ dependencies:
 
 dev_dependencies:
   flutter_localizations:
-    sdk: flutter
-  flutter_test:
     sdk: flutter
   very_good_analysis: ^11.0.0

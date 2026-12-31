@@ -281,6 +281,152 @@ void main() {
     });
   });
 
+  group('without a tooltip', () {
+    // A strip that renders above the app's Navigator (in
+    // `MaterialApp.builder`) has no Overlay above it, and a Tooltip needs
+    // one: before showTooltip, the button threw "No Overlay widget found".
+    Widget aboveTheNavigator(Widget child) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(),
+        child: Theme(
+          data: _theme(Brightness.dark),
+          child: Material(child: Center(child: child)),
+        ),
+      ),
+    );
+
+    testWidgets('builds and presses with no Overlay above it', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        aboveTheNavigator(
+          CruxIconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Dismiss',
+            showTooltip: false,
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Overlay), findsNothing);
+      expect(find.byType(Tooltip), findsNothing);
+      await tester.tap(_button);
+      expect(presses, 1);
+    });
+
+    testWidgets('the tooltip text stays its one accessible name', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        aboveTheNavigator(
+          CruxIconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Dismiss',
+            showTooltip: false,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final node = tester.getSemantics(find.byType(CruxPressable));
+      expect(
+        node,
+        matchesSemantics(
+          label: 'Dismiss',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+      expect(node.childrenCount, 0);
+      expect(find.bySemanticsLabel('Dismiss'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('hovering shows nothing', (tester) async {
+      _traditionalHighlights();
+      await tester.pumpWidget(
+        _host(
+          child: CruxIconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Dismiss',
+            showTooltip: false,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(_button));
+      await tester.pumpAndSettle();
+      expect(find.text('Dismiss'), findsNothing);
+    });
+
+    testWidgets('a tooltip button still needs its Overlay', (tester) async {
+      // The default stays a Tooltip: the oracle that the test above runs
+      // without one.
+      await tester.pumpWidget(
+        aboveTheNavigator(
+          CruxIconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Dismiss',
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNotNull);
+    });
+  });
+
+  group('a compact size on a phone theme', () {
+    // A 40 px menu row on a theme without CruxDesktopTokens: the default
+    // takes the 48 px touch target, an explicit size holds.
+    testWidgets('the default is 48 px, an explicit size holds', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: CruxIconButton(
+              icon: const Icon(Icons.settings),
+              tooltip: 'Configure',
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(_button), const Size.square(48));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              height: 40,
+              child: Row(
+                children: <Widget>[
+                  const Expanded(child: Text('Filter')),
+                  CruxIconButton(
+                    icon: const Icon(Icons.settings),
+                    tooltip: 'Configure',
+                    size: 28,
+                    iconSize: 16,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(_button), const Size.square(28));
+      expect(tester.getSize(find.byType(Icon)), const Size.square(16));
+    });
+  });
+
   group('keyboard and pointer', () {
     testWidgets('a click, Space and Enter activate it', (tester) async {
       var presses = 0;

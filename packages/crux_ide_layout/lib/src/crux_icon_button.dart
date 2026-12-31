@@ -15,14 +15,19 @@ const double kCruxIconButtonGlyphSize = 18;
 ///
 /// - **Look.** [size] square, 28 px by default
 ///   (`CruxDesktopTokens.controlHeight`; 48 px, the touch target, under a
-///   theme without the tokens); an [iconSize] glyph, 18 px by
+///   theme without the tokens); an explicit [size] holds on every theme, so
+///   a compact button in a short row stays compact on a phone. An
+///   [iconSize] glyph, 18 px by
 ///   default, in `onSurfaceVariant` (or [color]). Hover lays `onSurface` at
 ///   8 % over a transparent face and lifts the glyph to `onSurface`; press
 ///   lays 12 %. A [toggled] button that is on takes the secondary container
 ///   as its face. No ink and no motion.
 /// - **Tooltip.** [tooltip] shows on hover (and on a long press with a
 ///   finger, unless [tooltipOnHoverOnly]) and is the button's accessible
-///   name.
+///   name. With [showTooltip] false nothing shows and [tooltip] is the name
+///   alone: a `Tooltip` needs an `Overlay` above it, so a button in a strip
+///   that renders above the app's `Navigator` (a sibling of the routed
+///   content in `MaterialApp.builder`) draws none.
 /// - **Keyboard.** A Tab stop; Space and Enter activate it. The focus ring
 ///   shows on keyboard focus only, 2 px outside the button, painted over
 ///   the layout.
@@ -42,6 +47,7 @@ class CruxIconButton extends StatelessWidget {
     this.iconSize = kCruxIconButtonGlyphSize,
     this.color,
     this.tooltipOnHoverOnly = false,
+    this.showTooltip = true,
     this.autofocus = false,
     this.focusNode,
     super.key,
@@ -51,7 +57,8 @@ class CruxIconButton extends StatelessWidget {
   /// takes the button's.
   final Widget icon;
 
-  /// The localized tooltip, also the button's accessible name.
+  /// The localized tooltip, also the button's accessible name. With
+  /// [showTooltip] false, the accessible name alone.
   final String tooltip;
 
   /// Called on a click, Space or Enter; null disables the button.
@@ -76,6 +83,12 @@ class CruxIconButton extends StatelessWidget {
   /// press stays free for a gesture of the host's (a split button's menu).
   final bool tooltipOnHoverOnly;
 
+  /// Whether [tooltip] shows as a `Tooltip`. False draws none, so the button
+  /// needs no `Overlay` above it: a strip that renders above the app's
+  /// `Navigator` passes false. [tooltip] stays the accessible name either
+  /// way.
+  final bool showTooltip;
+
   /// Whether the button takes focus when first built.
   final bool autofocus;
 
@@ -83,12 +96,8 @@ class CruxIconButton extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    triggerMode: tooltipOnHoverOnly ? TooltipTriggerMode.manual : null,
-    // The button's own node carries the tooltip as its name.
-    excludeFromSemantics: true,
-    child: CruxPressable(
+  Widget build(BuildContext context) {
+    final button = CruxPressable(
       onPressed: onPressed,
       semanticLabel: tooltip,
       selected: toggled,
@@ -128,8 +137,16 @@ class CruxIconButton extends StatelessWidget {
           ),
         );
       },
-    ),
-  );
+    );
+    if (!showTooltip) return button;
+    return Tooltip(
+      message: tooltip,
+      triggerMode: tooltipOnHoverOnly ? TooltipTriggerMode.manual : null,
+      // The button's own node carries the tooltip as its name.
+      excludeFromSemantics: true,
+      child: button,
+    );
+  }
 }
 
 /// The face and glyph colours a [CruxIconButton] draws in [state].

@@ -3,7 +3,8 @@
 
 import 'dart:async';
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show announceCrux;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant, CruxIconButton, announceCrux;
 import 'package:crux_license/src/license_expiry_notice.dart';
 import 'package:crux_license/src/license_notice_memory.dart';
 import 'package:crux_license/src/license_panel_providers.dart';
@@ -341,38 +342,41 @@ class CruxLicenseExpiryBanner extends StatelessWidget {
     final foreground = urgent
         ? scheme.onErrorContainer
         : scheme.onTertiaryContainer;
-    final buttonStyle = TextButton.styleFrom(
-      foregroundColor: foreground,
-      minimumSize: Size(sizing.touchTarget, sizing.touchTarget),
-    );
+    // Tertiary actions in the strip's own foreground, each at least the
+    // touch target tall (the face stays 28 px on a desktop theme).
     final actions = <Widget>[
-      TextButton(
+      CruxButton(
         key: openSettingsButtonKey,
+        variant: CruxButtonVariant.tertiary,
         onPressed: onOpenSettings,
-        style: buttonStyle,
-        child: Text(openSettingsLabel),
+        foregroundColor: foreground,
+        minTargetHeight: sizing.touchTarget,
+        label: openSettingsLabel,
       ),
       if (buyLabel != null && onBuy != null)
-        TextButton(
+        CruxButton(
           key: buyButtonKey,
+          variant: CruxButtonVariant.tertiary,
           onPressed: onBuy,
-          style: buttonStyle,
-          child: Text(buyLabel!),
+          foregroundColor: foreground,
+          minTargetHeight: sizing.touchTarget,
+          label: buyLabel!,
         ),
     ];
     // No Tooltip on the dismiss button: this strip renders above the app's
     // Navigator, so its Overlay is not an ancestor and a Tooltip would throw.
-    // The glyph's semantic label names the button instead, on the node that
-    // takes focus, so a screen reader says "Dismiss, button" when Tab lands.
-    final dismiss = IconButton(
+    // The dismiss label names the button instead, on the node that takes
+    // focus, so a screen reader says "Dismiss, button" when Tab lands.
+    final dismiss = CruxIconButton(
       key: dismissButtonKey,
       onPressed: onDismiss,
+      showTooltip: false,
+      tooltip: dismissLabel,
+      size: sizing.touchTarget,
       iconSize: sizing.iconSize,
       color: foreground,
-      constraints: BoxConstraints(
-        minWidth: sizing.touchTarget,
-        minHeight: sizing.touchTarget,
-      ),
+      // Excluded under the button's node, which carries the name; kept for
+      // hosts that read it from the widget.
       icon: Icon(Icons.close, semanticLabel: dismissLabel),
     );
     final icon = Icon(

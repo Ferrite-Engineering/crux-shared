@@ -404,6 +404,7 @@ void main() {
         s.licenseKeyFieldHelper,
         s.licenseKeyFieldHelperActive,
         s.licenseActivateButton,
+        s.licenseActivatingValue,
         s.licenseChooseFileButton,
         s.licenseActivatedMessage,
         s.licenseDeactivateButton,

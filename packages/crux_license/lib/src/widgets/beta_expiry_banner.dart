@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant, CruxIconButton;
 import 'package:crux_license/src/widgets/beta_expiry_banner_strings.dart';
 import 'package:crux_material/crux_material.dart';
 
@@ -120,39 +122,37 @@ class CruxBetaExpiryBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                TextButton(
+                CruxButton(
                   key: downloadButtonKey,
+                  variant: CruxButtonVariant.tertiary,
                   onPressed: onDownload,
-                  style: TextButton.styleFrom(
-                    foregroundColor: scheme.onTertiaryContainer,
-                    minimumSize: Size(sizing.touchTarget, sizing.touchTarget),
-                  ),
-                  child: Text(strings.bannerAction),
+                  foregroundColor: scheme.onTertiaryContainer,
+                  // At least 64 px wide already, past the touch target.
+                  minTargetHeight: sizing.touchTarget,
+                  label: strings.bannerAction,
                 ),
                 // No Tooltip here: this strip renders *above* the app's
                 // Navigator (a sibling of the routed content in
                 // `MaterialApp.builder`), so the Navigator's Overlay is not an
                 // ancestor and a Tooltip would throw "No Overlay widget found"
-                // the moment the banner appears. The accessible name comes from
-                // the glyph's semanticLabel, which merges into the button's own
-                // focusable node. A Semantics wrapper around the IconButton
-                // does not: its label lands on a parent node while focus sits
-                // on the button's InkWell, so a screen reader announced the
-                // focused control as "button" with no name. The close glyph is
+                // the moment the banner appears. `showTooltip: false` keeps
+                // the dismiss label as the button's accessible name, on the
+                // node that takes focus, with no Tooltip. The close glyph is
                 // conventional and the strip's download action carries a
                 // visible text label.
                 //
                 // This is deliberate, load-bearing, and verified correct in all
                 // four products. Do not "fix" it into a tooltip.
-                IconButton(
+                CruxIconButton(
                   key: dismissButtonKey,
                   onPressed: onDismiss,
+                  showTooltip: false,
+                  tooltip: strings.dismissLabel,
+                  size: sizing.touchTarget,
                   iconSize: sizing.iconSize,
                   color: scheme.onTertiaryContainer,
-                  constraints: BoxConstraints(
-                    minWidth: sizing.touchTarget,
-                    minHeight: sizing.touchTarget,
-                  ),
+                  // The glyph's own label is excluded under the button's
+                  // node; it stays for hosts that read it from the widget.
                   icon: Icon(Icons.close, semanticLabel: strings.dismissLabel),
                 ),
               ],

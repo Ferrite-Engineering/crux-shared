@@ -8,13 +8,17 @@
 # products; a line that appears is new public surface to justify.
 
 class CruxButton extends StatelessWidget
-  const CruxButton({CruxButtonVariant variant, FocusNode? focusNode, IconData? icon, Key? key, String? semanticLabel, bool autofocus, bool dense, double minWidth, required String label, required void Function()? onPressed})
+  const CruxButton({Color? foregroundColor, CruxButtonVariant variant, FocusNode? focusNode, IconData? icon, Key? key, String? busyLabel, String? semanticLabel, bool autofocus, bool busy, bool dense, double minWidth, double? minTargetHeight, required String label, required void Function()? onPressed})
   build(BuildContext context) -> Widget
   final autofocus: bool
+  final busy: bool
+  final busyLabel: String?
   final dense: bool
   final focusNode: FocusNode?
+  final foregroundColor: Color?
   final icon: IconData?
   final label: String
+  final minTargetHeight: double?
   final minWidth: double
   final onPressed: void Function()?
   final semanticLabel: String?
@@ -206,7 +210,7 @@ class CruxHelpLink extends StatelessWidget
   final tooltip: String
   final url: String
 class CruxIconButton extends StatelessWidget
-  const CruxIconButton({Color? color, FocusNode? focusNode, Key? key, bool autofocus, bool tooltipOnHoverOnly, bool? toggled, double iconSize, double? size, required String tooltip, required Widget icon, required void Function()? onPressed})
+  const CruxIconButton({Color? color, FocusNode? focusNode, Key? key, bool autofocus, bool showTooltip, bool tooltipOnHoverOnly, bool? toggled, double iconSize, double? size, required String tooltip, required Widget icon, required void Function()? onPressed})
   build(BuildContext context) -> Widget
   final autofocus: bool
   final color: Color?
@@ -214,6 +218,7 @@ class CruxIconButton extends StatelessWidget
   final icon: Widget
   final iconSize: double
   final onPressed: void Function()?
+  final showTooltip: bool
   final size: double?
   final toggled: bool?
   final tooltip: String

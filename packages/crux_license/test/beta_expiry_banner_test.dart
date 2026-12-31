@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxDesktopTokens, CruxIconButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,6 +122,79 @@ void main() {
         find.byKey(CruxBetaExpiryBanner.dismissButtonKey),
       );
       expect(size.width, greaterThanOrEqualTo(56));
+    });
+  });
+
+  group('on a desktop theme, above the Navigator', () {
+    // Where the products mount it: in `MaterialApp.builder`, beside the
+    // Navigator, so no Overlay is above it, under a Crux Desktop theme.
+    final theme = ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5C6BC0)),
+      extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],
+    );
+    Widget host({VoidCallback? onDismiss}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(size: Size(1000, 600)),
+        child: Theme(
+          data: theme,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: CruxBetaExpiryBanner(
+              daysRemaining: 3,
+              onDownload: () {},
+              onDismiss: onDismiss ?? () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('builds with owned controls and no Overlay', (tester) async {
+      var dismissed = 0;
+      await tester.pumpWidget(host(onDismiss: () => dismissed++));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Overlay), findsNothing);
+      expect(find.byType(TextButton), findsNothing);
+      expect(find.byType(IconButton), findsNothing);
+      expect(
+        find.byKey(CruxBetaExpiryBanner.downloadButtonKey),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget(find.byKey(CruxBetaExpiryBanner.downloadButtonKey)),
+        isA<CruxButton>(),
+      );
+      expect(
+        tester.widget(find.byKey(CruxBetaExpiryBanner.dismissButtonKey)),
+        isA<CruxIconButton>(),
+      );
+      await tester.tap(find.byKey(CruxBetaExpiryBanner.dismissButtonKey));
+      expect(dismissed, 1);
+    });
+
+    testWidgets('the action takes the strip foreground and keeps the 44 dp '
+        'target around a 28 px face', (tester) async {
+      await tester.pumpWidget(host());
+      final download = find.byKey(CruxBetaExpiryBanner.downloadButtonKey);
+      final label = tester.widget<Text>(
+        find.descendant(of: download, matching: find.text('Download')),
+      );
+      expect(label.style!.color, theme.colorScheme.onTertiaryContainer);
+      expect(tester.getSize(download).height, greaterThanOrEqualTo(44));
+      expect(
+        tester
+            .getSize(
+              find.descendant(of: download, matching: find.byType(Container)),
+            )
+            .height,
+        28,
+      );
+      final dismiss = tester.getSize(
+        find.byKey(CruxBetaExpiryBanner.dismissButtonKey),
+      );
+      expect(dismiss.width, greaterThanOrEqualTo(44));
+      expect(dismiss.height, greaterThanOrEqualTo(44));
     });
   });
 }

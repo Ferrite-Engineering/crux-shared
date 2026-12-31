@@ -117,8 +117,8 @@ keyboard focus only, 2 px outside, never moving layout), in the colours of
 
 | Control | Replaces | Notes |
 |---|---|---|
-| `CruxButton` | `FilledButton`, `OutlinedButton`, `TextButton` and their `.icon` constructors | `CruxButtonVariant.normal`, `primary`, `destructive`, `tertiary`; 28 px tall (24 px `dense`), at least 64 px wide; an optional 16 px leading `icon`. `CruxDialogAction` draws one, at least 72 px wide |
-| `CruxIconButton` | `IconButton` | 28 x 28 with an 18 px glyph by default; `toggled` for an on/off button (the secondary container as its face, the selected state on its node); the `tooltip` is its name. `CruxOverflowMenu` and `crux_toolbar`'s `CruxToolbarButton` draw one |
+| `CruxButton` | `FilledButton`, `OutlinedButton`, `TextButton` and their `.icon` constructors | `CruxButtonVariant.normal`, `primary`, `destructive`, `tertiary`; 28 px tall (24 px `dense`), at least 64 px wide; an optional 16 px leading `icon`; `foregroundColor` for the label and glyph on a coloured strip; `busy` puts a 16 px spinner in the glyph's place, ignores presses and gives the node the `busyLabel` value; `minTargetHeight` pads the hit area without growing the face. `CruxDialogAction` draws one, at least 72 px wide |
+| `CruxIconButton` | `IconButton` | 28 x 28 with an 18 px glyph by default (an explicit `size` holds on a phone theme too); `toggled` for an on/off button (the secondary container as its face, the selected state on its node); the `tooltip` is its name; `showTooltip: false` draws no `Tooltip`, so the button needs no `Overlay` (a strip above the `Navigator`) and the tooltip text is its name alone. `CruxOverflowMenu`, `crux_toolbar`'s `CruxToolbarButton` and `crux_dock`'s action cluster draw one |
 | `CruxSegmentedControl` | `SegmentedButton` | one Tab stop, arrows between segments |
 | `CruxPopUpButton` | `DropdownButton`, `DropdownButtonFormField` | an owned menu with type-ahead |
 | `CruxTextField`, `CruxTextFormField` | `TextField`, `TextFormField` | an owned frame and ring around Material's editing (IME, selection toolbar, undo, spell check, autofill kept): 28 px single line (24 px `dense`), 8 px text padding, a 1.5 px primary caret, the selection at 30 % primary; focus draws a primary border and the ring on any focus (the caret shows either way); `errorText` draws the error border and message; optional `leading` and `trailing` inside the frame. `CruxTextFormField` adds validation, save and reset |
@@ -134,6 +134,16 @@ contrast.
 Tooltips stay Material's `Tooltip`, styled by `crux_theme`'s desktop theme;
 there is no owned tooltip.
 
+### Finding them in a test
+
+A `CruxButton` with an icon (or a busy one) and a selected `CruxChip` draw
+their label as one `Text.rich` run with a `WidgetSpan`, so `find.text(label)`
+finds nothing. `package:crux_ide_layout/crux_ide_layout_testing.dart` exports
+the finders every product's tests use instead: `findCruxButton(label, {icon})`,
+`findCruxChip(label)`, `findCruxIconButton(tooltip)` and
+`findCruxIconButtonWithIcon(icon)`. Import it from tests only; it depends on
+`flutter_test`.
+
 `CruxControlStyle.of(context)` gives the sizes (from `CruxDesktopTokens`) and
 colours (from the `ColorScheme`) they all draw with, for a product drawing a
 control of its own: the neutral face and its 6 % and 12 % overlays, the
@@ -142,7 +152,9 @@ both brightnesses, the disabled half-alpha face and 38 % label.
 
 ## Dependencies
 
-`flutter`, `panes`. No Riverpod dependency — the host drives rebuilds.
+`flutter`, `panes`; `flutter_test` for the test finders only (`crux_a11y`
+already brings it into every graph). No Riverpod dependency — the host drives
+rebuilds.
 
 ## Exported on purpose
 

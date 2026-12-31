@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxDesktopTokens, CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_updates/crux_updates.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,7 +124,7 @@ void main() {
       _wrap(mandatory: true, onDismiss: () => dismissals++),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(IconButton), findsNothing);
+    expect(find.byType(CruxIconButton), findsNothing);
     expect(dismissals, 0);
   });
 
@@ -203,7 +205,7 @@ void main() {
       await tester.pumpWidget(_wrap());
       await tester.pumpAndSettle();
 
-      final size = tester.getSize(find.byType(IconButton));
+      final size = tester.getSize(find.byType(CruxIconButton));
       expect(size.width, greaterThanOrEqualTo(44));
       expect(size.height, greaterThanOrEqualTo(44));
     });
@@ -214,12 +216,43 @@ void main() {
       await tester.pumpWidget(_wrap());
       await tester.pumpAndSettle();
 
-      for (final button in tester.widgetList<TextButton>(
-        find.byType(TextButton),
-      )) {
+      final buttons = tester.widgetList<CruxButton>(find.byType(CruxButton));
+      expect(buttons, hasLength(2));
+      for (final button in buttons) {
         final size = tester.getSize(find.byWidget(button));
         expect(size.height, greaterThanOrEqualTo(44));
       }
+    });
+
+    testWidgets('on a desktop theme the targets hold around 28 px faces', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_aboveTheNavigator());
+      expect(tester.takeException(), isNull);
+      final buttons = find.byType(CruxButton);
+      expect(buttons, findsNWidgets(2));
+      for (var i = 0; i < 2; i++) {
+        expect(
+          tester.getSize(buttons.at(i)).height,
+          greaterThanOrEqualTo(44),
+        );
+        expect(
+          tester
+              .getSize(
+                find
+                    .descendant(
+                      of: buttons.at(i),
+                      matching: find.byType(Container),
+                    )
+                    .first,
+              )
+              .height,
+          28,
+        );
+      }
+      final dismiss = tester.getSize(find.byType(CruxIconButton));
+      expect(dismiss.width, greaterThanOrEqualTo(44));
+      expect(dismiss.height, greaterThanOrEqualTo(44));
     });
 
     testWidgets('host metrics widen the targets on a touch device', (
@@ -236,9 +269,81 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final size = tester.getSize(find.byType(IconButton));
+      final size = tester.getSize(find.byType(CruxIconButton));
       expect(size.width, greaterThanOrEqualTo(56));
       expect(size.height, greaterThanOrEqualTo(56));
     });
   });
+
+  group('above the Navigator', () {
+    // Where the products mount it: in `MaterialApp.builder`, beside the
+    // Navigator, so no Overlay is above it.
+    testWidgets('builds with owned controls and no Overlay', (tester) async {
+      var updates = 0;
+      var dismissals = 0;
+      await tester.pumpWidget(
+        _aboveTheNavigator(
+          onUpdateNow: () => updates++,
+          onDismiss: () => dismissals++,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Overlay), findsNothing);
+      expect(find.byType(TextButton), findsNothing);
+      expect(find.byType(IconButton), findsNothing);
+      const strings = CruxUpdateStringsEn(productName: 'NetCrux');
+      await tester.tap(find.text(strings.updateNowAction));
+      await tester.tap(find.byType(CruxIconButton));
+      expect((updates, dismissals), (1, 1));
+    });
+
+    testWidgets('the actions take the strip foreground', (tester) async {
+      await tester.pumpWidget(_aboveTheNavigator());
+      const strings = CruxUpdateStringsEn(productName: 'NetCrux');
+      final scheme = _desktopTheme.colorScheme;
+      for (final label in [
+        strings.viewChangesAction,
+        strings.updateNowAction,
+      ]) {
+        expect(
+          tester.widget<Text>(find.text(label)).style!.color,
+          scheme.onSecondaryContainer,
+          reason: label,
+        );
+      }
+      expect(
+        tester.widget<CruxIconButton>(find.byType(CruxIconButton)).color,
+        scheme.onSecondaryContainer,
+      );
+    });
+  });
 }
+
+final ThemeData _desktopTheme = ThemeData(
+  colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5C6BC0)),
+  extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],
+);
+
+Widget _aboveTheNavigator({
+  VoidCallback? onUpdateNow,
+  VoidCallback? onDismiss,
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: MediaQuery(
+    data: const MediaQueryData(size: Size(1000, 600)),
+    child: Theme(
+      data: _desktopTheme,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: UpdateAvailableBanner(
+          version: '1.2.0',
+          mandatory: false,
+          strings: const CruxUpdateStringsEn(productName: 'NetCrux'),
+          onUpdateNow: onUpdateNow ?? _noop,
+          onViewChanges: _noop,
+          onDismiss: onDismiss ?? _noop,
+        ),
+      ),
+    ),
+  ),
+);

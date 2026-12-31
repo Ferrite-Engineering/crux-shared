@@ -360,15 +360,12 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
                 icon: Icons.folder_open_outlined,
                 label: _s.licenseChooseFileButton,
               ),
-            FilledButton(
-              onPressed: status.busy ? null : () => _activate(actions),
-              child: status.busy
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_s.licenseActivateButton),
+            CruxButton(
+              variant: CruxButtonVariant.primary,
+              onPressed: () => _activate(actions),
+              busy: status.busy,
+              busyLabel: _s.licenseActivatingValue,
+              label: _s.licenseActivateButton,
             ),
           ],
         ),

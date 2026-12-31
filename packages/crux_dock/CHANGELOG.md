@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- `CruxInspectorApplyBar` draws Revert as a normal `CruxButton` and Apply as a primary one, in place of Material's `TextButton` and `FilledButton`. The dock's own action buttons stay Material for now: their tooltips are optional in the public API and `CruxIconButton` requires a name.
+- **The action cluster draws owned icon buttons, and its tooltips are never null.** Split, maximize, pop-out and collapse are 28 px `CruxIconButton`s with a 16 px glyph on every theme, each named by its tooltip. `collapseTooltip`, `maximizeTooltip`, `restoreTooltip`, `splitTooltip` and `unsplitTooltip` are `String`, not `String?`: a button can no longer be nameless. Each defaults to the English label every product already localizes (`kCruxDockCollapseTooltipEn` "Hide Panel", `kCruxDockMaximizeTooltipEn` "Maximize Panel", `kCruxDockRestoreTooltipEn` "Restore Panel Size", `kCruxDockSplitTooltipEn` "Split: Keep This Tab on the Right", `kCruxDockUnsplitTooltipEn` "Close Split") so a dock that omits one still compiles; a product passes its own string for every button it shows. A caller that passed a `String?` variable must now pass a `String`.
+
+- `CruxInspectorApplyBar` draws Revert as a normal `CruxButton` and Apply as a primary one, in place of Material's `TextButton` and `FilledButton`.
 
 - Under high contrast the tab strip's drop cue is a 2 px outline round the
   strip, and the strip keeps its own fill. The high-contrast scheme's primary

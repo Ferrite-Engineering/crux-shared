@@ -16,15 +16,7 @@ crux_ide_layout/lib/src/feedback.dart | SnackBar | 2 | showCruxInfoSnack and sho
 crux_ide_layout/lib/src/feedback.dart | showSnackBar | 2 | showCruxInfoSnack and showCruxErrorSnack's implementation
 
 # Kept on purpose until the owned control can carry the site.
-crux_license/lib/src/widgets/beta_expiry_banner.dart | TextButton | 1 | the strip sits on the tertiary container and its action takes the container's foreground colour; CruxButton has no foreground colour
-crux_license/lib/src/widgets/beta_expiry_banner.dart | IconButton | 1 | the strip renders above the Navigator, so a Tooltip has no Overlay; CruxIconButton always hosts one
-crux_license/lib/src/widgets/license_expiry_gate.dart | TextButton | 2 | the strip sits on the tertiary or error container and its actions take the container's foreground colour; CruxButton has no foreground colour
-crux_license/lib/src/widgets/license_expiry_gate.dart | IconButton | 1 | the strip renders above the Navigator, so a Tooltip has no Overlay; CruxIconButton always hosts one
-crux_updates/lib/src/widgets/update_available_banner.dart | TextButton | 2 | the strip sits on the secondary container and its actions take the container's foreground colour; CruxButton has no foreground colour
-crux_updates/lib/src/widgets/update_available_banner.dart | IconButton | 1 | the strip renders above the Navigator, so a Tooltip has no Overlay; CruxIconButton always hosts one
 crux_license/lib/src/widgets/license_panel.dart | TextField | 1 | the licence key field shows a helper line under the frame; CruxTextField has no helper text
-crux_license/lib/src/widgets/license_panel.dart | FilledButton | 1 | Activate shows a spinner in place of its label while busy; CruxButton has no busy state
-crux_dock/lib/src/crux_dock.dart | IconButton | 1 | the dock's split, maximize, pop-out and collapse tooltips are optional in its public API and CruxIconButton requires a name; moves when they become required
 crux_annotations/lib/src/widgets/inline_editor.dart | TextField | 1 | a borderless inline editor in the annotation's own colour; CruxTextField is always framed, and crux_annotations does not depend on crux_ide_layout
 crux_workspace/lib/src/recent/crux_recent_list_section.dart | ListTile | 1 | the Recent row also renders in the phone and tablet layouts, and CruxListRow has no touch height yet
 crux_eula/lib/src/widgets/eula_acceptance_dialog.dart | CheckboxListTile | 1 | the agreement tick needs a labelled checkbox; CruxFormRow.checkbox lives in crux_settings_ui, which crux_eula does not depend on

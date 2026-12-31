@@ -8,15 +8,15 @@
 # products; a line that appears is new public surface to justify.
 
 class CruxDock extends StatefulWidget
-  const CruxDock({CruxDockCollapseDirection collapseDirection, CruxDockPopOut? popOut, Key? key, String? activeId, String? collapseTooltip, String? dockId, String? maximizeTooltip, String? restoreTooltip, String? semanticsLabel, String? splitId, String? splitTooltip, String? unsplitTooltip, bool isMaximized, double splitMinWidth, required List<CruxDockEntry> entries, required void Function(String) onSelect, void Function()? onCollapse, void Function()? onMaximize, void Function(String)? onAutoReveal, void Function(String, String)? onTabMovedIn, void Function(String?)? onSplitChanged})
+  const CruxDock({CruxDockCollapseDirection collapseDirection, CruxDockPopOut? popOut, Key? key, String collapseTooltip, String maximizeTooltip, String restoreTooltip, String splitTooltip, String unsplitTooltip, String? activeId, String? dockId, String? semanticsLabel, String? splitId, bool isMaximized, double splitMinWidth, required List<CruxDockEntry> entries, required void Function(String) onSelect, void Function()? onCollapse, void Function()? onMaximize, void Function(String)? onAutoReveal, void Function(String, String)? onTabMovedIn, void Function(String?)? onSplitChanged})
   createState() -> State<CruxDock>
   final activeId: String?
   final collapseDirection: CruxDockCollapseDirection
-  final collapseTooltip: String?
+  final collapseTooltip: String
   final dockId: String?
   final entries: List<CruxDockEntry>
   final isMaximized: bool
-  final maximizeTooltip: String?
+  final maximizeTooltip: String
   final onAutoReveal: void Function(String)?
   final onCollapse: void Function()?
   final onMaximize: void Function()?
@@ -24,12 +24,12 @@ class CruxDock extends StatefulWidget
   final onSplitChanged: void Function(String?)?
   final onTabMovedIn: void Function(String, String)?
   final popOut: CruxDockPopOut?
-  final restoreTooltip: String?
+  final restoreTooltip: String
   final semanticsLabel: String?
   final splitId: String?
   final splitMinWidth: double
-  final splitTooltip: String?
-  final unsplitTooltip: String?
+  final splitTooltip: String
+  final unsplitTooltip: String
 enum CruxDockCollapseDirection
   const CruxDockCollapseDirection(IconData icon)
   final icon: IconData
@@ -124,5 +124,10 @@ class CruxInspectorValueRow extends StatelessWidget
   final label: String
   final value: String
   final valueStyle: TextStyle?
+get kCruxDockCollapseTooltipEn -> String
 get kCruxDockIconSize -> double
+get kCruxDockMaximizeTooltipEn -> String
+get kCruxDockRestoreTooltipEn -> String
+get kCruxDockSplitTooltipEn -> String
 get kCruxDockStripHeight -> double
+get kCruxDockUnsplitTooltipEn -> String

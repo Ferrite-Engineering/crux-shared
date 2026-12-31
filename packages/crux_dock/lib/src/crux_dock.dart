@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_dock/src/dock_entry.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 
 /// Height of the dock's tab strip / header row, in logical pixels.
@@ -12,6 +13,22 @@ const double kCruxDockStripHeight = 32;
 
 /// Icon size inside dock tabs and the action cluster.
 const double kCruxDockIconSize = 16;
+
+/// The English default of [CruxDock.collapseTooltip]. Every product passes
+/// its own localized string; the default only keeps the button named.
+const String kCruxDockCollapseTooltipEn = 'Hide Panel';
+
+/// The English default of [CruxDock.maximizeTooltip].
+const String kCruxDockMaximizeTooltipEn = 'Maximize Panel';
+
+/// The English default of [CruxDock.restoreTooltip].
+const String kCruxDockRestoreTooltipEn = 'Restore Panel Size';
+
+/// The English default of [CruxDock.splitTooltip].
+const String kCruxDockSplitTooltipEn = 'Split: Keep This Tab on the Right';
+
+/// The English default of [CruxDock.unsplitTooltip].
+const String kCruxDockUnsplitTooltipEn = 'Close Split';
 
 /// Strip width reserved for the tab region before the action cluster may
 /// take more: the active tab never disappears entirely, so tabs stay
@@ -203,12 +220,12 @@ class CruxDock extends StatefulWidget {
     required this.onSelect,
     this.activeId,
     this.onCollapse,
-    this.collapseTooltip,
+    this.collapseTooltip = kCruxDockCollapseTooltipEn,
     this.collapseDirection = CruxDockCollapseDirection.down,
     this.onMaximize,
     this.isMaximized = false,
-    this.maximizeTooltip,
-    this.restoreTooltip,
+    this.maximizeTooltip = kCruxDockMaximizeTooltipEn,
+    this.restoreTooltip = kCruxDockRestoreTooltipEn,
     this.popOut,
     this.onAutoReveal,
     this.dockId,
@@ -216,8 +233,8 @@ class CruxDock extends StatefulWidget {
     this.semanticsLabel,
     this.splitId,
     this.onSplitChanged,
-    this.splitTooltip,
-    this.unsplitTooltip,
+    this.splitTooltip = kCruxDockSplitTooltipEn,
+    this.unsplitTooltip = kCruxDockUnsplitTooltipEn,
     this.splitMinWidth = _kDefaultSplitMinWidth,
     super.key,
   }) : assert(entries.length > 0, 'A CruxDock needs at least one entry');
@@ -237,8 +254,10 @@ class CruxDock extends StatefulWidget {
   /// Hides the region (VSCode panel-close). Null omits the button.
   final VoidCallback? onCollapse;
 
-  /// Localized tooltip for the collapse button.
-  final String? collapseTooltip;
+  /// Localized tooltip for the collapse button, also its accessible name.
+  /// Pass the product's string: the default is the English
+  /// [kCruxDockCollapseTooltipEn].
+  final String collapseTooltip;
 
   /// Which edge this dock hides toward — selects the hide glyph.
   final CruxDockCollapseDirection collapseDirection;
@@ -250,11 +269,15 @@ class CruxDock extends StatefulWidget {
   /// a restore glyph.
   final bool isMaximized;
 
-  /// Localized tooltip for the maximize button while un-maximized.
-  final String? maximizeTooltip;
+  /// Localized tooltip for the maximize button while un-maximized, also its
+  /// accessible name. Pass the product's string: the default is the English
+  /// [kCruxDockMaximizeTooltipEn].
+  final String maximizeTooltip;
 
-  /// Localized tooltip for the maximize button while maximized.
-  final String? restoreTooltip;
+  /// Localized tooltip for the maximize button while maximized, also its
+  /// accessible name. Pass the product's string: the default is the English
+  /// [kCruxDockRestoreTooltipEn].
+  final String restoreTooltip;
 
   /// Pop-out affordance configuration. Null omits the button entirely.
   final CruxDockPopOut? popOut;
@@ -285,11 +308,15 @@ class CruxDock extends StatefulWidget {
   /// [splitId]. Null omits the split button.
   final ValueChanged<String?>? onSplitChanged;
 
-  /// Localized tooltip for the split button while the dock is not split.
-  final String? splitTooltip;
+  /// Localized tooltip for the split button while the dock is not split, also
+  /// its accessible name. Pass the product's string: the default is the
+  /// English [kCruxDockSplitTooltipEn].
+  final String splitTooltip;
 
-  /// Localized tooltip for the split button while the dock is split.
-  final String? unsplitTooltip;
+  /// Localized tooltip for the split button while the dock is split, also
+  /// its accessible name. Pass the product's string: the default is the
+  /// English [kCruxDockUnsplitTooltipEn].
+  final String unsplitTooltip;
 
   /// The dock width below which a split shows the active tab alone; 640 by
   /// default.
@@ -835,26 +862,27 @@ class _ActionCluster extends StatelessWidget {
   }
 }
 
+/// One button of the dock's action cluster: a 28 px [CruxIconButton] with a
+/// 16 px glyph, on every theme (the strip is 28 px tall on a phone too).
 class _DockActionButton extends StatelessWidget {
   const _DockActionButton({
     required this.icon,
+    required this.tooltip,
     required this.onPressed,
-    this.tooltip,
     super.key,
   });
 
   final IconData icon;
+  final String tooltip;
   final VoidCallback? onPressed;
-  final String? tooltip;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    icon: Icon(icon, size: kCruxDockIconSize),
+  Widget build(BuildContext context) => CruxIconButton(
+    icon: Icon(icon),
     tooltip: tooltip,
     onPressed: onPressed,
-    visualDensity: VisualDensity.compact,
-    padding: EdgeInsets.zero,
-    constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+    size: 28,
+    iconSize: kCruxDockIconSize,
   );
 }
 

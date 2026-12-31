@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant, CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_updates/src/crux_update_strings.dart';
 import 'package:crux_updates/src/widgets/update_banner_metrics.dart';
@@ -58,10 +60,6 @@ class UpdateAvailableBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final showDismiss = !mandatory && onDismiss != null;
-    final buttonStyle = TextButton.styleFrom(
-      foregroundColor: scheme.onSecondaryContainer,
-      minimumSize: Size(metrics.touchTarget, metrics.touchTarget),
-    );
 
     // Its own semantics container, so the message is announced as the
     // strip's name when focus enters it rather than merging into whatever
@@ -94,35 +92,40 @@ class UpdateAvailableBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
+                // Tertiary actions in the strip's own foreground, each at
+                // least the touch target tall (the face stays 28 px on a
+                // desktop theme).
                 if (onViewChanges != null)
-                  TextButton(
+                  CruxButton(
+                    variant: CruxButtonVariant.tertiary,
                     onPressed: onViewChanges,
-                    style: buttonStyle,
-                    child: Text(strings.viewChangesAction),
+                    foregroundColor: scheme.onSecondaryContainer,
+                    minTargetHeight: metrics.touchTarget,
+                    label: strings.viewChangesAction,
                   ),
-                TextButton(
+                CruxButton(
+                  variant: CruxButtonVariant.tertiary,
                   onPressed: onUpdateNow,
-                  style: buttonStyle,
-                  child: Text(strings.updateNowAction),
+                  foregroundColor: scheme.onSecondaryContainer,
+                  minTargetHeight: metrics.touchTarget,
+                  label: strings.updateNowAction,
                 ),
                 // No Tooltip here: this strip renders *above* the app's
                 // Navigator (a sibling of the routed content in
                 // `MaterialApp.builder`), so the Navigator's Overlay is not an
                 // ancestor and a Tooltip would throw "No Overlay widget found".
-                // The accessible name is the glyph's semantic label, which
-                // merges into the button's own focusable node. A Semantics
-                // wrapper around the IconButton put the name on a parent node
-                // while focus sat on the button, so a screen reader announced
-                // the focused control as a nameless "button".
+                // `showTooltip: false` keeps the dismiss label as the name of
+                // the button's own focusable node, with no Tooltip.
                 if (showDismiss)
-                  IconButton(
+                  CruxIconButton(
                     onPressed: onDismiss,
+                    showTooltip: false,
+                    tooltip: strings.dismissLabel,
+                    size: metrics.touchTarget,
                     iconSize: metrics.iconSize,
                     color: scheme.onSecondaryContainer,
-                    constraints: BoxConstraints(
-                      minWidth: metrics.touchTarget,
-                      minHeight: metrics.touchTarget,
-                    ),
+                    // Excluded under the button's node, which carries the
+                    // name; kept for hosts that read it from the widget.
                     icon: Icon(
                       Icons.close,
                       semanticLabel: strings.dismissLabel,

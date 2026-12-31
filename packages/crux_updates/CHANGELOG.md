@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The update strip draws owned controls.** View Changes and Update Now are tertiary `CruxButton`s in `onSecondaryContainer`, each at least `CruxUpdateBannerMetrics.touchTarget` tall around a 28 px face on a desktop theme; the dismiss button is a `touchTarget`-square `CruxIconButton(showTooltip: false)` named by `dismissLabel`, with no `Tooltip` (the strip renders above the Navigator, where there is no `Overlay`).
+
 - **The update strip's dismiss button is named on its focused node**
   (crux-shared#58). The label sat on a `Semantics` wrapper around the
   `IconButton`, so Tab landed on a nameless "button"; it is now the close

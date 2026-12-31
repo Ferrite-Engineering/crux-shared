@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_dock/crux_dock.dart';
 import 'package:crux_dock/src/crux_dock_restore_bar.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -347,10 +348,10 @@ void main() {
             ),
           ),
         );
-        final button = tester.widget<IconButton>(
+        final button = tester.widget<CruxIconButton>(
           find.descendant(
             of: find.byKey(const ValueKey('cruxDockPopOut')),
-            matching: find.byType(IconButton),
+            matching: find.byType(CruxIconButton),
           ),
         );
         expect(button.onPressed, isNull);
@@ -1218,13 +1219,89 @@ void main() {
       await tester.pumpWidget(
         splitHost(entries: [_entry('t')], active: active, split: split),
       );
-      final button = tester.widget<IconButton>(
+      final button = tester.widget<CruxIconButton>(
         find.descendant(
           of: find.byKey(const ValueKey('cruxDockSplit')),
-          matching: find.byType(IconButton),
+          matching: find.byType(CruxIconButton),
         ),
       );
       expect(button.onPressed, isNull);
+    });
+  });
+
+  group('the action cluster draws owned icon buttons', () {
+    // Each button is a CruxIconButton named by its tooltip: the product's
+    // string when passed, the English default otherwise, never nameless.
+    testWidgets('28 px buttons with a 16 px glyph, named by their tooltips', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CruxDock(
+            entries: [_entry('a'), _entry('b')],
+            activeId: 'a',
+            onSelect: (_) {},
+            onSplitChanged: (_) {},
+            splitTooltip: 'Split-L10N',
+            onMaximize: () {},
+            maximizeTooltip: 'Maximize-L10N',
+            popOut: const CruxDockPopOut(enabled: false, tooltip: 'Pop-L10N'),
+            onCollapse: () {},
+            collapseTooltip: 'Hide-L10N',
+          ),
+        ),
+      );
+      expect(find.byType(IconButton), findsNothing);
+      for (final (key, name) in [
+        ('cruxDockSplit', 'Split-L10N'),
+        ('cruxDockMaximize', 'Maximize-L10N'),
+        ('cruxDockPopOut', 'Pop-L10N'),
+        ('cruxDockCollapse', 'Hide-L10N'),
+      ]) {
+        final button = find.byKey(ValueKey(key));
+        expect(
+          find.descendant(of: button, matching: find.byType(CruxIconButton)),
+          findsOneWidget,
+          reason: key,
+        );
+        expect(tester.getSize(button), const Size(28, 28), reason: key);
+        expect(
+          tester.getSize(
+            find.descendant(of: button, matching: find.byType(Icon)),
+          ),
+          const Size.square(kCruxDockIconSize),
+          reason: key,
+        );
+        expect(find.bySemanticsLabel(name), findsOneWidget, reason: key);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('an omitted tooltip falls back to the English name', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CruxDock(
+            entries: [_entry('a'), _entry('b')],
+            activeId: 'a',
+            onSelect: (_) {},
+            onSplitChanged: (_) {},
+            onMaximize: () {},
+            onCollapse: () {},
+          ),
+        ),
+      );
+      for (final name in [
+        kCruxDockSplitTooltipEn,
+        kCruxDockMaximizeTooltipEn,
+        kCruxDockCollapseTooltipEn,
+      ]) {
+        expect(find.bySemanticsLabel(name), findsOneWidget, reason: name);
+      }
+      handle.dispose();
     });
   });
 }

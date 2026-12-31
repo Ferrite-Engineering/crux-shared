@@ -249,6 +249,7 @@ abstract class CruxLicensePanelStrings
   const CruxLicensePanelStrings()
   get licenseActivateButton -> String
   get licenseActivatedMessage -> String
+  get licenseActivatingValue -> String
   get licenseBuyButton -> String
   get licenseCancelAction -> String
   get licenseCategoryLabel -> String
