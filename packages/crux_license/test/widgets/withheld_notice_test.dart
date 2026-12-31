@@ -8,6 +8,7 @@
 // diff is the review. Text, so they do not depend on the renderer.
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +102,72 @@ void main() {
       await tester.pumpWidget(_host(_notice()));
       expect(find.text(_proSentence), findsOneWidget);
       expect(find.text('See pricing'), findsNothing);
+    });
+
+    testWidgets('panel: in a small tile under the touch metrics, See pricing '
+        'shares the badge line and stays inside the tile', (tester) async {
+      // A Stage tile's body at 240 x 180 is 224 x 135. The test font draws
+      // the sentence on five lines, which leaves room for one 48 px line of
+      // actions and not two.
+      var priced = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 224,
+                height: 135,
+                child: _notice(onSeePricing: () async => priced++),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+
+      final tile = tester.getRect(find.byType(CruxWithheldNotice));
+      final button = tester.getRect(find.byType(CruxButton));
+      // The face is the 40 px between the touch target's 4 px margins.
+      final face = Rect.fromLTRB(
+        button.left,
+        button.top + 4,
+        button.right,
+        button.bottom - 4,
+      );
+      expect(face.top, greaterThanOrEqualTo(tile.top));
+      expect(face.bottom, lessThanOrEqualTo(tile.bottom));
+      expect(
+        tester.getCenter(find.text('See pricing')).dy,
+        moreOrLessEquals(tester.getCenter(find.text('PRO')).dy, epsilon: 1),
+      );
+
+      await tester.tap(find.text('See pricing'));
+      expect(priced, 1);
+    });
+
+    testWidgets('panel: a narrow tile wraps See pricing to its own line', (
+      tester,
+    ) async {
+      var priced = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 150,
+                child: _notice(onSeePricing: () async => priced++),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getCenter(find.text('See pricing')).dy,
+        greaterThan(tester.getRect(find.text('PRO')).bottom),
+      );
+      await tester.tap(find.text('See pricing'));
+      expect(priced, 1);
     });
 
     testWidgets('panel: lays out in a list, where height is unbounded', (

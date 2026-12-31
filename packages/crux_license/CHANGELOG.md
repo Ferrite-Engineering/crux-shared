@@ -4,6 +4,8 @@
 
 - The licence panel's Choose file, Buy, Manage, Check now, Export request and Import token are tertiary `CruxButton`s, Deactivate is a destructive one and the educational licence's request button a normal one; the withheld notice, the gated settings body and the beta-expired overlay draw `CruxButton`s too. The key field and Activate stay Material for now (a helper line and a busy spinner the owned controls do not have), as do the expiry strips above the Navigator.
 
+- `CruxWithheldNoticeLayout.panel` puts the lock, the tier badge and See pricing on one line when the panel is at least 200 px wide, the button's label ellipsizing rather than the button wrapping to a line of its own. In a small tile under the touch metrics (a 48 px target) the wrapped line was the one the tile clipped. Narrower panels wrap as before.
+
 - **One GUI shape for "withheld": `CruxWithheldNotice` and
   `CruxWithheldBanner`.** Something the user has that the licence left out
   is drawn where it would have been (`CruxWithheldNoticeLayout.panel`, `row`

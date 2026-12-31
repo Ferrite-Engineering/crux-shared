@@ -196,12 +196,22 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final seePricing = onSeePricing;
+    final lock = Icon(
+      Icons.lock_outline,
+      size: 14,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     // A tile can resize down to a few dozen pixels. The column lays out at
     // its natural height inside a viewport that clips instead of overflowing,
     // and takes no scroll gestures, so the tile's own drag still moves it. The
     // sentence comes first, so it is what a tile too small for the rest keeps.
     // In a card or a list the height is unbounded, and the column takes its
     // natural height.
+    //
+    // With room for it, the lock, the badge and See pricing share one line,
+    // and the button's label ellipsizes rather than the button wrapping to a
+    // second line: a wrapped button sits a line lower, and in a small tile
+    // under the touch metrics (a 48 px target) that line is the one clipped.
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
@@ -222,26 +232,42 @@ class _Panel extends StatelessWidget {
                     style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 6),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: <Widget>[
-                      Icon(
-                        Icons.lock_outline,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      badge,
-                      if (seePricing != null)
-                        CruxButton(
-                          dense: true,
-                          onPressed: seePricing,
-                          label: seePricingLabel,
+                  if (seePricing != null &&
+                      constraints.hasBoundedWidth &&
+                      constraints.maxWidth >= _panelOneLineMinWidth)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        lock,
+                        const SizedBox(width: 6),
+                        badge,
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: CruxButton(
+                            dense: true,
+                            onPressed: seePricing,
+                            label: seePricingLabel,
+                          ),
                         ),
-                    ],
-                  ),
+                      ],
+                    )
+                  else
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        lock,
+                        badge,
+                        if (seePricing != null)
+                          CruxButton(
+                            dense: true,
+                            onPressed: seePricing,
+                            label: seePricingLabel,
+                          ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -251,6 +277,11 @@ class _Panel extends StatelessWidget {
     );
   }
 }
+
+/// From this width a [CruxWithheldNoticeLayout.panel] puts the lock, the
+/// badge and See pricing on one line; narrower, they wrap, and the button
+/// takes a line of its own.
+const double _panelOneLineMinWidth = 200;
 
 /// Below this width a [CruxWithheldNoticeLayout.row] drops its badge rather
 /// than squeeze the sentence to nothing.
