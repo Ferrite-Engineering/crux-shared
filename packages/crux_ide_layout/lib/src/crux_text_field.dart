@@ -236,8 +236,8 @@ class CruxTextField extends StatefulWidget {
   final TextAlign textAlign;
 
   /// The text style over the default 13 px regular, such as the monospace
-  /// face for a technical value. Its colour is ignored: the field's state
-  /// sets it.
+  /// face for a technical value. On the framed field its colour is ignored
+  /// (the field's state sets it); the inline variant keeps it while enabled.
   final TextStyle? style;
 
   /// Whether the text is hidden, as for a password.
