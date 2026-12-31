@@ -866,6 +866,13 @@ class YosysRunner {
       request.allowUndefinedModules ? 'hierarchy' : 'hierarchy -check',
     );
     final hasTop = request.topModule != null && request.topModule!.isNotEmpty;
+    // A black-box library read with `read_verilog -lib` puts every module it
+    // declares into the design, and so into each `write_json` snapshot (the
+    // Xilinx cells_xtra.v is about 9 MB of JSON). `-purge_lib` drops the ones
+    // nothing instantiates and keeps the used ones.
+    if (request.blackboxVerilogFiles.isNotEmpty) {
+      hierarchy.write(' -purge_lib');
+    }
     // yosys-slang applies the overrides itself, from its command file.
     final chparams = request.frontend == YosysFrontend.slang
         ? const <String, String>{}

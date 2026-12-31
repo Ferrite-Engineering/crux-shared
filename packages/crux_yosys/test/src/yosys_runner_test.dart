@@ -425,6 +425,27 @@ void main() {
       );
     });
 
+    test('blackboxVerilogFiles add -purge_lib to hierarchy so the unused '
+        'library modules stay out of the snapshot', () {
+      const sources = <YosysSourceFile>[
+        YosysSourceFile.systemVerilog('/tmp/top.sv'),
+      ];
+      final withLib = YosysRunner.buildScript(
+        const YosysRunRequest(
+          sources: sources,
+          topModule: 'top',
+          blackboxVerilogFiles: <String>['+/xilinx/cells_xtra.v'],
+        ),
+        jsonOutputPath: '/tmp/out.json',
+      );
+      expect(withLib, contains('hierarchy -check -purge_lib -top top; proc'));
+      final plain = YosysRunner.buildScript(
+        const YosysRunRequest(sources: sources, topModule: 'top'),
+        jsonOutputPath: '/tmp/out.json',
+      );
+      expect(plain, isNot(contains('-purge_lib')));
+    });
+
     test('blackboxVerilogFiles come before read_slang', () async {
       final fake = _FakeRunner(exitCode: 0, jsonToWrite: '{}');
       final runner = YosysRunner(
