@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **A net synthesis made is not a register.** `RtlRegisterSet` took every
+  public net holding a flip-flop's output as a register, and a synthesized
+  design (what a host reads when it has no elaboration) holds nets Yosys
+  named after the cells they connect: on the iCE40 accumulator case the
+  worst path started at register `q_SB_LUT4_O_I3_SB_LUT4_O_I0`, a name no
+  schematic of the sources has. A net is now a register only when its
+  spans name one of the design's own files (a register's net carries its
+  declaration; a synthesis-made one carries a techmap span or none) and no
+  bit of it is another cell's output or a design input (a LUT's input bus
+  can carry the adder's line). Elaborations are unchanged: every register
+  there is declared and driven only by its storage cells. A register that
+  synthesis kept no net for, such as one stored inverted, is absent rather
+  than misnamed. Follows #100.
 - **A LUT output no longer reads as Register, and a path ending at an
   inferred block RAM maps to its memory.** `RtlRegisterResolver` took any
   net whose name was a register's as that register's own output, but Yosys

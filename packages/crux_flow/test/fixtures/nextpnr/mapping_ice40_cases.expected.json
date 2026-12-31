@@ -2,18 +2,24 @@
   "lut_named_ice40": {
     "design": "rtl/lut_named.v",
     "adder_statement_line": 16,
+    "rtl_registers": ["src_a", "acc"],
     "declaration_lines": {"src_a": 12, "acc": 13},
     "flip_flop_output_net": {"net": "src_a[3]", "register": "src_a"},
     "combinational_nets_named_with_a_flip_flop_output": [
       "q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_LUT4_I3_O[2]",
       "q_SB_LUT4_O_I3_SB_LUT4_O_I3[3]"
-    ]
+    ],
+    "worst_path_start": {
+      "cell": "q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_DFF_Q_D_SB_LUT4_O_LC",
+      "register": "acc"
+    }
   },
   "ram_end_ice40": {
     "design": "rtl/ram_end.v",
     "memory": "mem",
     "memory_declaration_line": 15,
     "write_statement_line": 22,
+    "rtl_registers": ["src_a", "src_b", "waddr", "raddr", "mem", "rdata"],
     "start_registers": ["src_a", "src_b"],
     "declaration_lines": {"src_a": 10, "src_b": 11},
     "ram_cell": {"synthesized": "mem.0.0", "placed": "mem.0.0_RAM"}

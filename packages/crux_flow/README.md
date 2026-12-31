@@ -51,7 +51,7 @@ print(diff.renderMarkdown(MetricDiffVerbosity.worse));
 | `LibreLaneNetlist`, `writeVerilogAutoNames` | The synthesis sidecar with `write_verilog`'s `_NNN_` names rebuilt, mapping a timing path's instances to the nearest register. |
 | `FlowReaderUnsupported` | Why a run was read by a reader not verified for it. |
 | `NetlistSrcIndex`, `NetDriver`, `isStorageCell` | A synthesized design's cell and net names to their `SrcSpan`s, the cell and port driving a net (bits named as place-and-route tools name them), whether that driver is a flip-flop or latch, and whether a cell is one (by its ports, so an unseen library reads too). |
-| `RtlRegisterSet`, `RtlRegister`, `isToolLibraryPath`, `sameSourceRange` | The source design's registers from its elaboration: declaration, assigning statements and block, named by instance path; the name stem of a synthesized flip-flop (`ra_SB_DFF_Q_2_DFFLC` is `ra`); the memory a block RAM was inferred from (`mem.0.0`, placed as `mem.0.0_RAM`, is `mem`). |
+| `RtlRegisterSet`, `RtlRegister`, `isToolLibraryPath`, `sameSourceRange` | The source design's registers from its elaboration: declaration, assigning statements and block, named by instance path; read from a synthesized design, only nets the sources declare (a net synthesis named after its cells is never a register); the name stem of a synthesized flip-flop (`ra_SB_DFF_Q_2_DFFLC` is `ra`); the memory a block RAM was inferred from (`mem.0.0`, placed as `mem.0.0_RAM`, is `mem`). |
 | `RtlRegisterResolver`, `TimingPathMapping` | A path's start, end and every segment mapped to `register`, `statement`, `span` or `unmapped`, preferring the register. A net's name names a register only when a flip-flop or latch drives the net, so a LUT output never reads as one. |
 | `FlowSarifWriter` | Timing findings as SARIF 2.1.0 for any SARIF reader: no numbers in messages (baselines survive reruns), `crux-fnv1a64/1` fingerprints, URIs relative to `SRCROOT`, English only. |
 | `FlowContainment`, `FlowContainmentException` | A run root, or a path a run's records name, must resolve inside the allowed directories, symlinks resolved. |
@@ -75,7 +75,8 @@ upstream's own unit-test vectors; and the comparison's decimal strings were
 checked against Python's `decimal` module. The mapping's expectations are
 written from the designed-path RTL (`mapping.expected.json`), over Yosys's
 own elaboration and synthesis of it, and from two iCE40 designs written for
-the LUT-output and block RAM rules (`mapping_ice40_cases.expected.json`).
+the LUT-output, synthesis-made-net and block RAM rules
+(`mapping_ice40_cases.expected.json`).
 The LibreLane expectations were written
 by hand from each case's configuration and LibreLane's own records, the
 OpenSTA ones are counted from the listings with plain regular expressions,

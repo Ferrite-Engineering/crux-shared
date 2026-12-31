@@ -113,6 +113,65 @@ void main() {
         );
       }
     });
+
+    test('the synthesized design yields only registers the RTL declares', () {
+      // Yosys names the nets around the inverted acc flip-flops after the
+      // cells they connect (q_SB_LUT4_O_I3_SB_LUT4_O_I0 and the like); none
+      // of those is a register of the source.
+      final rtl = (facts['rtl_registers']! as List).cast<String>().toSet();
+      final names = registers.registers.map((r) => r.name).toSet();
+      expect(rtl.containsAll(names), isTrue, reason: '$names');
+      expect(names.where((n) => n.startsWith('q_SB_LUT4')), isEmpty);
+      final srcA = registers['src_a'];
+      expect(srcA, isNotNull);
+      expect(srcA!.declaration, hasLength(1));
+      expect(srcA.declaration.single.file, 'lut_named.v');
+      expect(srcA.declaration.single.startLine, declarations['src_a']);
+    });
+
+    for (final withIndex in const [true, false]) {
+      final label = withIndex ? 'with the index' : 'without an index';
+      test('$label, the worst path names no synthesis-made register', () {
+        final start = facts['worst_path_start']! as Map<String, Object?>;
+        expect(path.startpoint, start['cell']);
+        final rtl = (facts['rtl_registers']! as List).cast<String>().toSet();
+        final mapping = RtlRegisterResolver(
+          registers,
+          index: withIndex ? _index('lut_named') : null,
+        ).resolvePath(path);
+        // The start is an acc flip-flop; the synthesized design keeps no net
+        // named acc, so it may be unnamed, never another register.
+        expect(
+          mapping.startpoint.register,
+          anyOf(isNull, start['register']),
+          reason: '${mapping.startpoint.register}',
+        );
+        for (final m in [mapping.endpoint, ...mapping.segments]) {
+          if (m.register == null) continue;
+          expect(rtl, contains(m.register));
+        }
+      });
+    }
+  });
+
+  test('the designed-path synthesis yields only registers the RTL '
+      'declares', () {
+    // path_adder.v declares src_a, src_b and sum_q
+    // (nextpnr/mapping.expected.json); its synthesis also holds LUT input
+    // buses Yosys named after the cells they connect, which bundle
+    // flip-flop outputs with a LUT output.
+    final expected =
+        jsonDecode(_text('nextpnr/mapping.expected.json'))
+            as Map<String, Object?>;
+    final rtl = {
+      ...(expected['start_registers']! as List).cast<String>(),
+      expected['end_register']! as String,
+    };
+    final registers = _synthesizedRegisters('path_adder');
+    expect(registers.registers.map((r) => r.name).toSet(), rtl);
+    for (final r in registers.registers) {
+      expect(r.declaration.single.file, 'path_adder.v', reason: r.name);
+    }
   });
 
   group('a worst path ending at an inferred block RAM', () {
@@ -171,6 +230,16 @@ void main() {
         expect(m.register, memory, reason: cell);
         expect(m.spans.first.startLine, memoryLine, reason: cell);
       }
+    });
+
+    test('the synthesized design yields only registers the RTL declares', () {
+      final rtl = (facts['rtl_registers']! as List).cast<String>().toSet();
+      final names = _synthesizedRegisters(
+        'ram_end',
+      ).registers.map((r) => r.name).toSet();
+      expect(rtl.containsAll(names), isTrue, reason: '$names');
+      expect(names, containsAll(starts));
+      expect(names, contains(memory));
     });
 
     test('against the synthesized design alone, the end still names the '

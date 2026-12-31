@@ -277,6 +277,78 @@ void main() {
       });
     });
 
+    test('a net synthesis made is not a register', () {
+      // One flip-flop stores `kept`, declared on line 10. A second stores a
+      // bit only synthesis named: Yosys's autoname gives such a net the
+      // techmap span it came through, or none, never a line of the design.
+      // A bus that bundles a flip-flop output with an adder's output, or
+      // with a design input, is a LUT's input bus whatever span it carries.
+      // A register with a bit synthesis tied to a constant is still one.
+      Map<String, Object?> dff(int d, int q) => {
+        'type': r'$dff',
+        'attributes': {'src': 'h.v:5.3-30.6'},
+        'port_directions': {'CLK': 'input', 'D': 'input', 'Q': 'output'},
+        'connections': {
+          'CLK': [2],
+          'D': [d],
+          'Q': [q],
+        },
+      };
+      Map<String, Object?> net(List<Object> bits, [String? src]) => {
+        'hide_name': 0,
+        'bits': bits,
+        if (src != null) 'attributes': {'src': src},
+      };
+      final set = RtlRegisterSet.parse(
+        _design({
+          't': {
+            'ports': {
+              'clk': {
+                'direction': 'input',
+                'bits': [2],
+              },
+              'd': {
+                'direction': 'input',
+                'bits': [3],
+              },
+            },
+            'cells': {
+              'ff_kept': dff(101, 100),
+              'ff_made': dff(111, 110),
+              'add': {
+                'type': r'$add',
+                'attributes': {'src': 'h.v:20.10-20.20'},
+                'port_directions': {'A': 'input', 'B': 'input', 'Y': 'output'},
+                'connections': {
+                  'A': [100],
+                  'B': [110],
+                  'Y': [120],
+                },
+              },
+            },
+            'netnames': {
+              'clk': net([2], 'h.v:2.9-2.12'),
+              'd': net([3], 'h.v:3.9-3.10'),
+              'kept': net([100], 'h.v:10.5-10.9'),
+              'kept_tied': net([100, '0'], 'h.v:11.5-11.9'),
+              'made_SB_LUT4_O_I0': net([
+                110,
+              ], '<yosys-share>/ice40/cells_map.v:6.21-6.22'),
+              'made_bare': net([110]),
+              'made_mixed': net([
+                110,
+                120,
+              ], 'h.v:20.10-20.20|<yosys-share>/ice40/arith_map.v:62.5-70.4'),
+              'made_with_input': net([110, 3], 'h.v:20.10-20.20'),
+            },
+          },
+        }),
+      );
+      expect(set.registers.map((r) => r.name).toSet(), {'kept', 'kept_tied'});
+      expect(set['kept']!.declaration.single.startLine, 10);
+      expect(set.registerForCellName('made_SB_LUT4_O_I0_SB_DFF_Q'), isNull);
+    });
+
     test('a storage cell in a block that assigns one register names it', () {
       final set = RtlRegisterSet.parse(
         _design({

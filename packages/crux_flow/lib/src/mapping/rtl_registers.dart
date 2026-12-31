@@ -65,8 +65,17 @@ class RtlRegister {
 /// The registers of a source design, read from its elaboration: Yosys
 /// `write_json` after `hierarchy` and `proc` and before any synthesis, which
 /// is what NetCrux shows and what `YosysRunner` produces. A register is a
-/// flip-flop or latch output with a public name, or a memory (a register
-/// file is one register whatever its words and bits).
+/// flip-flop or latch output with a public name declared in one of the
+/// design's own files, or a memory (a register file is one register
+/// whatever its words and bits).
+///
+/// A synthesized design read the same way also holds public nets that
+/// synthesis named after the cells they connect
+/// (`q_SB_LUT4_O_I3_SB_LUT4_O_I0`); those are not registers. Such a net
+/// carries a techmap span or none, or bundles a flip-flop's output with
+/// another cell's, and is skipped, so a register named here is always one
+/// the sources declare. A register that synthesis kept no net for (one
+/// stored inverted, say) is absent.
 ///
 /// A synthesized design read the same way keeps no memory of its own: the
 /// memory is a block RAM by then, which Yosys names after it (`mem.0.0` for
@@ -309,6 +318,14 @@ void _collect(
       }
     }
   }
+  // Bits that come from outside the module: a design input is not a
+  // register's output.
+  final inputBits = <int>{
+    for (final port in module.ports.values)
+      if (port.direction != PortDirection.output)
+        for (final bit in port.bits)
+          if (bit is NetBit) bit.netId,
+  };
   final publicNetsOf = <int, List<Net>>{};
   for (final net in module.nets.values) {
     addFiles(net.attributes['src']);
@@ -328,12 +345,14 @@ void _collect(
     final assignments = _assigningSpans(cell, driverOf, const ['D', 'AD']);
     final blocks = _userSpans(cell.attributes['src']);
     for (final net in named) {
+      final declaration = _userSpans(net.attributes['src']);
+      if (!_isRegisterNet(net, declaration, driverOf, inputBits)) continue;
       final name = '$prefix${_registerNameOf(net)}';
       out.putIfAbsent(
         name,
         () => RtlRegister(
           name: name,
-          declaration: _userSpans(net.attributes['src']),
+          declaration: declaration,
           assignments: assignments,
           blocks: blocks,
         ),
@@ -341,6 +360,36 @@ void _collect(
     }
   }
   _collectMemories(module, prefix, driverOf, out);
+}
+
+/// Whether [net], which holds a storage cell's output bit, is a register of
+/// the source design rather than a net synthesis made.
+///
+/// A register's net carries its declaration: a span in one of the design's
+/// own files ([declaration], the net's spans outside Yosys's libraries).
+/// A net Yosys's `autoname` made public after synthesis carries only the
+/// techmap span it came through (`<yosys-share>/ice40/cells_map.v`), or
+/// none. Such a net can still carry a design span when it bundles bits of
+/// several cells (a LUT's input bus picks up the adder's line), so no bit
+/// may come from anything but storage: a bit another cell drives (a LUT or
+/// carry output) or a design input ([inputBits]) makes it a bus, not a
+/// register. A constant or undriven bit is allowed, as synthesis ties a
+/// register's constant bit off and a register assigned in part leaves one
+/// undriven.
+bool _isRegisterNet(
+  Net net,
+  List<SrcSpan> declaration,
+  Map<int, Cell> driverOf,
+  Set<int> inputBits,
+) {
+  if (declaration.isEmpty) return false;
+  for (final bit in net.bits) {
+    if (bit is! NetBit) continue;
+    if (inputBits.contains(bit.netId)) return false;
+    final driver = driverOf[bit.netId];
+    if (driver != null && !isStorageCell(driver)) return false;
+  }
+  return true;
 }
 
 /// Adds [module]'s memories to [out], named under [prefix]: a register file

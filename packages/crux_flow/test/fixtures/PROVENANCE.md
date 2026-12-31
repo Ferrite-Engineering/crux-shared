@@ -159,6 +159,20 @@ prints. Each case's `verdict.expected.json` was written by hand from its
   adder's span (line 16) in the report.
 - The RAM cell's names: `mem.0.0` in `synth.json`, `mem.0.0_RAM` in the
   report.
+- `rtl_registers`: every `reg` each design declares, read off the RTL
+  (`src_a` and `acc` in `lut_named.v`; `src_a`, `src_b`, `waddr`, `raddr`,
+  `mem` and `rdata` in `ram_end.v`). A register set read from either
+  synthesized design names nothing outside its list.
+- `worst_path_start` of `lut_named_ice40`: the report's worst
+  register-to-register path starts at
+  `q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_DFF_Q_D_SB_LUT4_O_LC`, which packs the
+  `SB_DFF` `q_SB_LUT4_O_I3_SB_LUT4_O_I0_SB_DFF_Q`. Read off `synth.json`'s
+  connections: that flip-flop's `D` is an `SB_LUT4` whose inputs are
+  `src_a`'s bit 0 and an inverted copy of the flip-flop's own `Q`, under the
+  adder's span (line 16), so it stores `acc[0]` inverted. `src_a`'s
+  flip-flops load another `src_a` bit or `d` directly. The synthesized
+  design keeps no net named `acc`, so the start may map to `acc` or to no
+  register, never to another name.
 
 ## `librelane/`
 
