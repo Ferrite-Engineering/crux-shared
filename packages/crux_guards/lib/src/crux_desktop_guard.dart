@@ -3,10 +3,10 @@
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:crux_guards/src/dialog_sites.dart' show isTypeName;
 import 'package:crux_guards/src/guard_types.dart';
+import 'package:crux_guards/src/marker_comments.dart';
 import 'package:meta/meta.dart';
 
 /// The raw Material patterns the Crux Desktop layer replaces.
@@ -515,12 +515,12 @@ CruxDesktopPattern? _constructionPattern(String type, String? constructor) {
       content: file.source,
       throwIfDiagnostics: false,
     ).unit;
-    final markers = _markersIn(unit);
+    final markers = markerCommentsIn(unit, kCruxDesktopPhoneOnlyMarker);
     final used = <int>{};
     final visitor = _DesktopVisitor();
     unit.accept(visitor);
     for (final (node, nameOffset, pattern) in visitor.found) {
-      final marker = _coveringMarker(node, markers);
+      final marker = coveringMarkerComment(node, markers);
       if (marker != null) used.add(marker.offset);
       sites.add(
         CruxDesktopSite(
@@ -559,76 +559,6 @@ CruxDesktopPattern? _constructionPattern(String type, String? constructor) {
     }
   }
   return (sites: sites, markerFindings: markerFindings);
-}
-
-@immutable
-final class _Marker {
-  const _Marker(this.offset, {required this.hasReason});
-
-  final int offset;
-  final bool hasReason;
-}
-
-/// Every `//` or `///` comment in [unit] holding the marker, by offset.
-Map<int, _Marker> _markersIn(CompilationUnit unit) {
-  final out = <int, _Marker>{};
-  Token? token = unit.beginToken;
-  while (token != null) {
-    Token? comment = token.precedingComments;
-    while (comment is CommentToken) {
-      final text = comment.lexeme;
-      final at = text.indexOf(kCruxDesktopPhoneOnlyMarker);
-      if (text.startsWith('//') && at >= 0) {
-        final rest = text
-            .substring(at + kCruxDesktopPhoneOnlyMarker.length)
-            .replaceFirst(RegExp(r'^[\s,;:.\-]+'), '')
-            .trim();
-        out[comment.offset] = _Marker(
-          comment.offset,
-          hasReason: rest.isNotEmpty,
-        );
-      }
-      comment = comment.next;
-    }
-    if (token.type == TokenType.EOF) break;
-    token = token.next;
-  }
-  return out;
-}
-
-/// The nearest marker above [node] or one of its ancestors, up to and
-/// including the enclosing class member or top-level declaration.
-_Marker? _coveringMarker(AstNode node, Map<int, _Marker> markers) {
-  if (markers.isEmpty) return null;
-  for (AstNode? n = node; n != null; n = n.parent) {
-    for (final token in _leadingTokens(n)) {
-      Token? comment = token.precedingComments;
-      while (comment is CommentToken) {
-        final marker = markers[comment.offset];
-        if (marker != null) return marker;
-        comment = comment.next;
-      }
-    }
-    if (n is ClassMember ||
-        (n is CompilationUnitMember && n.parent is CompilationUnit)) {
-      return null;
-    }
-  }
-  return null;
-}
-
-/// The tokens whose preceding comments sit above [node]: its first token,
-/// or for a declaration each annotation and the first token after them
-/// (where the doc comment and any line comments are attached).
-Iterable<Token> _leadingTokens(AstNode node) sync* {
-  if (node is AnnotatedNode) {
-    for (final annotation in node.metadata) {
-      yield annotation.beginToken;
-    }
-    yield node.firstTokenAfterCommentAndMetadata;
-  } else {
-    yield node.beginToken;
-  }
 }
 
 class _DesktopVisitor extends RecursiveAstVisitor<void> {

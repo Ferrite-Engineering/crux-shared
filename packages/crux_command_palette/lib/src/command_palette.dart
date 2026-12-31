@@ -580,6 +580,7 @@ class _CommandItem extends StatelessWidget {
                 border: Border.all(color: colorScheme.outline, width: 2),
               )
             : null,
+        // crux-hc: guarded, `outlined` replaces the tint under high contrast
         color: tinted
             ? colorScheme.primaryContainer.withValues(alpha: 0.6)
             : null,

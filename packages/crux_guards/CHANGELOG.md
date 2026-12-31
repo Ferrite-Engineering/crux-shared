@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `cruxAuditTranslucentContainerFills`: no `primaryContainer`,
+  `secondaryContainer`, `tertiaryContainer` or `errorContainer` made
+  translucent (`withValues(alpha: ...)`, `withOpacity`, `withAlpha`) under
+  any receiver, because a high-contrast scheme turns those containers the
+  other way and a part-alpha fill of one lands mid-tone, where no text
+  reads. A site whose `MediaQuery.highContrastOf` branch already draws the
+  cue another way (an outline, or the opaque container under its own
+  on-container colour) carries `// crux-hc: guarded, <where>` above its
+  statement or argument; a marker without a reason, or covering no site, is
+  a finding. crux-shared runs it over every package's `lib/`
+  (`test/crux_shared_translucent_fill_self_test.dart`). The marker-comment
+  scan it shares with `cruxAuditCruxDesktop` moved to one private helper;
+  the Crux Desktop guard's behaviour is unchanged.
+
 - **The Crux Desktop guard bans the stock leaf controls.** Seventeen new
   `CruxDesktopPattern`s, one per Material leaf the owned controls replace:
   `textButton`, `filledButton`, `outlinedButton`, `elevatedButton` (each

@@ -49,6 +49,11 @@
 ///   AES or Poly1305 by hand (the export-control guard's source half; the
 ///   package-name half reads `pubspec.lock`). It reads text in any language,
 ///   comments included, and takes no exemptions.
+/// - `cruxAuditTranslucentContainerFills`: no `primaryContainer`,
+///   `secondaryContainer`, `tertiaryContainer` or `errorContainer` made
+///   translucent (`withValues(alpha:)`, `withOpacity`, `withAlpha`) outside
+///   a site marked `// crux-hc: guarded, <where>`, whose high-contrast
+///   branch draws the cue another way.
 ///
 /// Every other scanner reads the syntax tree, so comments and strings never
 /// match, and every exemption or retention list is exact: an entry that
@@ -67,4 +72,6 @@ export 'src/outline_text_guard.dart';
 export 'src/private_empty_state_guard.dart';
 export 'src/process_exit_guard.dart';
 export 'src/ref_after_await_guard.dart';
+export 'src/translucent_container_fill_guard.dart'
+    hide kCruxHighContrastGuardedMarker;
 export 'src/unused_l10n_keys_guard.dart';

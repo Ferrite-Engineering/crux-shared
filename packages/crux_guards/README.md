@@ -15,6 +15,7 @@ list and its own exemptions.
 | `cruxAuditCruxDesktop` + `cruxParseDesktopAllowList` / `cruxFormatDesktopAllowList` | No raw Material pattern the Crux Desktop layer replaces (`showDialog`, `AlertDialog`, `SimpleDialog`, `SnackBar`, `showSnackBar`, `Icons.more_vert`, `Switch`, `Switch.adaptive`, `SwitchListTile`, `CheckboxListTile`, `SegmentedButton`, `DropdownButton`, `DropdownButtonFormField`, and the stock leaf controls: the four Material buttons, `IconButton`, `TextField`, `TextFormField`, `Checkbox`, `Radio`, the chips, `Slider`, `ListTile`), outside a phone-only call site or a per-file allow-list with exact counts that only shrinks. |
 | `cruxAuditPrivateEmptyStates` | No private `*Empty*` / `*Placeholder*` class duplicates `CruxPanelEmptyState`, unless exempted with a reason. |
 | `cruxAuditProcessExit` | No call or tear-off of `dart:io`'s `exit`: a product ends its own process with `crux_telemetry`'s `cruxExit`, which marks the session's exit clean first, unless the enclosing member is exempted with a reason. |
+| `cruxAuditTranslucentContainerFills` | No `primaryContainer`, `secondaryContainer`, `tertiaryContainer` or `errorContainer` made translucent (`withValues(alpha: ...)`, `withOpacity`, `withAlpha`), outside a site marked `// crux-hc: guarded, <where>` whose high-contrast branch draws the cue another way. |
 
 ## Shape
 
@@ -136,6 +137,52 @@ final toggle = Switch(value: enabled, onChanged: onChanged);
 ```
 
 A marker with no reason, and a marker that covers no site, are findings.
+
+## The translucent container guard
+
+A high-contrast theme uses the maximum-contrast seed scheme
+(`crux_theme`'s `cruxHighContrastColorScheme`), which turns the four accent
+containers the other way: light on dark, dark on light. Each still reads
+under its own `on…Container` colour, opaque. Laid over the surface at part
+alpha, though, it lands mid-tone and no text colour reads on it: `onSurface`
+on the primary container at 45 % falls from 11.1:1 to 6.1:1 on a dark
+surface. `cruxAuditTranslucentContainerFills` flags every such fill. The fix
+is in the widget: under `MediaQuery.highContrastOf(context)` draw the cue as
+an outline, or as the opaque container under its matched `on…Container`
+text. Once that branch keeps the fill off, mark the site; the marker covers
+the statement or argument it sits above, up to its member, never a whole
+file or class:
+
+```dart
+final outlined = isSelected && MediaQuery.highContrastOf(context);
+final tinted = isSelected && !outlined;
+return Container(
+  foregroundDecoration: outlined
+      ? BoxDecoration(border: Border.all(color: scheme.outline, width: 2))
+      : null,
+  // crux-hc: guarded, `outlined` replaces the tint under high contrast
+  color: tinted ? scheme.primaryContainer.withValues(alpha: 0.6) : null,
+  child: child,
+);
+```
+
+A marker with no reason, and a marker that covers no site, are findings. The
+scan is unresolved: a container colour stored in a variable or passed
+through a parameter before it is made translucent, `Color.lerp` or
+`Color.alphaBlend` over an opaque container, and an opaque container under
+mismatched text (`onSurface` on `primaryContainer`) are invisible to it, so
+a product's high-contrast tests still compute the ratios.
+
+Each product runs it from `test/static/` over its `lib/`:
+
+```dart
+final result = cruxAuditTranslucentContainerFills(sources: libSources);
+expect(result.isClean, isTrue, reason: result.describe());
+expect(result.filesScanned, greaterThan(100));
+```
+
+crux-shared runs it over every package's own `lib/`
+(`packages/crux_guards/test/crux_shared_translucent_fill_self_test.dart`).
 
 ## Shared properties
 

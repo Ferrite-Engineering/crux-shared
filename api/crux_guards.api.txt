@@ -142,6 +142,7 @@ cruxAuditOutlineText({Iterable<CruxOutlineExemption> exemptions, required Iterab
 cruxAuditPrivateEmptyStates({Iterable<CruxEmptyStateExemption> exemptions, bool includePublic, required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
 cruxAuditProcessExit({Iterable<CruxProcessExitExemption> exemptions, required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
 cruxAuditRefAfterAwait({Iterable<CruxRefAfterAwaitExemption> exemptions, required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
+cruxAuditTranslucentContainerFills({required Iterable<CruxGuardSource> sources}) -> CruxGuardResult
 cruxAuditUnusedL10nKeys({Iterable<CruxL10nRetention> retained, String arbPath, required Iterable<CruxGuardSource> sources, required Set<String> keys}) -> CruxGuardResult
 cruxFindDesktopSites(Iterable<CruxGuardSource> sources) -> List<CruxDesktopSite>
 cruxFindDialogSites(Iterable<CruxGuardSource> sources) -> List<CruxDialogSite>
