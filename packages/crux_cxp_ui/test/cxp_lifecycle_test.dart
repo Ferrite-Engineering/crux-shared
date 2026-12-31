@@ -125,9 +125,8 @@ class _FakeForeground {
 Future<void> _until(
   bool Function() done, {
   String? reason,
-  int polls = 200,
 }) async {
-  for (var i = 0; i < polls; i++) {
+  for (var i = 0; i < 200; i++) {
     if (done()) return;
     await Future<void>.delayed(const Duration(milliseconds: 25));
   }
@@ -892,17 +891,29 @@ void main() {
         // sends it again each poll until the subscribed peer's handler has
         // it, instead of sending once into a window that a loaded machine
         // can leave open past any wait.
+        // Each send carries its own design id, so a frame delivered twice
+        // shows up as a repeated id however the sends are timed.
         final runtime = (await runtimeOf(wave))!;
+        var sent = 0;
         await _until(
           () {
-            runtime.broadcast(NotifyCursor(time: at, traceId: 'tab-1'));
+            runtime.broadcast(
+              NotifyCursor(
+                time: at,
+                traceId: 'tab-1',
+                designId: 'probe-${sent++}',
+              ),
+            );
             return handler.cursors.isNotEmpty;
           },
           reason: 'the cursor',
-          polls: 1200,
         );
-        expect(handler.cursors.first.time, at);
-        expect(handler.cursors.first.traceId, 'tab-1');
+        for (final cursor in handler.cursors) {
+          expect(cursor.time, at);
+          expect(cursor.traceId, 'tab-1');
+        }
+        final ids = handler.cursors.map((c) => c.designId).toList();
+        expect(ids.toSet(), hasLength(ids.length), reason: 'once per send');
         expect(handler.selections, isEmpty, reason: 'never a selection');
         expect(logsContinuous(wave), isFalse);
         expect(logsContinuous(net), isFalse);

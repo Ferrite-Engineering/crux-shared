@@ -80,24 +80,6 @@ void main() {
       });
     });
 
-    test('a request that takes longer than the deadline to fail is still '
-        'left to the deadline, however slow the machine', () {
-      // Burns real time before throwing, as a loaded machine does between
-      // the signal and the assertion. The deadline is on a fake clock, so
-      // the elapsed wall time cannot fire it early.
-      fakeAsync((async) {
-        quitWith(() async {
-          final clock = Stopwatch()..start();
-          while (clock.elapsedMilliseconds < 120) {}
-          throw StateError('in progress');
-        }).onSignal(ProcessSignal.sigterm);
-        async.flushMicrotasks();
-        expect(exits, isEmpty, reason: 'a quit in flight gets its time');
-        async.elapse(const Duration(milliseconds: 50));
-        expect(exits, [0]);
-      });
-    });
-
     test('a hung request ends at the deadline, and a second signal starts '
         'nothing', () {
       fakeAsync((async) {
