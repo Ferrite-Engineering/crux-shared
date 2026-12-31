@@ -209,6 +209,41 @@ void main() {
       expect(calls.reload + calls.ignore, 0);
     });
 
+    testWidgets(
+      'hides a prompt raised while the previous one was still closing',
+      (tester) async {
+        final calls = _Calls();
+        late BuildContext captured;
+        await tester.pumpWidget(
+          _host((context) {
+            captured = context;
+            _show(calls, message: 'first')(context);
+          }),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+        expect(find.text('first'), findsOneWidget);
+
+        // The first prompt is closed and a second raised before the first
+        // has finished sliding out: the second waits in the messenger's
+        // queue and takes the first one's place in the scaffold.
+        hideCruxReloadPrompt(captured);
+        _show(calls, message: 'second')(captured);
+        await tester.pumpAndSettle();
+        expect(find.text('second'), findsOneWidget);
+
+        hideCruxReloadPrompt(captured);
+        await tester.pumpAndSettle();
+        expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+        expect(calls.reload + calls.ignore, 0);
+
+        // And the next change asks again.
+        _show(calls, message: 'third')(captured);
+        await tester.pumpAndSettle();
+        expect(find.text('third'), findsOneWidget);
+      },
+    );
+
     testWidgets('leaves a banner it did not show alone', (tester) async {
       late BuildContext captured;
       await tester.pumpWidget(

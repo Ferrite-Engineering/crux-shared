@@ -59,6 +59,7 @@ final Expando<_Prompt> _shown = Expando<_Prompt>('cruxReloadPrompt');
 /// removes the banner as soon as it does.
 class _PromptContent extends StatefulWidget {
   const _PromptContent({
+    super.key,
     required this.prompt,
     required this.messenger,
     required this.message,
@@ -137,6 +138,11 @@ bool showCruxReloadPrompt(
     MaterialBanner(
       key: kCruxReloadPromptKey,
       content: _PromptContent(
+        // Every prompt's banner carries [kCruxReloadPromptKey], so a prompt
+        // that follows another straight out of the queue reuses the banner
+        // the scaffold was building. Keyed by its prompt, the content is
+        // built afresh, and each prompt counts its own [_Prompt.mounted].
+        key: ObjectKey(prompt),
         prompt: prompt,
         messenger: messenger,
         message: message,
