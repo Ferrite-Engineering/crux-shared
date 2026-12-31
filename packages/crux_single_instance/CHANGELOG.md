@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `SingleInstance.claim` takes `acceptActivation` (default
+  `activateIfRunning`): whether a launch that becomes the running instance
+  agrees to activation requests, apart from whether it asks for one itself.
+  A launch carrying options asks for nothing but, once running, can still
+  come forward for a later bare launch. Additive; omitting it behaves as
+  before.
+
 ## 0.2.0
 
 - **Protocol 2: a second launch hands over files, or brings the running

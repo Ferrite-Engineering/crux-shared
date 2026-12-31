@@ -133,6 +133,44 @@ void main() {
           expect(await received, const SingleInstanceActivate());
         });
 
+        test('acceptActivation agrees to a request the claim did not make '
+            'itself', () async {
+          final claim = await instance().claim(acceptActivation: true);
+          expect(claim, isA<SingleInstancePrimary>());
+          final running = claim as SingleInstancePrimary;
+          opened.add(running);
+          final received = running.deliveries.first;
+          final advert =
+              jsonDecode(File(rendezvous().advertPath).readAsStringSync())
+                  as Map<String, Object?>;
+          expect(advert['accepts'], contains('activate'));
+
+          final second = await instance().claim(activateIfRunning: true);
+
+          expect(second, isA<SingleInstanceDelivered>());
+          expect(await received, const SingleInstanceActivate());
+        });
+
+        test('acceptActivation: false refuses although the claim asks '
+            'to activate', () async {
+          final claim = await instance().claim(
+            activateIfRunning: true,
+            acceptActivation: false,
+          );
+          opened.add(claim as SingleInstancePrimary);
+          final advert =
+              jsonDecode(File(rendezvous().advertPath).readAsStringSync())
+                  as Map<String, Object?>;
+          expect(advert['accepts'], isNot(contains('activate')));
+
+          final second = await instance().claim(activateIfRunning: true);
+
+          expect(
+            second,
+            standalone(SingleInstanceStandaloneReason.notAccepted),
+          );
+        });
+
         test('a link travels on the second exchange', () async {
           final running = await primary();
           final received = running.deliveries.first;

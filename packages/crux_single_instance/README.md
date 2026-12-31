@@ -60,7 +60,10 @@ becomes the running instance when there is none and opens an ordinary second
 window when there is. With `activateIfRunning` it asks the running instance
 to come forward instead, and a launch that becomes the running instance with
 it agrees to such requests; pass it only from an application that brings its
-window forward when asked.
+window forward when asked. `acceptActivation` (default `activateIfRunning`)
+sets the agreeing half on its own: a launch that carries options passes
+`activateIfRunning: false, acceptActivation: true`, so it asks for nothing but,
+once it is the running instance, still comes forward for a later bare launch.
 
 ## Design
 
@@ -96,7 +99,8 @@ fresh 128-bit token, and on Windows the port. Its `protocol` is always
 that knows only the first version still reads it. A running instance that
 also speaks the second version adds `protocols` (both names) and `accepts`,
 the kinds it takes: always `link`, `files` when it has a file policy,
-`activate` when it claimed with `activateIfRunning`. It is written beside its
+`activate` when it claimed with `acceptActivation` (default
+`activateIfRunning`). It is written beside its
 final name and renamed over it, so a reader sees a whole file or none.
 
 **Deliveries.** One connection carries one delivery, of one kind:
@@ -105,7 +109,7 @@ final name and renamed over it, so a reader sees a whole file or none.
 |---|---|---|---|
 | `link` | one URL | `SingleInstanceLinkPolicy` | always |
 | `files` | 1 to `maxFiles` absolute paths | `SingleInstanceFilePolicy` | it has a `filePolicy` |
-| `activate` | none | nothing more | it claimed with `activateIfRunning` |
+| `activate` | none | nothing more | it claimed with `acceptActivation` |
 
 The launch reads the advert first. When the running instance lists the second
 version and the kind, it speaks the second exchange; when it lists only the

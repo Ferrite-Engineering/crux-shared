@@ -9,7 +9,7 @@
 
 class SingleInstance
   SingleInstance({Duration timeout, Map<String, String>? environment, SingleInstanceFilePolicy? filePolicy, SingleInstanceTransport? transport, String? directory, required SingleInstanceLinkPolicy policy, required String appId})
-  claim({List<String>? files, String? link, bool activateIfRunning}) -> Future<SingleInstanceClaim>
+  claim({List<String>? files, String? link, bool activateIfRunning, bool? acceptActivation}) -> Future<SingleInstanceClaim>
   final appId: String
   final directory: String?
   final environment: Map<String, String>?

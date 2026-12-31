@@ -221,12 +221,20 @@ class SingleInstance {
   /// [SingleInstanceActivate]. Pass it only from an application that brings
   /// its window forward when asked.
   ///
+  /// [acceptActivation] decides on its own whether a launch that becomes the
+  /// running instance agrees to such requests; it defaults to
+  /// [activateIfRunning]. Pass `true` with `activateIfRunning: false` from a
+  /// launch that must not ask (it carries options the running instance would
+  /// not honour) but, once it is the running instance, should still come
+  /// forward for a later bare launch.
+  ///
   /// A launch with nothing to hand over never waits: it becomes the running
   /// instance when there is none, and runs on its own when there is.
   Future<SingleInstanceClaim> claim({
     String? link,
     List<String>? files,
     bool activateIfRunning = false,
+    bool? acceptActivation,
   }) async {
     try {
       final paths = files == null || files.isEmpty
@@ -273,7 +281,7 @@ class SingleInstance {
           return await _becomePrimary(
             rendezvous,
             lock,
-            acceptsActivation: activateIfRunning,
+            acceptsActivation: acceptActivation ?? activateIfRunning,
           );
         }
         if (delivery == null) {
