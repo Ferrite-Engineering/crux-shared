@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:crux_about_dialog/crux_about_dialog.dart';
 import 'package:crux_app_info/crux_app_info.dart';
@@ -10,6 +11,7 @@ import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +36,44 @@ const _buildInfo = ApplicationBuildInfo(
   dartSdkVersion: '3.12.0',
 );
 
+// WCAG 2.1 relative luminance: each sRGB channel C (0..1) linearised as
+// C / 12.92 when C <= 0.03928, else ((C + 0.055) / 1.055)^2.4, weighted
+// 0.2126 R + 0.7152 G + 0.0722 B; contrast ratio (L1 + 0.05) / (L2 + 0.05),
+// L1 the lighter. 7:1 is success criterion 1.4.6.
+double _channel(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+double _luminance(Color c) =>
+    0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b);
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// The four products' seed colours.
+const _productSeeds = <String, Color>{
+  'WaveCrux': Color(0xFF4CAF50),
+  'NetCrux': Color(0xFFD4A017),
+  'LintCrux': Color(0xFF4DA3FF),
+  'SimCrux': Color(0xFF5C6BC0),
+};
+
+/// Contrast of the chip labelled [label]'s text against its own fill, as
+/// painted.
+double _chipContrast(WidgetTester tester, String label) {
+  final text = tester
+      .renderObject<RenderParagraph>(find.text(label))
+      .text
+      .style!
+      .color!;
+  final chip = tester.widget<Container>(
+    find.ancestor(of: find.text(label), matching: find.byType(Container)).first,
+  );
+  return _contrast(text, (chip.decoration! as BoxDecoration).color!);
+}
+
 /// Pumps the About dialog body widget directly (route form) so the test does
 /// not depend on the desktop/mobile platform branch in [CruxAboutDialog.show].
 Future<void> _pumpDialog(
@@ -45,11 +85,17 @@ Future<void> _pumpDialog(
   List<Override> overrides = const [],
   Locale locale = const Locale('en'),
   bool? betaChipVisible,
+  ThemeData? theme,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
+      key: theme == null ? null : UniqueKey(),
       overrides: overrides,
       child: MaterialApp(
+        theme: theme,
+        darkTheme: theme,
+        highContrastTheme: theme,
+        highContrastDarkTheme: theme,
         locale: locale,
         localizationsDelegates: const [
           cruxMaterialLocalizationsDelegate,
@@ -265,6 +311,55 @@ void main() {
       );
       expect(find.text('Public Beta'), findsOneWidget);
     });
+
+    // The beta and edition chips are opaque containers under their matched
+    // on-container text. A high-contrast scheme (the maximum-contrast seed
+    // scheme the products use) turns the containers the other way, so text
+    // in any other colour would fall to about 2:1 there; these pin that the
+    // chips keep the matched pair, at least 7:1 and at least what the
+    // standard scheme gives.
+    for (final MapEntry(key: product, value: seed) in _productSeeds.entries) {
+      for (final brightness in Brightness.values) {
+        testWidgets('under high contrast the beta and edition chips read '
+            '($product, ${brightness.name})', (tester) async {
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          Future<Map<String, double>> measure({
+            required bool highContrast,
+          }) async {
+            tester.platformDispatcher.accessibilityFeaturesTestValue =
+                FakeAccessibilityFeatures(highContrast: highContrast);
+            await _pumpDialog(
+              tester,
+              overrides: [betaPeriodProvider.overrideWithValue(true)],
+              theme: ThemeData(
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: seed,
+                  brightness: brightness,
+                  contrastLevel: highContrast ? 1 : 0,
+                ),
+              ),
+            );
+            return {
+              for (final label in ['Public Beta', 'Pro'])
+                label: _chipContrast(tester, label),
+            };
+          }
+
+          final standard = await measure(highContrast: false);
+          final high = await measure(highContrast: true);
+          for (final label in ['Public Beta', 'Pro']) {
+            expect(high[label], greaterThanOrEqualTo(7), reason: label);
+            expect(
+              high[label],
+              greaterThanOrEqualTo(standard[label]!),
+              reason: '$label against the standard scheme',
+            );
+          }
+        });
+      }
+    }
 
     testWidgets('renders the EDU badge at the edu tier', (tester) async {
       await _pumpDialog(

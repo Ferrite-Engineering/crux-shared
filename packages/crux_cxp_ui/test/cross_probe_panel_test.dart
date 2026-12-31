@@ -1,11 +1,38 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/crux_cxp_ui.dart';
 import 'package:crux_cxp_ui/src/demo_cross_probe_panel_controller.dart';
 import 'package:crux_material/crux_material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+
+// WCAG 2.1 relative luminance: each sRGB channel C (0..1) linearised as
+// C / 12.92 when C <= 0.03928, else ((C + 0.055) / 1.055)^2.4, weighted
+// 0.2126 R + 0.7152 G + 0.0722 B; contrast ratio (L1 + 0.05) / (L2 + 0.05),
+// L1 the lighter. 7:1 is success criterion 1.4.6.
+double _channel(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+double _luminance(Color c) =>
+    0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b);
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// The four products' seed colours.
+const _productSeeds = <String, Color>{
+  'WaveCrux': Color(0xFF4CAF50),
+  'NetCrux': Color(0xFFD4A017),
+  'LintCrux': Color(0xFF4DA3FF),
+  'SimCrux': Color(0xFF5C6BC0),
+};
 
 /// Pumps the panel in a themed [MaterialApp], sized like a docked side-panel.
 Future<void> pumpPanel(
@@ -292,6 +319,51 @@ void main() {
         findsOneWidget,
       );
     });
+
+    // The offline banner is the opaque error container under its matched
+    // text. A high-contrast scheme (the maximum-contrast seed scheme the
+    // products use) turns the container the other way, so text in any other
+    // colour would fall to about 2:1 there; this pins the matched pair, at
+    // least 7:1 and at least what the standard scheme gives.
+    for (final MapEntry(key: product, value: seed) in _productSeeds.entries) {
+      for (final brightness in Brightness.values) {
+        testWidgets('under high contrast the offline banner reads '
+            '($product, ${brightness.name})', (tester) async {
+          final controller = DemoCrossProbePanelController()..running = false;
+          addTearDown(controller.dispose);
+          Future<double> measure({required double contrastLevel}) async {
+            final scheme = ColorScheme.fromSeed(
+              seedColor: seed,
+              brightness: brightness,
+              contrastLevel: contrastLevel,
+            );
+            await pumpPanel(
+              tester,
+              controller,
+              theme: ThemeData(colorScheme: scheme),
+            );
+            // A theme change animates; measure the settled scheme.
+            await tester.pumpAndSettle();
+            final banner = find.byKey(const Key('cross_probe_offline_banner'));
+            final fill = tester.widget<Container>(banner).color!;
+            expect(fill, scheme.errorContainer);
+            final text = tester
+                .renderObject<RenderParagraph>(
+                  find.descendant(of: banner, matching: find.byType(RichText)),
+                )
+                .text
+                .style!
+                .color!;
+            return _contrast(text, fill);
+          }
+
+          final standard = await measure(contrastLevel: 0);
+          final high = await measure(contrastLevel: 1);
+          expect(high, greaterThanOrEqualTo(7));
+          expect(high, greaterThanOrEqualTo(standard));
+        });
+      }
+    }
 
     testWidgets('reacts to peers pushed after first build', (tester) async {
       final controller = DemoCrossProbePanelController();

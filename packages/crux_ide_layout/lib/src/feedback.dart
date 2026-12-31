@@ -115,11 +115,15 @@ void showCruxInfoSnack(
   );
 }
 
-SnackBarAction? _snackBarAction(CruxToastAction? action) => action == null
+/// The snack bar's action for [action]; [textColor] overrides Material's
+/// default, which suits only the default inverse-surface fill.
+SnackBarAction? _snackBarAction(CruxToastAction? action, {Color? textColor}) =>
+    action == null
     ? null
     : SnackBarAction(
         key: const ValueKey('cruxToastAction'),
         label: action.label,
+        textColor: textColor,
         onPressed: action.onPressed,
       );
 
@@ -172,7 +176,15 @@ void showCruxErrorSnack(
       // close icon is the dismissal for a message with no action.
       persist: true,
       showCloseIcon: true,
-      action: _snackBarAction(action),
+      // Everything on the error container takes its matched colour.
+      // Material's defaults (inversePrimary for the action, onInverseSurface
+      // for the close glyph) suit an inverse-surface fill; on this one the
+      // action read at 1.3:1 in the standard scheme.
+      closeIconColor: colorScheme.onErrorContainer,
+      action: _snackBarAction(
+        action,
+        textColor: colorScheme.onErrorContainer,
+      ),
     ),
   );
 }
