@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **The macOS foreground hand-off is this package's plugin.** The
+  `crux_window_chrome/foreground` channel is now answered on macOS by
+  `CruxWindowChromePlugin`, a Swift package under `macos/crux_window_chrome/`
+  that Flutter's generated registrant registers (`flutter.plugin` in the
+  pubspec, macOS only). Each product's runner carried its own copy of the
+  same Swift file and registered it by hand; those copies can go. Channel
+  name, method names, arguments and answers are unchanged. The window it
+  raises is the engine's own (`registrar.view.window`), read at call time.
+  Windows and Linux runners still answer the channel themselves.
+
+- **`bringWindowForward()`.** The one copy of what each product kept as its
+  own: on Windows and Linux (`useCustomWindowChrome`) it restores a minimised
+  window, shows it and focuses it through `window_manager`; elsewhere it does
+  nothing; it never throws. Behind a conditional export, so neither
+  `window_manager` nor `dart:io` reaches a web build.
+
 - **Window geometry persistence is shared, for every product.** Only one
   product remembered its window's size and place on Windows and Linux; its
   store now lives here. New: `initDesktopWindowChrome({restoreFrom})` (the

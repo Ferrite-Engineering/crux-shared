@@ -45,13 +45,19 @@
 ///   cross-probe's foreground hand-off. The sending app yields the
 ///   foreground to the target's process; the target takes it with the token
 ///   the sender passed. Degrades to no hand-off where the host has not wired
-///   the native side.
+///   the native side. On macOS the native side is this package's own plugin
+///   (`CruxWindowChromePlugin`), which Flutter's generated registrant
+///   registers; the Windows and Linux runners answer the channel themselves.
+/// - `bringWindowForward`: raises the window on Windows and Linux when a
+///   later launch handed this running instance files or a link; a no-op
+///   elsewhere.
 ///
 /// Each host keeps its own `DesktopMenuBar` (it is coupled to that product's
 /// action catalog): on macOS it renders a native `PlatformMenuBar`; on
 /// Windows/Linux it feeds a `MnemonicMenuBar` into `buildWindowTitleBar`.
 library;
 
+export 'src/bring_window_forward.dart';
 export 'src/widgets/mnemonic_menu_bar.dart'
     show MnemonicMenuBar, MnemonicMenuEntry;
 export 'src/window_attention.dart' hide windowAttentionChannel;

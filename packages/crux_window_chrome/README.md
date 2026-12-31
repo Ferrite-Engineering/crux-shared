@@ -40,7 +40,8 @@ frameless window loses.
 | `WindowBounds` / `DisplayWorkArea` | Persisted window-geometry model and the display work areas `WindowBounds.fittedToDisplays` fits it to (pure Dart). |
 | `requestUserAttention({kind})` | Portable request-attention primitive: dock bounce / taskbar flash / Wayland urgency, **never** a focus-steal. Call from the CXP inbound hook on an actionable message. Gracefully no-ops where unavailable. |
 | `WindowAttentionRequester` / `NoopWindowAttentionRequester` | The swappable attention backend behind the settable `windowAttentionRequester` global — assign `NoopWindowAttentionRequester` to gate the feature behind a user setting. |
-| `windowForegroundHandoff` / `WindowForegroundHandoff` / `NoopWindowForegroundHandoff` | The directed cross-probe's foreground hand-off: the sending app yields the foreground to the target's process, and the target takes it with the token the sender passed. Makes no hand-off where the host has not wired it. |
+| `windowForegroundHandoff` / `WindowForegroundHandoff` / `NoopWindowForegroundHandoff` | The directed cross-probe's foreground hand-off: the sending app yields the foreground to the target's process, and the target takes it with the token the sender passed. On macOS this package's plugin answers it; on Windows and Linux the host's runner does. Makes no hand-off where nothing answers. |
+| `bringWindowForward()` | Raises the window (restored if minimised, shown, focused) on Windows and Linux, where `useCustomWindowChrome` holds and `window_manager` runs; a no-op on macOS, web and mobile. For a running instance that a later launch handed files or a link. Never throws. |
 
 All of `init*` / `build*` / `read*` are web-safe: they route through a
 conditional-import facade whose web stub is a no-op passthrough, so neither
@@ -74,7 +75,12 @@ click) hands the foreground over and the target takes it. A broadcast never
 does: the CXP runtime only hands over on a directed request.
 
 `windowForegroundHandoff` forwards over the `crux_window_chrome/foreground`
-method channel; the host wires two methods in its runner:
+method channel. On macOS the answer is this package's own plugin,
+`CruxWindowChromePlugin`, a Swift package under
+`macos/crux_window_chrome/`: Flutter's Swift Package Manager integration
+links it and the generated registrant registers it in every app that depends
+on this package, so no runner carries a copy or registers it by hand. On
+Windows and Linux the host's runner answers the channel. Two methods:
 
 - `yieldForeground`, argument `{'pid': int}`, answers a `String` token (empty
   when none is needed) or null when no hand-off was made.
@@ -87,12 +93,27 @@ method channel; the host wires two methods in its runner:
     (an empty token is allowed and presents the window without one); null
     where the desktop supports neither.
 - `takeForeground`, argument `{'token': String}`, answers a `bool`.
-  - **macOS**: `NSApp.activate()` and `makeKeyAndOrderFront` on the main window.
+  - **macOS**: deminiaturize if needed, `NSApp.activate()` and
+    `makeKeyAndOrderFront` on the engine's window; a Dock bounce when macOS
+    declines the activation.
   - **Windows**: restore if minimised, then `SetForegroundWindow`.
   - **Linux**: set the startup id to the token when it is not empty, then
     `gtk_window_present`.
 
 Unwired, it answers null and false, so the target asks for attention as before.
+`test/macos_plugin_contract_test.dart` checks that the Swift plugin listens on
+the channel and handles the methods the Dart side sends, and that the pubspec
+names it as the macOS `pluginClass`.
+
+### Bringing the window forward
+
+`bringWindowForward()` is for a running instance that a later launch handed
+files or a link (`crux_single_instance` on Windows and Linux): it restores a
+minimised window, shows it and focuses it through `window_manager`. It does
+nothing where `useCustomWindowChrome` is false (macOS, web, mobile), and a
+window system that refuses to raise the window (a Wayland compositor's
+focus-stealing prevention) leaves what was handed over opened in the window as
+it was.
 
 ### Windows logoff, shutdown and restart
 

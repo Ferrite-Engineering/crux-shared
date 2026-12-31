@@ -73,6 +73,7 @@ class WindowGeometryRecorder
   flush() -> Future<void>
   get hasPendingWrite -> bool
   schedule() -> void
+bringWindowForward() -> Future<void>
 buildWindowChrome({required Widget child, required Widget logo, required Widget menuBar}) -> Widget
 buildWindowFrame(Widget child) -> Widget
 buildWindowGeometryPersister({Duration closeTimeout, Duration debounce, Future<WindowBounds?> Function()? readBounds, Future<void> Function()? onClose, required Future<void> Function(WindowBounds) onChanged, required Widget child}) -> Widget

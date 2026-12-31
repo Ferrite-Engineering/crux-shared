@@ -29,3 +29,14 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   very_good_analysis: ^11.0.0
+
+# The macOS side of the foreground hand-off (`crux_window_chrome/foreground`)
+# is a Swift package under macos/crux_window_chrome. Flutter's generated
+# registrant registers it in every app that depends on this package, so no
+# runner carries a copy. Windows and Linux runners answer the channel
+# themselves.
+flutter:
+  plugin:
+    platforms:
+      macos:
+        pluginClass: CruxWindowChromePlugin

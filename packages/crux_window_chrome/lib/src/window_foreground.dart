@@ -64,8 +64,10 @@ class NoopWindowForegroundHandoff implements WindowForegroundHandoff {
 
 /// The platform channel the default hand-off invokes.
 ///
-/// A host wires the native side (its macOS `AppDelegate`, the Windows or
-/// Linux runner) to two methods on this channel:
+/// On macOS this package's own plugin answers it (`CruxWindowChromePlugin`
+/// under `macos/`, registered by Flutter's generated registrant); on Windows
+/// and Linux the host's runner does. Two methods, whose names and arguments
+/// the native sides rely on:
 ///
 /// - `yieldForeground`, argument `{'pid': int}`, answers a `String` (the
 ///   activation token, empty when none is needed) or null when no hand-off
