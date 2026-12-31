@@ -46,7 +46,14 @@
   into Yosys before `read_slang` are visible to it, so a vendor primitive
   comes out as a cell of its own type with its named connections. Checked
   on a real yosys-slang (OSS CAD Suite Yosys 0.69). Carried through
-  `copyWith`, equality and the VHDL lowering step.
+  `copyWith`, equality and the VHDL lowering step. A request with black-box
+  files runs `hierarchy -purge_lib`, so the library's unused modules stay
+  out of each `write_json` snapshot (cells_xtra.v alone is about 9 MB of
+  JSON).
+- **`-Wno-undefined-param-override` joins the `read_slang` allow-list.**
+  yosys-slang cannot see the parameters of a `read_verilog -lib` module, so
+  `IBUF #(.IOSTANDARD("LVCMOS33"))` is otherwise refused with "parameter does
+  not exist". Any other `-W` switch is still refused.
 - **`YosysScriptCommands.writeJson(path)`: a `write_json` snapshot as an
   extra command.** `write_json "<path>"`, quoted like every file name the
   runner emits, so white space in the path (a temporary directory under a

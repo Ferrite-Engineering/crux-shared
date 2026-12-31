@@ -205,7 +205,8 @@ class YosysRunRequest {
   /// (a request with any under another frontend is refused). Each entry is
   /// one option from a fixed allow-list (`YosysScriptCommands.slangOptions`
   /// says which): `--ignore-initial`, `--ignore-assertions`,
-  /// `--compat vcs`, or `--blackboxed-module <identifier>`. A lint pass that
+  /// `--compat vcs`, `-Wno-undefined-param-override` or
+  /// `--blackboxed-module <identifier>`. A lint pass that
   /// reads no assertion passes the first two; a formal read passes neither.
   /// Anything else is an invalid request.
   final List<String> slangOptions;

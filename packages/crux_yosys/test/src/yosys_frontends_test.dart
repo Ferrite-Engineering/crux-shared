@@ -507,11 +507,19 @@ void main() {
         '--ignore-initial',
         '--ignore-assertions',
         '--compat vcs',
+        '-Wno-undefined-param-override',
         '--blackboxed-module rglts_pdm_3p3v',
         r'--blackboxed-module a$b',
       ]) {
         expect(() => YosysScriptCommands.checkSlangOption(ok), returnsNormally);
       }
+    });
+
+    test('another warning switch is refused', () {
+      expect(
+        () => YosysScriptCommands.checkSlangOption('-Wno-everything'),
+        throwsArgumentError,
+      );
     });
 
     test('slang options are part of a request’s identity', () {

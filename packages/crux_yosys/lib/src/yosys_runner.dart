@@ -1265,10 +1265,16 @@ abstract final class YosysScriptCommands {
 
   /// The options a request may add to a slang read: each entry one of
   /// these, `--blackboxed-module` followed by one identifier.
+  ///
+  /// `-Wno-undefined-param-override` stops slang refusing a parameter
+  /// override on an instance of a black box read with `read_verilog -lib`
+  /// (`IBUF #(.IOSTANDARD("LVCMOS33"))`): slang does not see the parameters
+  /// such a module declares.
   static const List<String> slangOptions = [
     '--ignore-initial',
     '--ignore-assertions',
     '--compat vcs',
+    '-Wno-undefined-param-override',
     '--blackboxed-module <identifier>',
   ];
 
@@ -1281,6 +1287,7 @@ abstract final class YosysScriptCommands {
     if (option == '--ignore-initial' ||
         option == '--ignore-assertions' ||
         option == '--compat vcs' ||
+        option == '-Wno-undefined-param-override' ||
         _blackboxed.hasMatch(option)) {
       return;
     }
