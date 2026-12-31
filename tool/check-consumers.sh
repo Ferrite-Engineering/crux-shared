@@ -185,6 +185,14 @@ for product in "${PRODUCTS[@]}"; do
         )
       fi
     done
+    # `pub get` against the override rewrites a tracked pubspec.lock with this
+    # machine's absolute paths; the static guards read tracked files and flag
+    # them as personal paths. Keep the product's own lock to put back first.
+    LOCK_BACKUP=''
+    if [[ -f pubspec.lock ]]; then
+      LOCK_BACKUP="$(mktemp)"
+      cp pubspec.lock "$LOCK_BACKUP"
+    fi
     echo "--> flutter pub get"
     flutter pub get
     # Not every product uses codegen -- SimCrux declares no build_runner
@@ -206,11 +214,15 @@ for product in "${PRODUCTS[@]}"; do
     # packages feed; analyze alone does not run them. Not every product has
     # the directory.
     if [[ -d test/static ]]; then
+      # The package config still resolves to this working tree; only the lock
+      # goes back, and --no-pub keeps the test run from rewriting it.
+      if [[ -n "$LOCK_BACKUP" ]]; then cp "$LOCK_BACKUP" pubspec.lock; fi
       echo "--> flutter test test/static/"
-      flutter test test/static/
+      flutter test --no-pub test/static/
     else
       echo "--> flutter test test/static/ (skipped: no test/static/)"
     fi
+    if [[ -n "$LOCK_BACKUP" ]]; then rm -f "$LOCK_BACKUP"; fi
   )
   status=$?
 
