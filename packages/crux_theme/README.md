@@ -197,14 +197,32 @@ final scheme = highContrast
 
 Against both ways the products built high contrast before (the
 maximum-contrast scheme alone, or the standard scheme with those borders),
-text on the surface, the primary fill and both borders keep at least the
-contrast they had, and every text pair of the scheme is at least 7:1 (WCAG 2.1
-success criterion 1.4.6). `crux_high_contrast_test.dart` computes each ratio
-from the WCAG 2.1 relative-luminance formula for the four product seeds in
-both brightnesses. Text on the two highest surface containers is the one
-place the maximum-contrast scheme gives a little less than the standard one
-(about 12.3:1 instead of 13.3:1 on light), because it separates those
-containers further from the surface; it stays above 7:1.
+these keep at least the contrast they had: `onSurface` on `surface`,
+`primary` and `onPrimary`, `outline` and `outlineVariant` on `surface`, and
+the shared controls' selection pairs (`onSecondaryContainer` on
+`secondaryContainer`, `onSecondaryFixed` on `secondaryFixedDim`). Those, and
+the matched foreground and background pairs listed in
+`crux_high_contrast_test.dart`, are at least 7:1 (WCAG 2.1 success criterion
+1.4.6). The test computes each ratio from the WCAG 2.1 relative-luminance
+formula for the four product seeds in both brightnesses.
+
+What changes for a product that used the standard scheme with opaque
+borders:
+
+- Text on the two highest surface containers gets a little less contrast
+  (about 12.3:1 instead of 13.3:1 on light), because the maximum-contrast
+  scheme separates those containers further from the surface; it stays above
+  7:1.
+- The four container colours (`primaryContainer`, `secondaryContainer`,
+  `tertiaryContainer`, `errorContainer`) turn the other way: light on dark and
+  dark on light. Each still carries its own `on…Container` colour at 9:1 or
+  more, but a container fill under `onSurface` text, or a container tinted
+  over the surface at partial alpha, drops to about 2:1 (opaque) or below
+  7:1 (from about 45 % alpha). Under high contrast
+  (`MediaQuery.highContrastOf`), draw a state cue as an outline or a matched
+  pair instead of a container tint under surface text. The dock strip's drop
+  cue, a viewer tab chip's drop cue and the command palette's highlighted
+  row do this.
 
 `PresetPreview` uses the same scheme when it rebuilds a product's
 high-contrast theme for a preset that states no colours.

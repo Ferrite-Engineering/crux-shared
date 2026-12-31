@@ -17,6 +17,11 @@
   `noSuchMethod` now needs a `peekExtras`; one that delegates to another
   service (a late-bound shim) should forward it.
 
+- Under high contrast a viewer tab chip under a dragged tab is outlined
+  (2 px) instead of filled with the primary container, which the
+  high-contrast scheme turns light on dark and dark on light, under a label
+  drawn for the bar.
+
 - **New: `CruxResizablePaneRow`, and `PaneHost`'s split is resizable by
   default.** Two panes now sit either side of a drag-resizable divider (a
   12 dp hit area around a 6 dp bar, the resize-column cursor, 240 dp minimum

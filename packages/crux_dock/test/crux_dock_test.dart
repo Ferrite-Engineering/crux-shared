@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_dock/crux_dock.dart';
 import 'package:crux_dock/src/crux_dock_restore_bar.dart';
@@ -19,6 +21,22 @@ CruxDockEntry _entry(
   onClose: onClose,
   builder: (_) => Text('content-$id'),
 );
+
+// WCAG 2.1 relative luminance: each sRGB channel C (0..1) linearised as
+// C / 12.92 when C <= 0.03928, else ((C + 0.055) / 1.055)^2.4, weighted
+// 0.2126 R + 0.7152 G + 0.0722 B; contrast ratio (L1 + 0.05) / (L2 + 0.05),
+// L1 the lighter.
+double _channel(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+double _luminance(Color c) =>
+    0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b);
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
 
 Widget _host(Widget dock) => MaterialApp(
   home: Scaffold(body: SizedBox(width: 800, height: 400, child: dock)),
@@ -567,6 +585,100 @@ void main() {
         await tester.pump();
         expect(moved, isNull);
       });
+
+      // Under high contrast the drop cue must not sit the labels on a fill
+      // the high-contrast scheme turns the other way. The oracle is WCAG 2.1
+      // (relative luminance and contrast ratio as its definitions give them;
+      // 7:1 is success criterion 1.4.6, 3:1 is 1.4.11), and the comparison
+      // is the build WaveCrux and NetCrux used before: the standard seed
+      // scheme, whose primary container the strip took on hover.
+      for (final brightness in Brightness.values) {
+        testWidgets('under high contrast (${brightness.name}) the drop cue '
+            'keeps the labels on the strip fill and outlines the strip', (
+          tester,
+        ) async {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(highContrast: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          final dark = brightness == Brightness.dark;
+          const seed = Color(0xFF4CAF50);
+          // The maximum-contrast scheme with crux_theme's opaque outline, as
+          // cruxHighContrastColorScheme builds it (crux_dock does not depend
+          // on crux_theme).
+          final scheme =
+              ColorScheme.fromSeed(
+                seedColor: seed,
+                brightness: brightness,
+                contrastLevel: 1,
+              ).copyWith(
+                outline: dark
+                    ? const Color(0xFFFFFFFF)
+                    : const Color(0xFF000000),
+              );
+          final before = ColorScheme.fromSeed(
+            seedColor: seed,
+            brightness: brightness,
+          );
+          final app = twoDocks(onMovedIntoRight: (_, _) {}) as MaterialApp;
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: ThemeData(colorScheme: scheme),
+              highContrastTheme: ThemeData(colorScheme: scheme),
+              highContrastDarkTheme: ThemeData(colorScheme: scheme),
+              darkTheme: ThemeData(colorScheme: scheme),
+              home: app.home,
+            ),
+          );
+
+          final gesture = await tester.startGesture(
+            tester.getCenter(find.byKey(const ValueKey('cruxDockTab-fsm'))),
+          );
+          await tester.pump(const Duration(milliseconds: 600));
+          await gesture.moveTo(tester.getCenter(find.text('label-b')));
+          await tester.pump();
+
+          final strip = tester.widget<DecoratedBox>(
+            find
+                .descendant(
+                  of: find.byType(DragTarget<CruxDockDragData>).at(1),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          );
+          final decoration = strip.decoration as BoxDecoration;
+          final fill = decoration.color!;
+          expect(fill, scheme.surfaceContainerHigh);
+          expect(
+            decoration.border,
+            Border.all(color: scheme.outline, width: 2),
+          );
+          expect(
+            _contrast(scheme.outline, fill),
+            greaterThanOrEqualTo(3),
+            reason: 'the cue is a component boundary',
+          );
+          for (final (label, now, old) in [
+            ('onSurface', scheme.onSurface, before.onSurface),
+            (
+              'onSurfaceVariant',
+              scheme.onSurfaceVariant,
+              before.onSurfaceVariant,
+            ),
+          ]) {
+            final ratio = _contrast(now, fill);
+            expect(ratio, greaterThanOrEqualTo(7), reason: label);
+            expect(
+              ratio,
+              greaterThanOrEqualTo(_contrast(old, before.primaryContainer)),
+              reason: '$label against the earlier hover fill',
+            );
+          }
+          await gesture.up();
+          await tester.pump();
+        });
+      }
 
       testWidgets('non-movable tabs do not drag', (tester) async {
         await tester.pumpWidget(

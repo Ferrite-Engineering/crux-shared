@@ -44,6 +44,33 @@ const double _kSplitMinFraction = 0.2;
 /// plain tabs: two panes narrower than this half each are not readable.
 const double _kDefaultSplitMinWidth = 640;
 
+/// The tab strip's fill and borders, with the cue shown while a tab from
+/// another dock hovers over it.
+///
+/// The standard theme tints the strip with the primary container. A
+/// high-contrast theme's primary container is light on dark and dark on
+/// light, the reverse of the tab labels' strip, so under high contrast the
+/// strip keeps its own fill (the labels keep their contrast) and the cue is a
+/// 2 px outline round the strip instead.
+BoxDecoration _stripDecoration(
+  ColorScheme scheme, {
+  required Color dividerColor,
+  required bool dropHover,
+  required bool highContrast,
+}) {
+  final divider = BorderSide(color: dividerColor, width: 0.5);
+  if (dropHover && highContrast) {
+    return BoxDecoration(
+      color: scheme.surfaceContainerHigh,
+      border: Border.all(color: scheme.outline, width: 2),
+    );
+  }
+  return BoxDecoration(
+    color: dropHover ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+    border: Border(bottom: divider),
+  );
+}
+
 /// Which window edge a dock collapses toward — picks the hide glyph
 /// (a double-arrow pointing INTO that edge, the JetBrains-familiar
 /// "hide tool window" affordance, replacing the ambiguous single
@@ -442,14 +469,11 @@ class _CruxDockState extends State<CruxDock> {
                 details.data.dockId,
               ),
               builder: (context, candidates, _) => DecoratedBox(
-                decoration: BoxDecoration(
-                  // Hover cue while a compatible tab is over the strip.
-                  color: candidates.isNotEmpty
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.surfaceContainerHigh,
-                  border: Border(
-                    bottom: BorderSide(color: theme.dividerColor, width: 0.5),
-                  ),
+                decoration: _stripDecoration(
+                  theme.colorScheme,
+                  dividerColor: theme.dividerColor,
+                  dropHover: candidates.isNotEmpty,
+                  highContrast: MediaQuery.highContrastOf(context),
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {

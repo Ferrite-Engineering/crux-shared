@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:crux_command_palette/src/command_palette.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -136,7 +138,112 @@ String _highlightedLabel(WidgetTester tester) {
   return tester.widgetList<Text>(label).single.data!;
 }
 
+// WCAG 2.1 relative luminance: each sRGB channel C (0..1) linearised as
+// C / 12.92 when C <= 0.03928, else ((C + 0.055) / 1.055)^2.4, weighted
+// 0.2126 R + 0.7152 G + 0.0722 B; contrast ratio (L1 + 0.05) / (L2 + 0.05),
+// L1 the lighter. 7:1 is success criterion 1.4.6.
+double _channel(double c) =>
+    c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+double _luminance(Color c) =>
+    0.2126 * _channel(c.r) + 0.7152 * _channel(c.g) + 0.0722 * _channel(c.b);
+
+double _contrast(Color a, Color b) {
+  final la = _luminance(a);
+  final lb = _luminance(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
 void main() {
+  // The highlighted row under high contrast. The comparison is the build
+  // WaveCrux and NetCrux used before the shared high-contrast scheme: the
+  // standard seed scheme, whose primary container at 60 % over the palette
+  // took onPrimaryContainer text.
+  group('CommandPalette<T> under high contrast', () {
+    for (final brightness in Brightness.values) {
+      testWidgets('${brightness.name}: the highlighted row keeps the '
+          "palette's text colours and is outlined", (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(highContrast: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final dark = brightness == Brightness.dark;
+        const seed = Color(0xFFD4A017);
+        // The maximum-contrast scheme with crux_theme's opaque outline, as
+        // cruxHighContrastColorScheme builds it (this package does not
+        // depend on crux_theme).
+        final scheme =
+            ColorScheme.fromSeed(
+              seedColor: seed,
+              brightness: brightness,
+              contrastLevel: 1,
+            ).copyWith(
+              outline: dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
+            );
+        final before = ColorScheme.fromSeed(
+          seedColor: seed,
+          brightness: brightness,
+        );
+        final theme = ThemeData(colorScheme: scheme);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            highContrastTheme: theme,
+            home: Material(
+              child: CommandPalette<_DemoAction>(
+                actions: const [_DemoAction.openFile, _DemoAction.zoomIn],
+                labelFor: (a) => a.displayLabel,
+                onAction: (_) {},
+                hintText: 'Type to filter…',
+                noResultsLabel: 'No matching commands.',
+                bindings: const {
+                  _DemoAction.openFile: SingleActivator(
+                    LogicalKeyboardKey.keyO,
+                  ),
+                },
+                activatorLabel: (a) => a == null ? '' : 'Ctrl+O',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final row = find
+            .ancestor(
+              of: find.text('Open File'),
+              matching: find.byType(Container),
+            )
+            .first;
+        final container = tester.widget<Container>(row);
+        expect(container.color, isNull);
+        expect(
+          (container.foregroundDecoration! as BoxDecoration).border,
+          Border.all(color: scheme.outline, width: 2),
+        );
+
+        final fill = theme.canvasColor;
+        final oldFill = Color.alphaBlend(
+          before.primaryContainer.withValues(alpha: 0.6),
+          ThemeData(colorScheme: before).canvasColor,
+        );
+        final label = tester.widget<Text>(find.text('Open File')).style!.color!;
+        final hint = tester.widget<Text>(find.text('Ctrl+O')).style!.color!;
+        for (final (what, now) in [('label', label), ('shortcut', hint)]) {
+          final ratio = _contrast(now, fill);
+          expect(ratio, greaterThanOrEqualTo(7), reason: what);
+          expect(
+            ratio,
+            greaterThanOrEqualTo(
+              _contrast(before.onPrimaryContainer, oldFill),
+            ),
+            reason: '$what against the earlier highlighted row',
+          );
+        }
+      });
+    }
+  });
+
   group('CommandPalette<T>', () {
     testWidgets('renders every supplied action when no query is typed', (
       tester,

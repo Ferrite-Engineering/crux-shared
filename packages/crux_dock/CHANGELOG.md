@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Under high contrast the tab strip's drop cue is a 2 px outline round the
+  strip, and the strip keeps its own fill. The high-contrast scheme's primary
+  container is light on dark and dark on light, so the tab labels fell to
+  about 2:1 on the old fill.
+
 - `CruxInspector` pins one action bar to its bottom edge, outside the
   scrolling list and under a divider, like a dialog's button row. A
   `CruxInspectorSection.footer` (a `CruxInspectorApplyBar` or a section's own

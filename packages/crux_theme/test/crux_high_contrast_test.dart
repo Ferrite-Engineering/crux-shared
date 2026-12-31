@@ -81,6 +81,10 @@ Map<String, (Color, Color)> _textPairs(ColorScheme s) => {
     s.onSecondaryContainer,
     s.secondaryContainer,
   ),
+  'onSecondaryFixed/secondaryFixedDim': (
+    s.onSecondaryFixed,
+    s.secondaryFixedDim,
+  ),
   'onTertiary/tertiary': (s.onTertiary, s.tertiary),
   'onTertiaryContainer/tertiaryContainer': (
     s.onTertiaryContainer,
@@ -177,7 +181,34 @@ void main() {
           );
         });
 
-        test('$label: every text pair is at least 7:1', () {
+        // The shared controls' selection (CruxControlStyle): the secondary
+        // container under onSecondaryContainer in dark, the dim secondary
+        // fixed tone under onSecondaryFixed in light. Both builds are
+        // compared in both brightnesses, since a product may draw either.
+        for (final (pair, select)
+            in <(String, (Color, Color) Function(ColorScheme))>[
+              (
+                'onSecondaryContainer/secondaryContainer',
+                (s) => (s.onSecondaryContainer, s.secondaryContainer),
+              ),
+              (
+                'onSecondaryFixed/secondaryFixedDim',
+                (s) => (s.onSecondaryFixed, s.secondaryFixedDim),
+              ),
+            ]) {
+          test('$label: the selection pair $pair is at least 7:1 and at '
+              'least both earlier builds', () {
+            final (fg, bg) = select(scheme);
+            final ratio = _contrast(fg, bg);
+            expect(ratio, greaterThanOrEqualTo(_textLevel));
+            for (final old in before) {
+              final (ofg, obg) = select(old);
+              expect(ratio, greaterThanOrEqualTo(_contrast(ofg, obg)));
+            }
+          });
+        }
+
+        test('$label: every matched text pair listed is at least 7:1', () {
           final failures = <String>[
             for (final MapEntry(key: pair, value: (fg, bg)) in _textPairs(
               scheme,

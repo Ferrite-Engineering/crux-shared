@@ -570,11 +570,22 @@ class _CommandItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // A high-contrast theme's primary container is light on dark and dark on
+    // light, so at 60 % over the palette it lands mid-tone and no text colour
+    // reads on it. Under high contrast the selected row keeps the palette's
+    // fill and text colours and is marked by a 2 px outline instead.
+    final outlined = isSelected && MediaQuery.highContrastOf(context);
+    final tinted = isSelected && !outlined;
 
     return InkWell(
       onTap: onTap,
       child: Container(
-        color: isSelected
+        foregroundDecoration: outlined
+            ? BoxDecoration(
+                border: Border.all(color: colorScheme.outline, width: 2),
+              )
+            : null,
+        color: tinted
             ? colorScheme.primaryContainer.withValues(alpha: 0.6)
             : null,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -586,7 +597,7 @@ class _CommandItem extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 13,
-                  color: isSelected
+                  color: tinted
                       ? colorScheme.onPrimaryContainer
                       : colorScheme.onSurface,
                 ),
@@ -609,7 +620,7 @@ class _CommandItem extends StatelessWidget {
                 // plain row and on the highlighted one.
                 style: kCruxTechnicalValueStyle.copyWith(
                   fontSize: 11,
-                  color: isSelected
+                  color: tinted
                       ? colorScheme.onPrimaryContainer
                       : colorScheme.onSurfaceVariant,
                 ),

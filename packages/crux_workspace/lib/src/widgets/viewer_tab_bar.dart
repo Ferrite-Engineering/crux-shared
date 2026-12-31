@@ -869,15 +869,25 @@ class _TabChip<P> extends StatelessWidget {
   }) {
     final chrome = CruxChromeColors.of(context);
     final labelColor = chrome?.tabBarLabel;
+    // A high-contrast theme's primary container is light on dark and dark on
+    // light, the reverse of the labels' bar, so under high contrast the drop
+    // cue is a 2 px outline over the chip, not a fill under its label.
+    final outlineCue =
+        highlighted && !active && MediaQuery.highContrastOf(context);
     final ink = InkWell(
       onTap: () => notifier.setActiveTab(tab.id),
       onSecondaryTapDown: (details) =>
           _showContextMenu(context, details.globalPosition),
       child: Container(
+        foregroundDecoration: outlineCue
+            ? BoxDecoration(
+                border: Border.all(color: colorScheme.outline, width: 2),
+              )
+            : null,
         decoration: BoxDecoration(
           color: active
               ? chrome?.tabBarSelected ?? colorScheme.surfaceContainerHighest
-              : highlighted
+              : highlighted && !outlineCue
               ? colorScheme.primaryContainer
               : null,
           border: Border(

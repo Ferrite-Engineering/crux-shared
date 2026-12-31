@@ -17,9 +17,15 @@ import 'package:crux_material/crux_material.dart';
 /// maximum-contrast scheme's own (about 18:1 and 11:1 on dark against about
 /// 16:1 and 10:1). So against either way the products built high contrast
 /// before (the maximum-contrast scheme alone, or the standard scheme with
-/// these borders), text on the surface, the primary fill and both borders
-/// keep at least the contrast they had, and every text pair of the scheme is
-/// at least 7:1 (WCAG 2.1 success criterion 1.4.6).
+/// these borders), text on the surface, the primary fill, both borders and
+/// the shared controls' selection pairs keep at least the contrast they had,
+/// and each matched foreground and background pair is at least 7:1 (WCAG 2.1
+/// success criterion 1.4.6).
+///
+/// The four container colours turn the other way from the standard scheme
+/// (light on dark, dark on light): a container fill or partial tint under
+/// `onSurface` text loses contrast. Under high contrast, draw such a state
+/// cue as an outline or a matched `on…Container` pair instead.
 ///
 /// A product keeps its own seed and canvas colours: pass its seed here and
 /// lay its surfaces over the result with `copyWith`, as its standard theme

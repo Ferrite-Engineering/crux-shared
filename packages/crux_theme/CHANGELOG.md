@@ -6,8 +6,12 @@
   the standard scheme with opaque `outline` (white on dark, black on light)
   and `outlineVariant` (`#CCCCCC`, `#333333`) borders. The new builder is
   both: the maximum-contrast scheme for the seed with those borders, so
-  neither way loses contrast on surface text, the primary fill or a border.
-  `PresetPreview` rebuilds a product's high-contrast theme with it.
+  neither way loses contrast on surface text, the primary fill, a border or
+  the shared controls' selection. Its four container colours turn the other
+  way from the standard scheme's (light on dark, dark on light), so a
+  container fill or tint under `onSurface` text loses contrast; the README
+  says what to draw instead under high contrast. `PresetPreview` rebuilds a
+  product's high-contrast theme with it.
 
 - **Desktop theme: the slider draws the Crux ring; tooltips gain the
   high-contrast border.** `cruxDesktopTheme`'s slider theme puts
