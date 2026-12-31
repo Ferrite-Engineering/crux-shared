@@ -12,7 +12,7 @@ list and its own exemptions.
 | `cruxAuditRefAfterAwait` | A `ConsumerState`'s `ref`, or a `WidgetRef` parameter, is never used after an `await` without a `mounted` check in between. |
 | `cruxAuditModalGuard` | Every `showDialog` / `showModalBottomSheet` / `showGeneralDialog` / `showCruxDialog` runs inside `ModalGuard.run(...)` (a `showCruxDialog` may pass `modalGuardKey:` instead), or its enclosing member is allowed with the reason it cannot be re-fired. |
 | `cruxAuditDismissibleFormDialogs` | A dialog that holds typed input passes `barrierDismissible: false`; forms the scan cannot infer are declared as known forms. |
-| `cruxAuditCruxDesktop` + `cruxParseDesktopAllowList` / `cruxFormatDesktopAllowList` | No raw Material pattern the Crux Desktop layer replaces (`showDialog`, `AlertDialog`, `SimpleDialog`, `SnackBar`, `showSnackBar`, `Icons.more_vert`, `Switch`, `Switch.adaptive`, `SwitchListTile`, `CheckboxListTile`, `SegmentedButton`, `DropdownButton`, `DropdownButtonFormField`, and the stock leaf controls: the four Material buttons, `IconButton`, `TextField`, `TextFormField`, `Checkbox`, `Radio`, the chips, `Slider`, `ListTile`), outside a phone-only call site or a per-file allow-list with exact counts that only shrinks. |
+| `cruxAuditCruxDesktop` + `cruxParseDesktopAllowList` / `cruxFormatDesktopAllowList` | No raw Material pattern the Crux Desktop layer replaces (`showDialog`, `AlertDialog`, `SimpleDialog`, `SnackBar`, `showSnackBar`, `Icons.more_vert`, `Switch`, `Switch.adaptive`, `SwitchListTile`, `CheckboxListTile`, `SegmentedButton`, `DropdownButton`, `DropdownButtonFormField`, and the stock leaf controls: the four Material buttons, `IconButton`, `TextField`, `TextFormField`, `Checkbox`, `Radio`, `RadioListTile`, the chips, `Slider`, `ListTile`), outside a phone-only call site or a per-file allow-list with exact counts that only shrinks. |
 | `cruxAuditPrivateEmptyStates` | No private `*Empty*` / `*Placeholder*` class duplicates `CruxPanelEmptyState`, unless exempted with a reason. |
 | `cruxAuditProcessExit` | No call or tear-off of `dart:io`'s `exit`: a product ends its own process with `crux_telemetry`'s `cruxExit`, which marks the session's exit clean first, unless the enclosing member is exempted with a reason. |
 | `cruxAuditTranslucentContainerFills` | No `primaryContainer`, `secondaryContainer`, `tertiaryContainer` or `errorContainer` made translucent (`withValues(alpha: ...)`, `withOpacity`, `withAlpha`), outside a site marked `// crux-hc: guarded, <where>` whose high-contrast branch draws the cue another way. |
@@ -61,6 +61,7 @@ widgets. Each finding names the pattern and its replacement:
 | `TextFormField` | `CruxTextFormField` |
 | `Checkbox` (and `.adaptive`) | `CruxCheckbox` |
 | `Radio` (and `.adaptive`) | `CruxRadio` |
+| `RadioListTile` (and `.adaptive`) | `CruxLabelledRadio` |
 | `Chip`, `InputChip`, `RawChip` | `CruxChip` |
 | `ActionChip` (and `.elevated`) | `CruxChip.action` |
 | `FilterChip`, `ChoiceChip` (and `.elevated`) | `CruxChip.selectable` |

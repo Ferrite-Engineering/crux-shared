@@ -124,8 +124,18 @@ keyboard focus only, 2 px outside, never moving layout), in the colours of
 | `CruxTextField`, `CruxTextFormField` | `TextField`, `TextFormField` | an owned frame and ring around Material's editing (IME, selection toolbar, undo, spell check, autofill kept): 28 px single line (24 px `dense`), 8 px text padding, a 1.5 px primary caret, the selection at 30 % primary; focus draws a primary border and the ring on any focus (the caret shows either way); `errorText` draws the error border and message; `helperText` a line under the frame, replaced by a non-empty error; optional `leading` and `trailing` inside the frame; `expands` fills a bounded box; `CruxTextFieldVariant.inline` drops the face, border, ring and padding and keeps its style's colour; `onFocusLost`, `onTapOutside`; the semantics node is the frame, so a 24 px tap-target check passes. `CruxTextFormField` adds validation, save and reset |
 | `CruxCheckbox` | `Checkbox` | a 16 px box, `tristate` (a null value is mixed, Material's toggle order); one checkbox node with checked and mixed states. `CruxFormRow.checkbox` (`crux_settings_ui`) draws one |
 | `CruxRadio<T>` | `Radio<T>` | a 16 px circle in a framework `RadioGroup<T>`, which holds the value: one Tab stop on the selected button, the arrows move the selection; one radio button node, checked, in a mutually exclusive group |
+| `CruxLabelledRadio<T>` | `RadioListTile<T>` | a `CruxRadio` with a `title` and an optional `subtitle` after it (13 px and 12 px secondary, wrapping); a click anywhere on the row chooses the value (the chosen one does nothing); the radio is the only Tab stop and one radio node named by the title then the subtitle; `enabled: false` greys the text and skips the radio |
 | `CruxChip` | `Chip`, `InputChip`, `ActionChip`, `FilterChip`, `ChoiceChip` | a 22 px face, 4 px radius, 12 px medium label; `CruxChip(...)` is a tag (no Tab stop; `onDeleted` adds a delete button that is one), `.action` a button, `.selectable` a button with its selected state and a leading check when selected; an interactive chip lays out in a 24 px target; `faceColor` and `foregroundColor` for a status tint |
 | `CruxListRow` | `ListTile` | 24 px for one line, 40 px with a `subtitle`, each line ellipsized; `leading` (16 px glyph, 20 px slot), `trailing`, `selected` (the selected segment's fill), `onTap` (a Tab stop; Space and Enter), `enabled`, `padding`; one node per row, the ring drawn inside the row |
+
+Under a theme without `CruxDesktopTokens` (the phone and tablet layouts) the
+controls take touch sizes: `CruxButton` a 40 px face in a 48 px target,
+`CruxIconButton`, `CruxCheckbox`, `CruxRadio` and `CruxLabelledRadio`'s radio
+a 48 px target, `CruxTextField` a 40 px frame in a 48 px target, `CruxChip` a
+32 px face (`kCruxChipTouchHeight`) with an interactive chip in a 48 px target
+and the delete button in a 32 px square, and `CruxListRow` 48 px for one line
+(`kCruxListRowTouchHeight`) and 64 px with a subtitle
+(`kCruxListRowTouchTwoLineHeight`).
 
 The ring is painted outside the control, so a parent that clips at its edge (a
 `ClipRect`, a scroll view's edge) must leave 4 px of room, 5 px in high
@@ -167,4 +177,5 @@ rebuilds.
 - **The default region-key map a host replaces or extends**: `kCruxRegionShortcuts`.
 - **The style a product's own owned control draws with, so it matches the shared ones** (no product draws one yet): `CruxControlStyle`.
 - **The owned controls the product sweeps move their Material buttons onto**: `CruxButton`, `CruxButtonVariant`, `CruxIconButton`.
-- **The owned controls the product sweeps move their Material chips and list tiles onto**: `CruxChip`, `CruxListRow`, `kCruxChipHeight`, `kCruxChipTargetHeight`.
+- **The owned controls the product sweeps move their Material chips and list tiles onto**: `CruxChip`, `CruxListRow`, `kCruxChipHeight`, `kCruxChipTargetHeight`, `kCruxChipTouchHeight`, `kCruxListRowTouchHeight`, `kCruxListRowTouchTwoLineHeight`.
+- **The labelled radio the product sweeps move their `RadioListTile`s and own labelled radios onto**: `CruxLabelledRadio`.

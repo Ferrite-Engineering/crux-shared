@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- `CruxAutoReloadSettingTile` and `CruxLocaleSettingTile` mark their phone and tablet branches (Material's `SegmentedButton` and `DropdownButton`, under a theme without `CruxDesktopTokens`) phone-only for the Crux Desktop guard; their desktop branches already draw `CruxSegmentedControl` and `CruxPopUpButton`. Nothing a user sees changes.
+
 - The settings dialog's close button, the phone route's back button and the narrow master-detail back button are `CruxIconButton`s. `CruxFormRow.toggle`'s Material switch off a desktop theme is marked phone-only for the Crux Desktop guard.
 
 - **Changed: `CruxFormRow.checkbox` draws a `CruxCheckbox`** (`crux_ide_layout`'s

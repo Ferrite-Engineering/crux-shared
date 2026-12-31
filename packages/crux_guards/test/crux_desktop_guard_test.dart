@@ -85,6 +85,7 @@ void f(BuildContext c) {
       'TextFormField': CruxDesktopPattern.textFormField,
       'Checkbox': CruxDesktopPattern.checkbox,
       'Radio': CruxDesktopPattern.radio,
+      'RadioListTile': CruxDesktopPattern.radioListTile,
       'Chip': CruxDesktopPattern.chip,
       'InputChip': CruxDesktopPattern.inputChip,
       'ActionChip': CruxDesktopPattern.actionChip,
@@ -106,6 +107,7 @@ void f(BuildContext c) {
       'IconButton': ['filled', 'filledTonal', 'outlined'],
       'Checkbox': ['adaptive'],
       'Radio': ['adaptive'],
+      'RadioListTile': ['adaptive'],
       'ActionChip': ['elevated'],
       'FilterChip': ['elevated'],
       'ChoiceChip': ['elevated'],
@@ -143,6 +145,17 @@ final all = [
 '''),
         List.filled(4, 'Radio'),
       );
+      expect(
+        _ids('''
+final all = [
+  RadioListTile<int>(value: 1, title: Text('a')),
+  const RadioListTile<Mode>(value: Mode.a),
+  m.RadioListTile<String>(value: 'a'),
+  RadioListTile<int>.adaptive(value: 1),
+];
+'''),
+        List.filled(4, 'RadioListTile'),
+      );
     });
 
     test('the owned leaves, the themes and the static helpers on a stock '
@@ -157,6 +170,7 @@ final all = [
   CruxTextFormField(controller: c),
   CruxCheckbox(value: true, onChanged: f),
   CruxRadio<int>(value: 1),
+  const CruxLabelledRadio<int>(value: 1, title: 'a'),
   const CruxChip(label: 'a'),
   CruxChip.action(label: 'a', onPressed: f),
   CruxChip.selectable(label: 'a', selected: true, onSelected: f),

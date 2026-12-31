@@ -69,6 +69,8 @@ class CruxLocaleSettingTile extends StatelessWidget {
         ),
       );
     }
+    // crux-desktop: phone-only, without CruxDesktopTokens this is the phone
+    // or tablet layout, which keeps Material's touch-sized dropdown
     return CruxSettingsControlTile(
       title: label,
       description: description,

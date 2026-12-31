@@ -1,8 +1,13 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:ui' show CheckedState, SemanticsAction;
+
 import 'package:crux_eula/crux_eula.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxCheckbox;
 import 'package:crux_material/crux_material.dart';
+import 'package:flutter/semantics.dart' show SemanticsData;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -241,6 +246,58 @@ void main() {
   });
 
   group('keyboard and screen-reader access', () {
+    testWidgets('the tick is a labelled CruxCheckbox: one checkbox node named '
+        'by the agreement line, toggled by its box, its label and Space', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pumpAt(tester, size: const Size(800, 600));
+      const label = CruxEulaStrings();
+      final box = find.descendant(
+        of: find.byKey(_checkbox),
+        matching: find.byType(CruxCheckbox),
+      );
+      expect(box, findsOneWidget);
+      // The row's node as a screen reader gets it, the box merged in.
+      SemanticsData node() =>
+          tester.getSemantics(find.byKey(_checkbox)).getSemanticsData();
+      bool checked() => node().flagsCollection.isChecked == CheckedState.isTrue;
+      expect(node().label, label.acceptCheckboxLabel);
+      expect(node().flagsCollection.isChecked, CheckedState.isFalse);
+      expect(node().hasAction(SemanticsAction.tap), isTrue);
+      expect(tester.widget<CruxButton>(find.byKey(_accept)).onPressed, isNull);
+
+      // The label toggles the box, as the tile's text did.
+      await tester.tap(find.text(label.acceptCheckboxLabel));
+      await tester.pumpAndSettle();
+      expect(checked(), isTrue);
+      expect(
+        tester.widget<CruxButton>(find.byKey(_accept)).onPressed,
+        isNotNull,
+      );
+
+      // The box itself, then Space once Tab has reached the box.
+      await tester.tap(box);
+      await tester.pumpAndSettle();
+      expect(checked(), isFalse);
+      final boxRect = tester.getRect(box);
+      for (var i = 0; i < 6; i++) {
+        final focused = FocusManager.instance.primaryFocus?.rect;
+        if (focused != null && boxRect.contains(focused.center)) break;
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(
+        boxRect.contains(FocusManager.instance.primaryFocus!.rect.center),
+        isTrue,
+        reason: 'Tab reaches the box',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(checked(), isTrue);
+      handle.dispose();
+    });
+
     testWidgets('every control has an accessible name', (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpAt(tester, size: const Size(800, 600));

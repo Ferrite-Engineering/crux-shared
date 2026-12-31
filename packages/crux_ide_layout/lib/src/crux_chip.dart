@@ -13,6 +13,12 @@ const double kCruxChipHeight = 22;
 /// 1 px of hit area above and below, the minimum pointer target.
 const double kCruxChipTargetHeight = 24;
 
+/// The face height of a [CruxChip] under a theme without
+/// `CruxDesktopTokens` (a phone or tablet layout), as Material's chips. An
+/// interactive chip lays out at `kMinInteractiveDimension` there, and the
+/// delete button's target is this square.
+const double kCruxChipTouchHeight = 32;
+
 /// The side padding of a [CruxChip].
 const double kCruxChipPadding = 6;
 
@@ -34,6 +40,10 @@ enum _CruxChipKind { display, action, selectable }
 /// - **Look.** A 22 px face ([kCruxChipHeight]), 4 px radius, 6 px each side
 ///   of a 12 px medium label, one line, ellipsized; a 14 px avatar in a 16 px
 ///   slot. An interactive chip lays out at 24 px ([kCruxChipTargetHeight]).
+///   Under a theme without `CruxDesktopTokens` (a phone or tablet layout)
+///   the face is 32 px ([kCruxChipTouchHeight]), an interactive chip lays
+///   out at 48 px (`kMinInteractiveDimension`), and the delete button's hit
+///   area is a 32 px square around its 16 px face.
 ///   Faces and borders come from the [ColorScheme] through
 ///   [CruxControlStyle]: the neutral face and a 1 px border lifting on hover
 ///   and press, the selected segment's fill when selected.
@@ -147,6 +157,11 @@ class CruxChip extends StatelessWidget {
         final activate = selectable
             ? (onSelected == null ? null : () => onSelected!(!selected))
             : onPressed;
+        // Off a desktop theme (a phone or tablet layout), the touch target.
+        final touch = !CruxDesktopTokens.isDesktop(context);
+        final margin = touch
+            ? (kMinInteractiveDimension - kCruxChipTouchHeight) / 2
+            : (kCruxChipTargetHeight - kCruxChipHeight) / 2;
         return CruxPressable(
           onPressed: activate,
           semanticLabel: label,
@@ -154,9 +169,7 @@ class CruxChip extends StatelessWidget {
           focusNode: focusNode,
           autofocus: autofocus,
           builder: (context, state) => Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: (kCruxChipTargetHeight - kCruxChipHeight) / 2,
-            ),
+            padding: EdgeInsets.symmetric(vertical: margin),
             child: _face(context, state, semantic: false),
           ),
         );
@@ -169,7 +182,9 @@ class CruxChip extends StatelessWidget {
     required bool semantic,
   }) {
     final style = CruxControlStyle.of(context);
-    final tokens = CruxDesktopTokens.of(context) ?? const CruxDesktopTokens();
+    final desktop = CruxDesktopTokens.of(context);
+    final tokens = desktop ?? const CruxDesktopTokens();
+    final faceHeight = desktop == null ? kCruxChipTouchHeight : kCruxChipHeight;
     final isSelected = _kind == _CruxChipKind.selectable && selected;
     final look = cruxChipLook(
       style,
@@ -228,7 +243,7 @@ class CruxChip extends StatelessWidget {
       color: style.focus,
       radius: style.radius,
       child: Container(
-        height: kCruxChipHeight,
+        height: faceHeight,
         padding: EdgeInsetsDirectional.only(
           start: kCruxChipPadding,
           end: delete == null ? kCruxChipPadding : 3,
@@ -253,6 +268,7 @@ class CruxChip extends StatelessWidget {
                       deleteTooltip ??
                       MaterialLocalizations.of(context).deleteButtonTooltip,
                   color: look.glyph,
+                  target: desktop == null ? kCruxChipTouchHeight : null,
                 ),
               ),
       ),
@@ -278,11 +294,16 @@ class _CruxChipDeleteButton extends StatelessWidget {
     required this.onPressed,
     required this.tooltip,
     required this.color,
+    required this.target,
   });
 
   final VoidCallback onPressed;
   final String tooltip;
   final Color color;
+
+  /// The side of the square hit area around the 16 px button, off a desktop
+  /// theme; null on desktop, where the button is its own target.
+  final double? target;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -295,27 +316,36 @@ class _CruxChipDeleteButton extends StatelessWidget {
       builder: (context, state) {
         final style = CruxControlStyle.of(context);
         const clear = Color(0x00000000);
-        return CruxFocusRing(
-          focused: state.focused,
-          color: style.focus,
-          radius: 2,
-          child: Container(
-            width: 16,
-            height: 16,
-            decoration: BoxDecoration(
-              color: state.pressed
-                  ? style.pressed(clear)
-                  : state.hovered
-                  ? style.iconHover(clear)
-                  : clear,
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: Icon(Icons.close, size: kCruxChipGlyphSize, color: color),
-          ),
+        final side = target;
+        final button = _button(style, state, clear);
+        if (side == null) return button;
+        return SizedBox.square(
+          dimension: side,
+          child: Center(child: button),
         );
       },
     ),
   );
+
+  Widget _button(CruxControlStyle style, CruxPressState state, Color clear) =>
+      CruxFocusRing(
+        focused: state.focused,
+        color: style.focus,
+        radius: 2,
+        child: Container(
+          width: 16,
+          height: 16,
+          decoration: BoxDecoration(
+            color: state.pressed
+                ? style.pressed(clear)
+                : state.hovered
+                ? style.iconHover(clear)
+                : clear,
+            borderRadius: BorderRadius.circular(2),
+          ),
+          child: Icon(Icons.close, size: kCruxChipGlyphSize, color: color),
+        ),
+      );
 }
 
 /// The face, border, label and glyph colours a [CruxChip] draws in

@@ -1,6 +1,8 @@
 ## Unreleased
 
-- The tab bar's new-tab, scroll and close buttons are `CruxIconButton`s; the Recent list's Clear is a tertiary `CruxButton` and a row's remove button a `CruxIconButton` (the row itself stays a list tile while it also renders on phones).
+- A Recent row (`CruxRecentTile`) is a `CruxListRow`: 40 px on desktop, 64 px in the phone and tablet layouts, the whole row one Tab stop named by the file name and its second line as before, its key and the remove button's `cruxRecentRemove` key kept. A missing file's name stays in the secondary colour.
+
+- The tab bar's new-tab, scroll and close buttons are `CruxIconButton`s; the Recent list's Clear is a tertiary `CruxButton` and a row's remove button a `CruxIconButton`.
 
 - **New: `WorkspaceNotifier.preservesPreviousSession`.** True while a
   launch whose `shouldRestoreOnLaunch` declined still has the previous

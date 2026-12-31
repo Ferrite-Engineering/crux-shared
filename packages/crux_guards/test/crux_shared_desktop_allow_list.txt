@@ -15,8 +15,6 @@ crux_ide_layout/lib/src/crux_dialog.dart | showDialog | 1 | showCruxDialog's imp
 crux_ide_layout/lib/src/feedback.dart | SnackBar | 2 | showCruxInfoSnack and showCruxErrorSnack's implementation
 crux_ide_layout/lib/src/feedback.dart | showSnackBar | 2 | showCruxInfoSnack and showCruxErrorSnack's implementation
 
-# Kept on purpose until the owned control can carry the site.
-crux_workspace/lib/src/recent/crux_recent_list_section.dart | ListTile | 1 | the Recent row also renders in the phone and tablet layouts, and CruxListRow has no touch height yet
-crux_eula/lib/src/widgets/eula_acceptance_dialog.dart | CheckboxListTile | 1 | the agreement tick needs a labelled checkbox; CruxFormRow.checkbox lives in crux_settings_ui, which crux_eula does not depend on
-crux_settings_ui/lib/src/crux_auto_reload_setting_tile.dart | SegmentedButton | 1 | the shared auto-reload tile predates the scan of crux-shared itself; moves onto CruxSegmentedControl in its own change
-crux_settings_ui/lib/src/crux_locale_setting_tile.dart | DropdownButton | 1 | the shared language tile predates the scan of crux-shared itself; moves onto CruxPopUpButton in its own change
+# Kept on purpose until the owned control can carry the site: none. A
+# phone and tablet branch takes the phone-only marker on its call site
+# instead of an entry here.

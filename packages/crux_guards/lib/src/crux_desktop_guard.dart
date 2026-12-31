@@ -96,6 +96,9 @@ enum CruxDesktopPattern {
   /// A Material `Radio` (or `Radio.adaptive`) construction.
   radio('Radio', 'CruxRadio'),
 
+  /// A `RadioListTile` (or `RadioListTile.adaptive`) construction.
+  radioListTile('RadioListTile', 'CruxLabelledRadio'),
+
   /// A Material `Chip` construction.
   chip('Chip', 'CruxChip'),
 
@@ -312,9 +315,9 @@ String cruxFormatDesktopAllowList(
 /// `CruxDialog`, the Crux snack helpers, `CruxOverflowMenu`, `CruxSwitch`,
 /// `CruxFormRow`, `CruxSegmentedControl`, `CruxPopUpButton`, and the owned
 /// leaf controls `CruxButton`, `CruxIconButton`, `CruxTextField`,
-/// `CruxTextFormField`, `CruxCheckbox`, `CruxRadio`, `CruxChip`,
-/// `CruxSlider` and `CruxListRow`); every [CruxDesktopPattern] site in
-/// [sources] is a finding that names its replacement, unless:
+/// `CruxTextFormField`, `CruxCheckbox`, `CruxRadio`, `CruxLabelledRadio`,
+/// `CruxChip`, `CruxSlider` and `CruxListRow`); every [CruxDesktopPattern]
+/// site in [sources] is a finding that names its replacement, unless:
 ///
 /// - **it is phone-only**: a `//` or `///` comment holding
 ///   [kCruxDesktopPhoneOnlyMarker] and a reason sits directly above the site,
@@ -459,6 +462,7 @@ const Map<String, CruxDesktopPattern> _constructorPatterns =
       'TextFormField': CruxDesktopPattern.textFormField,
       'Checkbox': CruxDesktopPattern.checkbox,
       'Radio': CruxDesktopPattern.radio,
+      'RadioListTile': CruxDesktopPattern.radioListTile,
       'Chip': CruxDesktopPattern.chip,
       'InputChip': CruxDesktopPattern.inputChip,
       'ActionChip': CruxDesktopPattern.actionChip,

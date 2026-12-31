@@ -6,8 +6,9 @@ import 'package:crux_eula/src/crux_eula_strings.dart';
 import 'package:crux_eula/src/eula_document.dart';
 import 'package:crux_eula/src/widgets/eula_metrics.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxButton, CruxButtonVariant, CruxDialog;
+    show CruxButton, CruxButtonVariant, CruxCheckbox, CruxDialog;
 import 'package:crux_material/crux_material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
 /// The first-launch licence agreement — shown until the user accepts it.
 ///
@@ -304,16 +305,12 @@ class _AcceptanceContent extends StatelessWidget {
           const Divider(height: 24),
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: target),
-            child: CheckboxListTile(
+            child: _AcceptTick(
               key: const Key('cruxEulaAcceptCheckbox'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(
-                strings.acceptCheckboxLabel,
-                style: TextStyle(fontSize: metrics.bodyFontSize),
-              ),
+              label: strings.acceptCheckboxLabel,
+              fontSize: metrics.bodyFontSize,
               value: accepted,
-              onChanged: (value) => onAcceptedChanged(value ?? false),
+              onChanged: onAcceptedChanged,
             ),
           ),
           const SizedBox(height: 12),
@@ -350,6 +347,56 @@ class _AcceptanceContent extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The acceptance tick: a [CruxCheckbox] with the agreement line after it.
+///
+/// One checkbox node for a screen reader, named by the line (the row merges
+/// the box and the text); the box is the Tab stop and Space toggles it; a
+/// click on the line toggles it too, as the list tile's text did. The box
+/// sits in its 48 px target off a desktop theme.
+class _AcceptTick extends StatelessWidget {
+  const _AcceptTick({
+    required this.label,
+    required this.fontSize,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final double fontSize;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    return MergeSemantics(
+      child: Row(
+        children: [
+          CruxCheckbox(
+            value: value,
+            onChanged: (next) => onChanged(next ?? false),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: MouseRegion(
+              cursor: mac ? SystemMouseCursors.basic : SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // The box carries the tap action for a screen reader; the
+                // line only names it.
+                excludeFromSemantics: true,
+                onTap: () => onChanged(!value),
+                child: Text(label, style: TextStyle(fontSize: fontSize)),
+              ),
+            ),
           ),
         ],
       ),

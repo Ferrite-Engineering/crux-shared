@@ -268,6 +268,36 @@ void main() {
       expect(tester.getSize(_row).height, 40);
     });
 
+    testWidgets('off a desktop theme: 48 px for one line, 64 px with a '
+        'subtitle, and the whole height takes the tap', (tester) async {
+      // No CruxDesktopTokens: the phone and tablet layout, where Material's
+      // ListTile was 48 px for one line and 64 px for two.
+      var taps = 0;
+      Widget phone(Widget row) => MaterialApp(
+        home: Scaffold(
+          body: Center(child: SizedBox(width: 320, child: row)),
+        ),
+      );
+      await tester.pumpWidget(
+        phone(CruxListRow(title: const Text('One line'), onTap: () => taps++)),
+      );
+      expect(tester.getSize(_row).height, kCruxListRowTouchHeight);
+      expect(kCruxListRowTouchHeight, kMinInteractiveDimension);
+      // 2 px inside the top edge is still the row.
+      await tester.tapAt(tester.getTopLeft(_row) + const Offset(40, 2));
+      expect(taps, 1);
+      await tester.pumpWidget(
+        phone(
+          const CruxListRow(
+            title: Text('Two lines'),
+            subtitle: Text('the second'),
+          ),
+        ),
+      );
+      expect(tester.getSize(_row).height, kCruxListRowTouchTwoLineHeight);
+      expect(kCruxListRowTouchTwoLineHeight, 64);
+    });
+
     testWidgets('long text ellipsizes on one line; the row never grows', (
       tester,
     ) async {

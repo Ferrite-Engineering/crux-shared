@@ -44,6 +44,7 @@ enum CruxDesktopPattern
   static const moreVert: CruxDesktopPattern
   static const outlinedButton: CruxDesktopPattern
   static const radio: CruxDesktopPattern
+  static const radioListTile: CruxDesktopPattern
   static const rawChip: CruxDesktopPattern
   static const segmentedButton: CruxDesktopPattern
   static const showDialog: CruxDesktopPattern

@@ -16,6 +16,19 @@
   scan it shares with `cruxAuditCruxDesktop` moved to one private helper;
   the Crux Desktop guard's behaviour is unchanged.
 
+- **`CruxDesktopPattern.radioListTile`.** A `RadioListTile` (or
+  `RadioListTile.adaptive`) construction is a finding naming
+  `CruxLabelledRadio`, the labelled radio in `crux_ide_layout`; allow-list
+  files take the id `RadioListTile`. A product's `test/static/` guard turns
+  red on its first scan with this pattern until each `RadioListTile` moves,
+  is marked phone-only, or is listed with its count and reason.
+
+- The crux-shared self-scan's allow-list keeps only the owned controls'
+  implementation files: the Recent row is a `CruxListRow`, the agreement
+  tick a labelled `CruxCheckbox`, and the shared auto-reload and language
+  tiles mark their phone and tablet branches phone-only (their desktop
+  branches already drew `CruxSegmentedControl` and `CruxPopUpButton`).
+
 - **The Crux Desktop guard bans the stock leaf controls.** Seventeen new
   `CruxDesktopPattern`s, one per Material leaf the owned controls replace:
   `textButton`, `filledButton`, `outlinedButton`, `elevatedButton` (each

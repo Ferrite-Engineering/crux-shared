@@ -8,6 +8,7 @@ import 'package:crux_ide_layout/crux_ide_layout.dart'
         CruxButton,
         CruxButtonVariant,
         CruxIconButton,
+        CruxListRow,
         showCruxErrorSnack,
         showCruxInfoSnack;
 import 'package:crux_material/crux_material.dart';
@@ -165,22 +166,14 @@ class CruxRecentTile extends StatelessWidget {
     final muted = scheme.onSurfaceVariant;
     final name = p.basename(path).isEmpty ? path : p.basename(path);
     final second = exists ? path : strings.missing;
-    final tile = ListTile(
-      dense: true,
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(exists ? icon : missingIcon, color: exists ? null : muted),
-      title: Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: exists ? null : TextStyle(color: muted),
-      ),
-      subtitle: Text(
-        second,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: muted),
-      ),
+    // A two-line row: 40 px on desktop, 64 px in the phone and tablet
+    // layouts (a theme without CruxDesktopTokens). The row ellipsizes both
+    // lines and draws the leading glyph and the path in the secondary colour.
+    final tile = CruxListRow(
+      padding: EdgeInsets.zero,
+      leading: Icon(exists ? icon : missingIcon),
+      title: Text(name, style: exists ? null : TextStyle(color: muted)),
+      subtitle: Text(second),
       onTap: onOpen,
       trailing: CruxIconButton(
         key: const ValueKey('cruxRecentRemove'),

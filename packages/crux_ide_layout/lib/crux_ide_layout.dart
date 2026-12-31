@@ -82,13 +82,16 @@
 /// - `CruxCheckbox` / `CruxRadio` — the 16 px checkbox (tristate) and radio
 ///   button (in a `RadioGroup`), the desktop replacement for `Checkbox` and
 ///   `Radio`; `CruxFormRow.checkbox` draws a `CruxCheckbox`.
+/// - `CruxLabelledRadio` — one labelled choice of a `RadioGroup`, a
+///   `CruxRadio` with its title and subtitle, the whole row clickable and
+///   the text naming the radio: the replacement for `RadioListTile`.
 /// - `CruxChip` — the chip: a tag (with an optional delete button), an
-///   action chip and a filter or choice chip, 22 px, the desktop
-///   replacement for `Chip`, `InputChip`, `ActionChip`, `FilterChip` and
-///   `ChoiceChip`.
+///   action chip and a filter or choice chip, 22 px (a 32 px face in a
+///   48 px target off a desktop theme), the desktop replacement for `Chip`,
+///   `InputChip`, `ActionChip`, `FilterChip` and `ChoiceChip`.
 /// - `CruxListRow` — the list row, 24 px for one line and 40 px with a
-///   subtitle, selected and tappable states, one node per row: the desktop
-///   replacement for `ListTile`.
+///   subtitle (48 px and 64 px off a desktop theme), selected and tappable
+///   states, one node per row: the replacement for `ListTile`.
 /// - `CruxControlStyle` — the sizes and colours every owned control draws
 ///   with, from `CruxDesktopTokens` and the `ColorScheme`, for a product
 ///   drawing a control of its own on `CruxPressable`.
@@ -118,6 +121,7 @@ export 'src/crux_icon_button.dart'
     hide cruxIconButtonLook, kCruxIconButtonGlyphSize;
 export 'src/crux_ide_layout.dart' hide kCruxPaneResizeStep;
 export 'src/crux_ide_layout_theme.dart';
+export 'src/crux_labelled_radio.dart' hide kCruxLabelledRadioGap;
 export 'src/crux_list_row.dart'
     hide
         cruxListRowLook,

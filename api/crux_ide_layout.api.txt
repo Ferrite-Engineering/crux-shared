@@ -243,6 +243,15 @@ class CruxIdeLayoutTheme
   final resizerFocusedColor: Color?
   final resizerHoverColor: Color?
   final resizerThickness: double
+class CruxLabelledRadio<T> extends StatelessWidget
+  const CruxLabelledRadio({FocusNode? focusNode, Key? key, String? subtitle, bool autofocus, bool enabled, required String title, required T value})
+  build(BuildContext context) -> Widget
+  final autofocus: bool
+  final enabled: bool
+  final focusNode: FocusNode?
+  final subtitle: String?
+  final title: String
+  final value: T
 class CruxListRow extends StatefulWidget
   const CruxListRow({EdgeInsetsGeometry padding, FocusNode? focusNode, Key? key, Widget? leading, Widget? subtitle, Widget? trailing, bool autofocus, bool enabled, bool selected, required Widget title, void Function()? onTap})
   createState() -> State<CruxListRow>
@@ -471,8 +480,11 @@ isCruxContextMenuKey(KeyEvent event, {bool? shiftPressed}) -> bool
 get kCruxActionSnackDuration -> Duration
 get kCruxChipHeight -> double
 get kCruxChipTargetHeight -> double
+get kCruxChipTouchHeight -> double
 get kCruxErrorSnackDuration -> Duration
 get kCruxInfoSnackDuration -> Duration
+get kCruxListRowTouchHeight -> double
+get kCruxListRowTouchTwoLineHeight -> double
 get kCruxRegionShortcuts -> Map<ShortcutActivator, Intent>
 get kCruxReloadPromptIgnoreKey -> Key
 get kCruxReloadPromptKey -> Key

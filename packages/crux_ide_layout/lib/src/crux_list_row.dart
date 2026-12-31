@@ -17,19 +17,31 @@ const double kCruxListRowGlyphSize = 16;
 /// The gap between a [CruxListRow]'s leading, text and trailing parts.
 const double kCruxListRowGap = 8;
 
+/// The height of a one-line [CruxListRow] under a theme without
+/// `CruxDesktopTokens` (a phone or tablet layout): the touch target,
+/// `kMinInteractiveDimension`, as Material's one-line `ListTile`.
+const double kCruxListRowTouchHeight = 48;
+
+/// The height of a two-line [CruxListRow] under a theme without
+/// `CruxDesktopTokens`, as Material's two-line `ListTile`.
+const double kCruxListRowTouchTwoLineHeight = 64;
+
 /// The Crux Desktop list row, drawn by the suite rather than Material's
 /// `ListTile`.
 ///
 /// - **Look.** 24 px for one line (`CruxDesktopTokens.rowHeight`), 40 px
 ///   with a [subtitle] (`CruxDesktopTokens.twoLineRowHeight`), taller only
-///   when the platform's text scale needs it. The title is 13 px
-///   `onSurface`, the subtitle 12 px `onSurfaceVariant`, each one line,
-///   ellipsized. A [leading] glyph of 16 px in a slot at least 20 px wide;
-///   [trailing] at the end, whose text and glyphs take the subtitle's
-///   style unless they draw their own; 8 px between the parts and 8 px
-///   each side ([padding]). No border: a list of rows reads as one surface. A
-///   tappable row takes a 6 % `onSurface` overlay on hover and 12 % on
-///   press; a [selected] row the selected segment's fill.
+///   when the platform's text scale needs it. Under a theme without
+///   `CruxDesktopTokens` (a phone or tablet layout) the touch heights:
+///   48 px for one line ([kCruxListRowTouchHeight]), 64 px with a subtitle
+///   ([kCruxListRowTouchTwoLineHeight]), the whole height the tap target.
+///   The title is 13 px `onSurface`, the subtitle 12 px `onSurfaceVariant`,
+///   each one line, ellipsized. A [leading] glyph of 16 px in a slot at
+///   least 20 px wide; [trailing] at the end, whose text and glyphs take
+///   the subtitle's style unless they draw their own; 8 px between the parts
+///   and 8 px each side ([padding]). No border: a list of rows reads as one
+///   surface. A tappable row takes a 6 % `onSurface` overlay on hover and
+///   12 % on press; a [selected] row the selected segment's fill.
 /// - **Keyboard.** A row with [onTap] is a Tab stop; Space and Enter
 ///   activate it. The focus ring shows on keyboard focus only, inside the
 ///   row, where a neighbour or a scroll view cannot cover it. A row
@@ -122,9 +134,14 @@ class _CruxListRowState extends State<CruxListRow> {
       enabled: widget.enabled,
     );
     final style = CruxControlStyle.of(context);
-    final tokens = CruxDesktopTokens.of(context) ?? const CruxDesktopTokens();
+    final desktop = CruxDesktopTokens.of(context);
+    final tokens = desktop ?? const CruxDesktopTokens();
     final look = cruxListRowLook(style, state, selected: widget.selected);
     final twoLine = widget.subtitle != null;
+    // Off a desktop theme (a phone or tablet layout), the touch heights.
+    final minHeight = desktop == null
+        ? (twoLine ? kCruxListRowTouchTwoLineHeight : kCruxListRowTouchHeight)
+        : (twoLine ? tokens.twoLineRowHeight : tokens.rowHeight);
     final mac = defaultTargetPlatform == TargetPlatform.macOS;
     final secondaryText = style.value.copyWith(
       fontSize: tokens.secondaryFontSize,
@@ -163,9 +180,7 @@ class _CruxListRowState extends State<CruxListRow> {
       radius: style.radius,
       inset: true,
       child: Container(
-        constraints: BoxConstraints(
-          minHeight: twoLine ? tokens.twoLineRowHeight : tokens.rowHeight,
-        ),
+        constraints: BoxConstraints(minHeight: minHeight),
         padding: widget.padding,
         color: look.face,
         // The row centres its parts in the held height; no Align, which

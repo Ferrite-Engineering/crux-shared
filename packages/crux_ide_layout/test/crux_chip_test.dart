@@ -365,6 +365,42 @@ void main() {
       );
     });
 
+    testWidgets('off a desktop theme: a 32 px face, an interactive chip and '
+        'the delete button in 48 px and 32 px targets', (tester) async {
+      // No CruxDesktopTokens: the phone and tablet layout, where Material's
+      // chips were 32 px faces in a 48 px tap target.
+      Widget phone(Widget chip) => MaterialApp(
+        home: Scaffold(body: Center(child: chip)),
+      );
+      Finder face() =>
+          find.descendant(of: _chip, matching: find.byType(Container)).first;
+
+      await tester.pumpWidget(phone(const CruxChip(label: 'Tag')));
+      expect(tester.getSize(_chip).height, kCruxChipTouchHeight);
+      expect(kCruxChipTouchHeight, 32);
+      expect(tester.getSize(face()).height, kCruxChipTouchHeight);
+
+      var presses = 0;
+      await tester.pumpWidget(
+        phone(CruxChip.action(label: 'Join', onPressed: () => presses++)),
+      );
+      expect(tester.getSize(_chip).height, kMinInteractiveDimension);
+      expect(tester.getSize(face()).height, kCruxChipTouchHeight);
+      // The margin above the face is part of the target.
+      await tester.tapAt(tester.getTopLeft(_chip) + const Offset(10, 2));
+      expect(presses, 1);
+
+      var deletes = 0;
+      await tester.pumpWidget(
+        phone(CruxChip(label: 'clk_a', onDeleted: () => deletes++)),
+      );
+      final delete = find.byType(CruxPressable);
+      expect(tester.getSize(delete), const Size.square(kCruxChipTouchHeight));
+      // A corner of the 32 px target, outside the 16 px glyph, deletes.
+      await tester.tapAt(tester.getTopRight(delete) + const Offset(-2, 2));
+      expect(deletes, 1);
+    });
+
     testWidgets('a long label ellipsizes in a narrow slot', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

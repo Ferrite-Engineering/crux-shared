@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxDesktopTokens, CruxListRow, kCruxListRowTouchTwoLineHeight;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/crux_workspace.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,11 +32,16 @@ void main() {
     opened = <String>[];
   });
 
-  Widget host({required bool Function(String) exists}) => ProviderScope(
+  Widget host({
+    required bool Function(String) exists,
+    bool desktop = true,
+  }) => ProviderScope(
     overrides: [list.existsProvider.overrideWithValue(exists)],
     child: MaterialApp(
       theme: ThemeData(
-        extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],
+        extensions: <ThemeExtension<dynamic>>[
+          if (desktop) const CruxDesktopTokens(),
+        ],
       ),
       home: Scaffold(
         body: Builder(
@@ -98,6 +104,47 @@ void main() {
     // The confirmation leaves on its own.
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('Recent files cleared.'), findsNothing);
+  });
+
+  testWidgets('each row is a CruxListRow: 40 px on desktop, 64 px off it, '
+      'its key kept', (tester) async {
+    await tester.pumpWidget(host(exists: (p) => !p.contains('gone')));
+    await tester.pumpAndSettle();
+    final top = find.byKey(
+      const ValueKey('cruxRecent:sectionRecent:/work/top.vcd'),
+    );
+    expect(top, findsOneWidget);
+    final row = find.descendant(of: top, matching: find.byType(CruxListRow));
+    expect(row, findsOneWidget);
+    expect(tester.getSize(row).height, 40);
+    expect(find.byKey(const ValueKey('cruxRecentRemove')), findsNWidgets(2));
+
+    // The phone and tablet layout: a theme without CruxDesktopTokens.
+    await tester.pumpWidget(
+      host(exists: (p) => !p.contains('gone'), desktop: false),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(row).height, kCruxListRowTouchTwoLineHeight);
+    await tester.tap(find.text('top.vcd'));
+    await tester.pumpAndSettle();
+    expect(opened, ['/work/top.vcd']);
+  });
+
+  testWidgets('a missing row is greyed: its name in the secondary colour, '
+      'the path in a tooltip', (tester) async {
+    await tester.pumpWidget(host(exists: (p) => !p.contains('gone')));
+    await tester.pumpAndSettle();
+    final scheme = Theme.of(tester.element(find.text('gone.vcd'))).colorScheme;
+    Color? colorOf(String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style
+        ?.color;
+    expect(colorOf('gone.vcd'), scheme.onSurfaceVariant);
+    expect(colorOf('top.vcd'), scheme.onSurface);
+    expect(find.byTooltip('/work/gone.vcd'), findsOneWidget);
   });
 
   testWidgets('the keyboard reaches every row, its remove button and Clear', (
