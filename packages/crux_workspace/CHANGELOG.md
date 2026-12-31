@@ -13,7 +13,9 @@
   `extrasKeptWhenNotRestoring` are carried from the kept document into a
   non-restoring launch's fresh workspace (in memory), read with the
   side-effect-free `peekExtras`, so the first save of the new session keeps
-  them.
+  them. A class that `implements WorkspaceService` (a test fake) without
+  `noSuchMethod` now needs a `peekExtras`; one that delegates to another
+  service (a late-bound shim) should forward it.
 
 - **New: `CruxResizablePaneRow`, and `PaneHost`'s split is resizable by
   default.** Two panes now sit either side of a drag-resizable divider (a
