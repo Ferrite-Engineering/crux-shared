@@ -289,6 +289,75 @@ void main() {
       expect(r.exitCode, 1);
       expect('${r.stdout}', contains('names no ../lib/ native library'));
     });
+
+    // `dart build cli` on Linux: the executable is a launcher that names only
+    // the format string "../lib/libdartaot%s.so"; the compiled program, and so
+    // the hook-asset names, are in that library.
+    group('a Linux launcher that loads lib/libdartaot<exe>.so', () {
+      const launcher = 'ELF\u0000../lib/libdartaot%s.so\u0000';
+      const program = 'ELF\u0000../lib/libsqlite3.so\u0000';
+
+      test(
+        'passes when the library names what it needs and they are there',
+        () {
+          final dir = stage('bundle', {
+            'bin/tool_z': launcher,
+            'lib/libdartaottool_z.so': program,
+            'lib/libsqlite3.so': 'x',
+          });
+          final r = check(['--exe', 'bin/tool_z', ...sqlite, dir.path]);
+          expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+          expect(
+            '${r.stdout}',
+            contains('ok: bin/tool_z loads lib/libdartaottool_z.so'),
+          );
+          expect(
+            '${r.stdout}',
+            contains('ok: bin/tool_z loads lib/libsqlite3.so'),
+          );
+        },
+      );
+
+      test('fails when the library the launcher loads is not in lib/', () {
+        final dir = stage('bundle', {
+          'bin/tool_z': launcher,
+          'lib/libsqlite3.so': 'x',
+        });
+        final r = check(['--exe', 'bin/tool_z', ...sqlite, dir.path]);
+        expect(r.exitCode, 1);
+        expect(
+          '${r.stdout}',
+          contains('loads ../lib/libdartaottool_z.so, which is not in lib/'),
+        );
+      });
+
+      test('fails when a library the program names is not in lib/', () {
+        final dir = stage('bundle', {
+          'bin/tool_z': launcher,
+          'lib/libdartaottool_z.so': program,
+        });
+        final r = check(['--exe', 'bin/tool_z', ...sqlite, dir.path]);
+        expect(r.exitCode, 1);
+        expect(
+          '${r.stdout}',
+          contains('loads ../lib/libsqlite3.so, which is not in lib/'),
+        );
+      });
+
+      test('fails when the program names no sqlite3 library', () {
+        final dir = stage('bundle', {
+          'bin/tool_z': launcher,
+          'lib/libdartaottool_z.so': 'ELF\u0000../lib/libother.so\u0000',
+          'lib/libother.so': 'x',
+        });
+        final r = check(['--exe', 'bin/tool_z', ...sqlite, dir.path]);
+        expect(r.exitCode, 1);
+        expect(
+          '${r.stdout}',
+          contains('names no sqlite3 library under ../lib/'),
+        );
+      });
+    });
   }, skip: skip);
 
   group('the arguments', () {

@@ -20,7 +20,10 @@
 #                         travels with its binary)
 #   --lib-refs            every ../lib/<file> the executable names is in lib/;
 #                         the names are read out of the executable itself, so
-#                         the check follows what `dart build cli` embedded
+#                         the check follows what `dart build cli` embedded.
+#                         On Linux the executable is a launcher that loads the
+#                         compiled program from lib/libdartaot<exe>.so; the
+#                         names are then read out of that library as well
 #   --lib-ref-required S  with --lib-refs: one of those names contains S, e.g.
 #                         sqlite3 for a binary that reads SQLite
 #   --count N             exactly N archives were given (a release step passes
@@ -68,6 +71,16 @@ class Usage(argparse.ArgumentParser):
 
 
 LIB_REF = re.compile(rb"\.\.[/\\]lib[/\\][A-Za-z0-9._+-]+")
+
+# On Linux `dart build cli` makes the executable a launcher that loads the
+# compiled program from ../lib/libdartaot<name>.so, a format string
+# ("../lib/libdartaot%s.so") that LIB_REF cuts at the "%". The hook assets
+# (libsqlite3) are then named inside that library, not in the executable.
+AOT_PREFIX = "libdartaot"
+
+
+def lib_refs_of(data):
+    return {m.decode("ascii") for m in LIB_REF.findall(data)}
 
 
 def normalise(entry):
@@ -178,8 +191,25 @@ def problems(payload, args):
         found.append(f"{name}: no LICENSE (the open core's Apache-2.0 travels with it)")
 
     if (args.lib_refs or args.lib_ref_required) and exe is not None:
-        refs = sorted({m.decode("ascii") for m in LIB_REF.findall(payload.read(exe))})
-        if not refs:
+        refs = lib_refs_of(payload.read(exe))
+        launcher = {r for r in refs if re.split(r"[/\\]", r)[-1] == AOT_PREFIX}
+        aot_missing = False
+        if launcher:
+            refs -= launcher
+            stem = exe.rsplit("/", 1)[-1]
+            if stem.endswith(".exe"):
+                stem = stem[: -len(".exe")]
+            aot = f"lib/{AOT_PREFIX}{stem}.so"
+            if aot in present:
+                print(f"   ok: {exe} loads {aot}")
+                refs |= lib_refs_of(payload.read(aot))
+            else:
+                found.append(f"{name}: {exe} loads ../{aot}, which is not in lib/")
+                aot_missing = True
+        refs = sorted(refs)
+        if not refs and aot_missing:
+            pass
+        elif not refs:
             found.append(
                 f"{name}: {exe} names no ../lib/ native library; the check "
                 "cannot tell what it needs"
