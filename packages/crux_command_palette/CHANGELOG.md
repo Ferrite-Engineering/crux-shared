@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The palette's search field is a `CruxTextField` (framed, with the search glyph inside), in place of a borderless Material `TextField`.
+
 - Under high contrast the highlighted row keeps the palette's fill and text
   colours and is marked by a 2 px outline. The high-contrast scheme's primary
   container at 60 % over the palette landed mid-tone, where neither text

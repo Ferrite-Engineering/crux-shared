@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- The About box's close and back buttons are `CruxIconButton`s and its action buttons are `CruxButton`s, drawn by the suite rather than Material's `IconButton` and `OutlinedButton.icon`.
+
 - **Fix: the Ferrite logo ships with the dialog** (crux-shared#102). The
   square logo PNG is now an asset of this package, keyed
   `kCruxFerriteSquareLogoAsset`

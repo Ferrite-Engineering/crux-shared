@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The telemetry settings' Learn more and Copy buttons and the consent disclosure's Learn more and Continue are `CruxButton`s, keeping their keys.
+
 - **The Flutter-free models moved to `crux_telemetry_core`.**
   `TelemetryEvent`, `TelemetryEnvelope`, `TelemetryConsentState`,
   `TelemetryPolicy`, `TelemetryService`, `NoopTelemetryService`,

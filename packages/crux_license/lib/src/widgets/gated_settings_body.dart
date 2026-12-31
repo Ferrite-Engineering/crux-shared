@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_license/src/beta_period_provider.dart';
 import 'package:crux_license/src/feature_gate.dart';
 import 'package:crux_license/src/license_actions.dart';
@@ -108,9 +109,9 @@ class CruxGatedSettingsBody extends ConsumerWidget {
           const SizedBox(height: 16),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonal(
+            child: CruxButton(
               onPressed: seePricing,
-              child: Text(strings.seePricingLabel),
+              label: strings.seePricingLabel,
             ),
           ),
         ],

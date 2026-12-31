@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The cross-probe panel draws the owned controls: its close and send buttons are `CruxIconButton`s, Clear is a tertiary `CruxButton`, the peer and event rows are `CruxListRow`s (an event's summary is one ellipsized line with the full text as its hover tooltip), and the toolbar's Open in buttons are `CruxIconButton`s. The CXP port field is a `CruxTextField`.
+
 - **Cursor following and signal values (CXP §9.12 to §9.14, rev. 13).**
   `CruxCxpRequestHandler.signalValues` answers a peer's
   `request_signal_values` with a `CruxCxpSignalValuesResult` (values read,

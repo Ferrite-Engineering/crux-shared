@@ -3,7 +3,14 @@
 
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxDialog, showCruxDialog, showCruxInfoSnack;
+    show
+        CruxButton,
+        CruxButtonVariant,
+        CruxDialog,
+        CruxIconButton,
+        CruxTextField,
+        showCruxDialog,
+        showCruxInfoSnack;
 import 'package:crux_issue_reporter/src/crux_issue_reporter_strings.dart';
 import 'package:crux_issue_reporter/src/models/crux_issue_category.dart';
 import 'package:crux_issue_reporter/src/models/crux_issue_session_context.dart';
@@ -355,14 +362,10 @@ class _CruxIssueReporterDialogState
                       children: [
                         CruxFormRow(
                           label: strings.titleFieldLabel,
-                          child: TextField(
+                          child: CruxTextField(
                             key: kCruxIssueTitleFieldKey,
                             controller: _titleController,
-                            decoration: InputDecoration(
-                              hintText: strings.titleFieldHint,
-                              border: const OutlineInputBorder(),
-                              isDense: true,
-                            ),
+                            placeholder: strings.titleFieldHint,
                             textInputAction: TextInputAction.done,
                           ),
                         ),
@@ -440,17 +443,18 @@ class _CruxIssueReporterDialogState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              CruxButton(
                 onPressed: _submitting
                     ? null
                     : () => Navigator.of(context).maybePop(),
-                child: Text(strings.cancelButton),
+                label: strings.cancelButton,
               ),
               const SizedBox(width: 8),
-              FilledButton.icon(
+              CruxButton(
+                variant: CruxButtonVariant.primary,
                 onPressed: _submitting ? null : _submit,
-                icon: const Icon(Icons.open_in_new, size: 18),
-                label: Text(strings.submitButton),
+                icon: Icons.open_in_new,
+                label: strings.submitButton,
               ),
             ],
           ),
@@ -484,7 +488,7 @@ class _Header extends StatelessWidget {
           Expanded(
             child: Text(title, style: theme.textTheme.titleLarge),
           ),
-          IconButton(
+          CruxIconButton(
             icon: const Icon(Icons.close),
             tooltip: MaterialLocalizations.of(context).closeButtonLabel,
             onPressed: () => Navigator.of(context).maybePop(),

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- `CruxToolbarOverflowMenu`'s button is a `CruxIconButton`; the phone bottom sheet's rows stay Material list tiles, marked phone-only for the Crux Desktop guard.
+
 - **Changed: `CruxToolbarButton` draws `crux_ide_layout`'s `CruxIconButton`**
   in place of Material's `IconButton`, at the same `CruxToolbarMetrics` size
   and glyph size. A selected button is the icon button's toggled state (the

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxPanelEmptyState, announceCrux;
+    show CruxButton, CruxButtonVariant, CruxPanelEmptyState, announceCrux;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormSection;
 import 'package:flutter/scheduler.dart';
@@ -1142,8 +1142,12 @@ class CruxInspectorApplyBar extends StatelessWidget {
       spacing: 8,
       runSpacing: 4,
       children: <Widget>[
-        TextButton(onPressed: onRevert, child: Text(revertLabel)),
-        FilledButton(onPressed: onApply, child: Text(applyLabel)),
+        CruxButton(onPressed: onRevert, label: revertLabel),
+        CruxButton(
+          variant: CruxButtonVariant.primary,
+          onPressed: onApply,
+          label: applyLabel,
+        ),
       ],
     ),
   );

@@ -3,7 +3,9 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/src/crux_button.dart';
 import 'package:crux_ide_layout/src/crux_desktop_tokens.dart';
+import 'package:crux_ide_layout/src/crux_icon_button.dart';
 import 'package:crux_ide_layout/src/debug_stderr_stub.dart'
     if (dart.library.io) 'package:crux_ide_layout/src/debug_stderr_io.dart';
 import 'package:crux_ide_layout/src/feedback.dart';
@@ -586,30 +588,24 @@ class CruxToastCard extends StatelessWidget {
             ),
             if (action case final CruxToastAction action) ...<Widget>[
               const SizedBox(width: 8),
-              TextButton(
+              CruxButton(
                 key: const ValueKey('cruxToastAction'),
+                variant: CruxButtonVariant.tertiary,
+                dense: true,
+                minWidth: 0,
                 onPressed: onAction ?? action.onPressed,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 24),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(action.label),
+                label: action.label,
               ),
             ],
             if (close != null) ...<Widget>[
               const SizedBox(width: 4),
-              IconButton(
+              CruxIconButton(
                 key: const ValueKey('cruxToastClose'),
-                icon: const Icon(Icons.close, size: 14),
+                icon: const Icon(Icons.close),
+                iconSize: 14,
+                size: 24,
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 onPressed: close,
-                constraints: const BoxConstraints.tightFor(
-                  width: 24,
-                  height: 24,
-                ),
-                padding: EdgeInsets.zero,
               ),
             ],
           ],

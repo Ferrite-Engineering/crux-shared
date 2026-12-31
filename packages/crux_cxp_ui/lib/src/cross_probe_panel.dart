@@ -5,7 +5,13 @@ import 'package:crux_cxp/crux_cxp.dart';
 import 'package:crux_cxp_ui/src/cross_probe_event.dart';
 import 'package:crux_cxp_ui/src/cross_probe_panel_controller.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show hideCruxSnack, showCruxErrorSnack;
+    show
+        CruxButton,
+        CruxButtonVariant,
+        CruxIconButton,
+        CruxListRow,
+        hideCruxSnack,
+        showCruxErrorSnack;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
 import 'package:flutter/foundation.dart';
@@ -223,7 +229,7 @@ class _Header extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          IconButton(
+          CruxIconButton(
             key: const Key('cross_probe_close'),
             icon: const Icon(Icons.chevron_right),
             tooltip: strings.closeTooltip,
@@ -303,15 +309,10 @@ class _PeersSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         for (final peer in peers)
-          ListTile(
-            dense: true,
+          CruxListRow(
             leading: const Icon(Icons.adjust),
             title: Text('${peer.productName} ${peer.productVersion}'),
-            subtitle: Text(
-              peer.peerId,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            subtitle: Text(peer.peerId),
             trailing: _sendControl(context, peer),
           ),
       ],
@@ -319,7 +320,7 @@ class _PeersSection extends StatelessWidget {
   }
 
   Widget _sendControl(BuildContext context, PeerIdentity peer) {
-    final button = IconButton(
+    final button = CruxIconButton(
       key: Key('cross_probe_send_${peer.peerId}'),
       icon: const Icon(Icons.send),
       tooltip: strings.sendTooltip,
@@ -422,10 +423,12 @@ class _EventsSection extends StatelessWidget {
                 ),
               ),
               if (events.isNotEmpty)
-                TextButton(
+                CruxButton(
                   key: const Key('cross_probe_clear_events'),
+                  variant: CruxButtonVariant.tertiary,
+                  dense: true,
                   onPressed: onClearEvents,
-                  child: Text(strings.clearEventsLabel),
+                  label: strings.clearEventsLabel,
                 ),
             ],
           ),
@@ -454,16 +457,17 @@ class _EventRow extends StatelessWidget {
     final subtitle = event.summary == null
         ? event.peerLabel
         : '${event.peerLabel} · ${event.summary}';
-    return ListTile(
-      dense: true,
-      visualDensity: VisualDensity.compact,
-      leading: Icon(descriptor.icon, size: 18, color: descriptor.color),
+    // One line per part: a long summary ellipsizes and its full text is
+    // the hover tooltip.
+    return CruxListRow(
+      leading: Icon(descriptor.icon, color: descriptor.color),
       title: Text(descriptor.label),
-      subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: Text(
-        _formatTime(event.timestamp),
-        style: TextStyle(color: scheme.outline, fontSize: 11),
+      subtitle: Tooltip(
+        message: subtitle,
+        excludeFromSemantics: true,
+        child: Text(subtitle),
       ),
+      trailing: Text(_formatTime(event.timestamp)),
     );
   }
 

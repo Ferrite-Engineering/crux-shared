@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/crux_workspace.dart';
 import 'package:flutter/gestures.dart';
@@ -128,10 +129,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final closeButton = tester.widget<IconButton>(
+    final closeButton = tester.widget<CruxIconButton>(
       find.ancestor(
         of: find.byIcon(Icons.close),
-        matching: find.byType(IconButton),
+        matching: find.byType(CruxIconButton),
       ),
     );
     expect(closeButton.tooltip, 'Close cpu.vcd');

@@ -3,6 +3,8 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_projects/crux_projects.dart';
 import 'package:crux_projects_ui/src/crux_projects_ui_strings.dart';
@@ -216,14 +218,16 @@ class _RecentProjectRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          TextButton.icon(
-            icon: const Icon(Icons.open_in_new, size: 16),
-            label: Text(strings.recentsPanelReopen),
+          CruxButton(
+            variant: CruxButtonVariant.tertiary,
+            icon: Icons.open_in_new,
+            label: strings.recentsPanelReopen,
             onPressed: () => unawaited(_reopen(context, ref)),
           ),
-          TextButton.icon(
-            icon: const Icon(Icons.delete_outline, size: 16),
-            label: Text(strings.recentsPanelForget),
+          CruxButton(
+            variant: CruxButtonVariant.tertiary,
+            icon: Icons.delete_outline,
+            label: strings.recentsPanelForget,
             onPressed: () {
               unawaited(
                 ref

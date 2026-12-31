@@ -256,7 +256,10 @@ class CruxFormRow extends StatelessWidget {
         namesField ? Semantics(label: label, hint: help, child: child) : child!,
       _RowKind.toggle =>
         desktop == null
-            ? Switch(
+            ?
+              // crux-desktop: phone-only, without CruxDesktopTokens the row
+              // is the phone or tablet layout, which keeps the Material switch
+              Switch(
                 value: value ?? false,
                 onChanged: onChanged == null ? null : (v) => onChanged!(v),
               )

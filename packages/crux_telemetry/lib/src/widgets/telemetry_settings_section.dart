@@ -3,7 +3,8 @@
 
 import 'dart:async' show unawaited;
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxInfoSnack;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, showCruxInfoSnack;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart';
 import 'package:crux_telemetry/src/crux_telemetry_strings.dart';
@@ -65,11 +66,11 @@ class TelemetrySettingsSection extends ConsumerWidget {
         CruxSettingsControlTile(
           title: strings.settingsDocsLabel,
           description: strings.settingsDocsDescription,
-          control: OutlinedButton.icon(
+          control: CruxButton(
             key: const Key('settingsTelemetryDocsButton'),
             onPressed: () => unawaited(openTelemetryDocumentation(ref)),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(strings.learnMore),
+            icon: Icons.open_in_new,
+            label: strings.learnMore,
           ),
         ),
         // The deletion path the privacy policy promises. Nothing collected is
@@ -116,13 +117,13 @@ class TelemetrySettingsSection extends ConsumerWidget {
               const SizedBox(width: 8),
               // Disabled rather than removed when there is nothing to copy,
               // so the row keeps its shape when an id arrives.
-              OutlinedButton.icon(
+              CruxButton(
                 key: const Key('settingsTelemetryInstallationIdCopy'),
                 onPressed: copyableId == null
                     ? null
                     : () => unawaited(_copyId(context, copyableId, strings)),
-                icon: const Icon(Icons.copy_outlined, size: 16),
-                label: Text(strings.settingsInstallationIdCopy),
+                icon: Icons.copy_outlined,
+                label: strings.settingsInstallationIdCopy,
               ),
             ],
           ),

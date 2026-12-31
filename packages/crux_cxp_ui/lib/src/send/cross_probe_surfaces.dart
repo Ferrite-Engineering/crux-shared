@@ -280,7 +280,7 @@ class CrossProbeToButton extends ConsumerWidget {
         .where((t) => t.productName == productName.toLowerCase())
         .firstOrNull;
     final label = strings.openInProduct(cruxCxpDisplayName(productName));
-    return IconButton(
+    return CruxIconButton(
       key: ValueKey('crossProbeTo:$productName'),
       icon: Icon(icon),
       tooltip: target == null

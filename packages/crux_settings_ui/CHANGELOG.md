@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- The settings dialog's close button, the phone route's back button and the narrow master-detail back button are `CruxIconButton`s. `CruxFormRow.toggle`'s Material switch off a desktop theme is marked phone-only for the Crux Desktop guard.
+
 - **Changed: `CruxFormRow.checkbox` draws a `CruxCheckbox`** (`crux_ide_layout`'s
   owned 16 px box) in place of Material's `Checkbox`, on desktop and on phone
   and tablet layouts alike (there the box sits in a 48 px target). The row's

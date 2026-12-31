@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The project switcher's search field is a `CruxTextField`, its close button a `CruxIconButton`, and its row actions and footer dense tertiary `CruxButton`s; the Recent projects panel's Reopen and Forget are tertiary `CruxButton`s.
+
 - **Export namespace narrowed by 3 symbols.** `notifyProjectActivation`, `projectActivationObserverProvider`, `reportProjectActivation` left the barrel. No product build and no other package referenced them, so none was deprecated first; the declarations are unchanged and stay under `lib/src/`.
 
 - `CruxProjectSwitcherDialog.show` opens through `showCruxDialog` in a

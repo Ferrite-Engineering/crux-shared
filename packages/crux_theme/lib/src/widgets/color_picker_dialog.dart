@@ -3,7 +3,12 @@
 
 import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxDialog, CruxDialogAction, CruxDialogActionRole, showCruxDialog;
+    show
+        CruxDialog,
+        CruxDialogAction,
+        CruxDialogActionRole,
+        CruxTextField,
+        showCruxDialog;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/widgets/theme_appearance_strings.dart';
 import 'package:flutter/services.dart';
@@ -390,17 +395,12 @@ class _HexInput extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Semantics(
-            label: label,
-            child: TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                prefixText: '#',
-                errorText: errorText,
-                isDense: true,
-              ),
-              inputFormatters: _hexInputFormatters,
-            ),
+          child: CruxTextField(
+            controller: controller,
+            semanticLabel: label,
+            leading: const Text('#'),
+            errorText: errorText,
+            inputFormatters: _hexInputFormatters,
           ),
         ),
       ],

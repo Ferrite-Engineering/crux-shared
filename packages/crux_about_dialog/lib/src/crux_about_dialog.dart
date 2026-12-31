@@ -6,7 +6,7 @@ import 'package:crux_about_dialog/src/about_attribution_section.dart';
 import 'package:crux_about_dialog/src/about_strings.dart';
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxDialog, showCruxDialog;
+    show CruxButton, CruxDialog, CruxIconButton, showCruxDialog;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
@@ -152,7 +152,7 @@ class CruxAboutDialog extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        leading: IconButton(
+        leading: CruxIconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: MaterialLocalizations.of(context).closeButtonLabel,
           onPressed: () => Navigator.of(context).pop(),
@@ -179,7 +179,7 @@ class _AboutDialogShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return CruxDialog(
       title: dialog.title,
-      titleTrailing: IconButton(
+      titleTrailing: CruxIconButton(
         icon: const Icon(Icons.close),
         tooltip: MaterialLocalizations.of(context).closeButtonLabel,
         onPressed: () => Navigator.of(context).pop(),
@@ -500,16 +500,12 @@ class _AboutActionButtons extends StatelessWidget {
       alignment: WrapAlignment.center,
       children: [
         for (final action in actions)
-          OutlinedButton.icon(
+          CruxButton(
             onPressed: action.onTap == null
                 ? null
                 : () => action.onTap!(context),
-            icon: Icon(action.icon, size: 16),
-            label: Text(action.label),
-            style: OutlinedButton.styleFrom(
-              textStyle: const TextStyle(fontSize: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            ),
+            icon: action.icon,
+            label: action.label,
           ),
       ],
     );

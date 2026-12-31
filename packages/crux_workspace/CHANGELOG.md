@@ -1,5 +1,7 @@
 ## Unreleased
 
+- The tab bar's new-tab, scroll and close buttons are `CruxIconButton`s; the Recent list's Clear is a tertiary `CruxButton` and a row's remove button a `CruxIconButton` (the row itself stays a list tile while it also renders on phones).
+
 - **New: `WorkspaceNotifier.preservesPreviousSession`.** True while a
   launch whose `shouldRestoreOnLaunch` declined still has the previous
   session's document on disk (no save scheduled since).

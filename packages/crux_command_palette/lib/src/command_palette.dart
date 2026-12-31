@@ -1,7 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxDialog;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxTextField, showCruxDialog;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
 import 'package:crux_theme/crux_theme.dart' show kCruxTechnicalValueStyle;
@@ -452,20 +453,14 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: TextField(
+      child: CruxTextField(
         controller: controller,
         focusNode: focusNode,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
         textInputAction: TextInputAction.done,
-        style: const TextStyle(fontSize: 15),
-        decoration: InputDecoration(
-          hintText: hint,
-          border: InputBorder.none,
-          prefixIcon: const Icon(Icons.search, size: 20),
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          isDense: true,
-        ),
+        leading: const Icon(Icons.search),
+        placeholder: hint,
       ),
     );
   }

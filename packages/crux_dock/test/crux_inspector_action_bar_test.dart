@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_dock/crux_dock.dart';
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxDesktopTokens;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:flutter/services.dart';
@@ -127,16 +128,16 @@ void main() {
       (_, _) => _ApplySection(title: 'Cell', log: log),
     ]);
 
-    _expectReachable(tester, find.widgetWithText(FilledButton, 'Apply'));
-    _expectReachable(tester, find.widgetWithText(TextButton, 'Revert'));
+    _expectReachable(tester, find.widgetWithText(CruxButton, 'Apply'));
+    _expectReachable(tester, find.widgetWithText(CruxButton, 'Revert'));
     // It sits on the Inspector's bottom edge, below every row of the list.
     final inspector = tester.getRect(_inspector);
-    final apply = tester.getRect(find.widgetWithText(FilledButton, 'Apply'));
+    final apply = tester.getRect(find.widgetWithText(CruxButton, 'Apply'));
     expect(apply.bottom, lessThanOrEqualTo(inspector.bottom));
     expect(apply.bottom, greaterThan(inspector.bottom - 60));
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
-    await tester.tap(find.widgetWithText(TextButton, 'Revert'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Apply'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Revert'));
     expect(log, <String>['Cell apply', 'Cell revert']);
   });
 
@@ -201,7 +202,7 @@ void main() {
         ),
       ),
     ]);
-    _expectReachable(tester, find.widgetWithText(FilledButton, 'Apply'));
+    _expectReachable(tester, find.widgetWithText(CruxButton, 'Apply'));
   });
 
   testWidgets('two Apply sections share one bar that applies and reverts '
@@ -212,14 +213,14 @@ void main() {
       (_, _) => _ApplySection(title: 'States', log: log),
     ]);
 
-    expect(find.widgetWithText(FilledButton, 'Apply'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'Revert'), findsOneWidget);
-    _expectReachable(tester, find.widgetWithText(FilledButton, 'Apply'));
+    expect(find.widgetWithText(CruxButton, 'Apply'), findsOneWidget);
+    expect(find.widgetWithText(CruxButton, 'Revert'), findsOneWidget);
+    _expectReachable(tester, find.widgetWithText(CruxButton, 'Apply'));
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Apply'));
     expect(log, <String>['Format apply', 'States apply']);
     log.clear();
-    await tester.tap(find.widgetWithText(TextButton, 'Revert'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Revert'));
     expect(log, <String>['Format revert', 'States revert']);
   });
 
@@ -233,11 +234,11 @@ void main() {
     ]);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply'))
+          .widget<CruxButton>(find.widgetWithText(CruxButton, 'Apply'))
           .onPressed,
       isNotNull,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Apply'));
     expect(log, <String>['States apply']);
 
     await _mount(tester, <CruxInspectorSectionBuilder<String>>[
@@ -248,13 +249,13 @@ void main() {
     ]);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply'))
+          .widget<CruxButton>(find.widgetWithText(CruxButton, 'Apply'))
           .onPressed,
       isNull,
     );
     expect(
       tester
-          .widget<TextButton>(find.widgetWithText(TextButton, 'Revert'))
+          .widget<CruxButton>(find.widgetWithText(CruxButton, 'Revert'))
           .onPressed,
       isNull,
     );
@@ -272,11 +273,11 @@ void main() {
       (_, _) => _ApplySection(title: 'B', log: _unlogged, count: 2),
     ]);
     expect(find.text('first footer'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Apply'), findsOneWidget);
+    expect(find.widgetWithText(CruxButton, 'Apply'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('first footer')).dy,
       lessThan(
-        tester.getTopLeft(find.widgetWithText(FilledButton, 'Apply')).dy,
+        tester.getTopLeft(find.widgetWithText(CruxButton, 'Apply')).dy,
       ),
     );
   });
@@ -294,8 +295,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cell0'), findsNothing);
 
-    _expectReachable(tester, find.widgetWithText(FilledButton, 'Apply'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+    _expectReachable(tester, find.widgetWithText(CruxButton, 'Apply'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Apply'));
     expect(log, <String>['Cell apply']);
   });
 
@@ -356,8 +357,7 @@ void main() {
     await tester.pump();
     final focused = FocusManager.instance.primaryFocus!.context!;
     expect(
-      focused.findAncestorWidgetOfExactType<TextButton>() != null ||
-          focused.findAncestorWidgetOfExactType<FilledButton>() != null,
+      focused.findAncestorWidgetOfExactType<CruxButton>() != null,
       isTrue,
     );
   });

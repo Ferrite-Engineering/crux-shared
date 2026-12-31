@@ -3,7 +3,8 @@
 
 import 'dart:async';
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show cruxMenuPosition;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxIconButton, cruxMenuPosition;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart'
     show CruxChromeColors, kCruxTechnicalValueStyle;
@@ -526,9 +527,9 @@ class _ViewerTabBarBodyState<P> extends State<_ViewerTabBarBody<P>> {
                   tooltip: widget.strings.scrollTabsRightTooltip,
                 ),
               if (widget.defaultPayloadBuilder != null)
-                IconButton(
+                CruxIconButton(
                   icon: const Icon(Icons.add),
-                  iconSize: iconSize,
+                  iconSize: iconSize ?? 18,
                   tooltip: widget.strings.newTabTooltip,
                   onPressed: _onNewTab,
                 ),
@@ -668,7 +669,7 @@ class _Chevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    return CruxIconButton(
       icon: Icon(icon),
       iconSize: iconSize ?? 18,
       // Without this the chevron has no accessible name at all — a screen
@@ -963,9 +964,9 @@ class _TabChip<P> extends StatelessWidget {
                 ),
               ),
             ),
-            IconButton(
-              icon: Icon(Icons.close, size: iconSize ?? 14),
-              visualDensity: VisualDensity.compact,
+            CruxIconButton(
+              icon: const Icon(Icons.close),
+              iconSize: iconSize ?? 14,
               tooltip: strings.closeTabTooltipFor(
                 folderSuffix == null
                     ? displayLabel

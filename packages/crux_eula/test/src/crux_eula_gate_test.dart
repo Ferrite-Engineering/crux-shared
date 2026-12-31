@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_eula/crux_eula.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -158,7 +159,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<FilledButton>(find.byKey(_accept)).onPressed,
+        tester.widget<CruxButton>(find.byKey(_accept)).onPressed,
         isNull,
       );
 
@@ -166,7 +167,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<FilledButton>(find.byKey(_accept)).onPressed,
+        tester.widget<CruxButton>(find.byKey(_accept)).onPressed,
         isNotNull,
       );
     });

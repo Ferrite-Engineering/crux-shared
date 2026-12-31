@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The issue dialog's title field is a `CruxTextField`, Cancel and Submit are normal and primary `CruxButton`s, and the close button is a `CruxIconButton`.
+
 - **The summary field keeps its label while it holds text**
   (crux-shared#74). The label was an `InputDecoration.labelText`, which the
   Crux Desktop theme draws only while the field is empty. It is now a

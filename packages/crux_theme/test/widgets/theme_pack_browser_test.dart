@@ -4,7 +4,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDialog;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxDialog;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,11 @@ String _documentFor(String id) => jsonEncode({
   },
 });
 
+/// A [CruxButton] by its label: one with a glyph draws glyph and label as
+/// one run, which `find.text` does not match.
+Finder _cruxButton(String label) =>
+    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
+
 void main() {
   late ProviderContainer container;
 
@@ -94,9 +100,9 @@ void main() {
       tester,
     ) async {
       await pumpBrowser(tester, store: InMemoryThemePackStore());
-      expect(find.text(_strings.importThemePackButtonLabel), findsOneWidget);
+      expect(_cruxButton(_strings.importThemePackButtonLabel), findsOneWidget);
       expect(
-        find.text(_strings.exportCurrentThemeButtonLabel),
+        _cruxButton(_strings.exportCurrentThemeButtonLabel),
         findsOneWidget,
       );
       expect(find.text(_strings.installedPacksHeading), findsOneWidget);
@@ -266,7 +272,7 @@ void main() {
           return null;
         },
       );
-      await tester.tap(find.text(_strings.importThemePackButtonLabel));
+      await tester.tap(_cruxButton(_strings.importThemePackButtonLabel));
       await tester.pumpAndSettle();
       expect(calls, 1);
       expect(store.installedDocuments, isEmpty);
@@ -282,7 +288,7 @@ void main() {
         store: store,
         pickPackDocument: () async => _documentFor('imported'),
       );
-      await tester.tap(find.text(_strings.importThemePackButtonLabel));
+      await tester.tap(_cruxButton(_strings.importThemePackButtonLabel));
       await tester.pumpAndSettle();
 
       expect(store.installedDocuments, hasLength(1));
@@ -301,7 +307,7 @@ void main() {
         store: store,
         pickPackDocument: () async => '{not json',
       );
-      await tester.tap(find.text(_strings.importThemePackButtonLabel));
+      await tester.tap(_cruxButton(_strings.importThemePackButtonLabel));
       await tester.pumpAndSettle();
 
       expect(find.byType(SnackBar), findsOneWidget);
@@ -319,7 +325,7 @@ void main() {
         store: store,
         pickPackDocument: () async => _documentFor('../../../evil'),
       );
-      await tester.tap(find.text(_strings.importThemePackButtonLabel));
+      await tester.tap(_cruxButton(_strings.importThemePackButtonLabel));
       await tester.pumpAndSettle();
 
       expect(find.byType(SnackBar), findsOneWidget);
@@ -340,7 +346,7 @@ void main() {
           return null;
         },
       );
-      await tester.tap(find.text(_strings.exportCurrentThemeButtonLabel));
+      await tester.tap(_cruxButton(_strings.exportCurrentThemeButtonLabel));
       await tester.pumpAndSettle();
       expect(calls, 1);
       expect(find.byType(SnackBar), findsNothing);
@@ -358,7 +364,7 @@ void main() {
           return '/tmp/active.crux-theme.json';
         },
       );
-      await tester.tap(find.text(_strings.exportCurrentThemeButtonLabel));
+      await tester.tap(_cruxButton(_strings.exportCurrentThemeButtonLabel));
       await tester.pumpAndSettle();
 
       expect(written, isNotNull);
@@ -382,7 +388,7 @@ void main() {
         store: InMemoryThemePackStore(),
         savePackDocument: (_) async => throw Exception('disk full'),
       );
-      await tester.tap(find.text(_strings.exportCurrentThemeButtonLabel));
+      await tester.tap(_cruxButton(_strings.exportCurrentThemeButtonLabel));
       await tester.pumpAndSettle();
       expect(find.byType(SnackBar), findsOneWidget);
     });

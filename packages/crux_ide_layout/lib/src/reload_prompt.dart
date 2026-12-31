@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/src/crux_button.dart';
 import 'package:crux_ide_layout/src/feedback.dart';
 import 'package:crux_material/crux_material.dart';
 
@@ -68,15 +69,17 @@ void showCruxReloadPrompt(
       key: kCruxReloadPromptKey,
       content: Text(message),
       actions: <Widget>[
-        TextButton(
+        CruxButton(
           key: kCruxReloadPromptIgnoreKey,
+          variant: CruxButtonVariant.tertiary,
           onPressed: () => choose(onIgnore),
-          child: Text(ignoreLabel),
+          label: ignoreLabel,
         ),
-        TextButton(
+        CruxButton(
           key: kCruxReloadPromptReloadKey,
+          variant: CruxButtonVariant.tertiary,
           onPressed: () => choose(onReload),
-          child: Text(reloadLabel),
+          label: reloadLabel,
         ),
       ],
     ),

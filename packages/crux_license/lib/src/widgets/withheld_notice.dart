@@ -3,6 +3,8 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant;
 import 'package:crux_license/src/license_tier.dart';
 import 'package:crux_license/src/widgets/feature_tier_badge.dart';
 import 'package:crux_license/src/widgets/license_badge_strings.dart';
@@ -233,12 +235,10 @@ class _Panel extends StatelessWidget {
                       ),
                       badge,
                       if (seePricing != null)
-                        FilledButton.tonal(
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
+                        CruxButton(
+                          dense: true,
                           onPressed: seePricing,
-                          child: Text(seePricingLabel),
+                          label: seePricingLabel,
                         ),
                     ],
                   ),
@@ -424,13 +424,15 @@ class _CruxWithheldBannerState extends State<CruxWithheldBanner> {
       ),
       actions: <Widget>[
         if (seePricing != null)
-          TextButton(
+          CruxButton(
+            variant: CruxButtonVariant.tertiary,
             onPressed: seePricing,
-            child: Text(widget.dialogStrings.seePricingLabel),
+            label: widget.dialogStrings.seePricingLabel,
           ),
-        TextButton(
+        CruxButton(
+          variant: CruxButtonVariant.tertiary,
           onPressed: () => setState(() => _dismissed = true),
-          child: Text(strings.dismissLabel),
+          label: strings.dismissLabel,
         ),
       ],
     );

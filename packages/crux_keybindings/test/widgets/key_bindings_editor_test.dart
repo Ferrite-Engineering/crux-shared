@@ -10,6 +10,17 @@ import 'package:crux_shortcut_action/crux_shortcut_action.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// The editor's own Reset all button. It draws its glyph and label as one
+/// run, so `find.text` does not see it; the confirm dialog's button does.
+/// A [CruxButton] by its label: one with a glyph draws glyph and label as
+/// one run, which `find.text` does not match.
+Finder _cruxButton(String label) =>
+    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
+
+final Finder _resetAllButton = find.byWidgetPredicate(
+  (w) => w is CruxButton && w.label == 'Reset all' && w.icon != null,
+);
+
 enum _Action implements CruxAction {
   zoomIn,
   zoomOut,
@@ -133,9 +144,9 @@ void main() {
   ) async {
     await tester.pumpWidget(wrap(const SizedBox()));
     expect(find.byType(KeyBindingRow), findsNWidgets(3));
-    expect(find.text('Import…'), findsOneWidget);
-    expect(find.text('Export…'), findsOneWidget);
-    expect(find.text('Reset all'), findsOneWidget);
+    expect(_cruxButton('Import…'), findsOneWidget);
+    expect(_cruxButton('Export…'), findsOneWidget);
+    expect(_resetAllButton, findsOneWidget);
     // Category headers (view + file).
     expect(find.text('view'), findsOneWidget);
     expect(find.text('file'), findsOneWidget);
@@ -151,8 +162,8 @@ void main() {
         onExport: () => exported = true,
       ),
     );
-    await tester.tap(find.text('Import…'));
-    await tester.tap(find.text('Export…'));
+    await tester.tap(_cruxButton('Import…'));
+    await tester.tap(_cruxButton('Export…'));
     expect(imported, isTrue);
     expect(exported, isTrue);
   });
@@ -270,7 +281,7 @@ void main() {
       wrap(const SizedBox(), onResetAll: () => reset = true),
     );
 
-    await tester.tap(find.widgetWithText(TextButton, 'Reset all'));
+    await tester.tap(_resetAllButton);
     await tester.pumpAndSettle();
     expect(find.text('Reset all shortcuts?'), findsOneWidget);
 
@@ -284,7 +295,7 @@ void main() {
     await tester.pumpWidget(
       wrap(const SizedBox(), onResetAll: () => reset = true),
     );
-    await tester.tap(find.widgetWithText(TextButton, 'Reset all'));
+    await tester.tap(_resetAllButton);
     await tester.pumpAndSettle();
     // The confirm is a destructive CruxDialog: Cancel is its normal safe
     // action.

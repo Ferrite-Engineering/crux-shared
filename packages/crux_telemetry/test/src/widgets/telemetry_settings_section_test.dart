@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:crux_telemetry/crux_telemetry.dart';
@@ -142,7 +143,7 @@ void main() {
     );
 
     bool copyEnabled(WidgetTester tester) =>
-        tester.widget<ButtonStyleButton>(copyButton).onPressed != null;
+        tester.widget<CruxButton>(copyButton).onPressed != null;
 
     for (final consent in <String?>[null, 'disabled']) {
       testWidgets(

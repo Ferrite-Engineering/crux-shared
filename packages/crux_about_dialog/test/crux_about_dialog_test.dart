@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:crux_about_dialog/crux_about_dialog.dart';
 import 'package:crux_app_info/crux_app_info.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -289,8 +290,17 @@ void main() {
             ),
           ],
         );
-        expect(find.text('Do Thing'), findsOneWidget);
-        await tester.tap(find.text('Do Thing'));
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is CruxButton && w.label == 'Do Thing',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byWidgetPredicate(
+            (w) => w is CruxButton && w.label == 'Do Thing',
+          ),
+        );
         expect(tappedContext, isNotNull);
       },
     );
@@ -302,10 +312,9 @@ void main() {
           AboutAction(label: 'Disabled', icon: Icons.block),
         ],
       );
-      final button = tester.widget<OutlinedButton>(
-        find.ancestor(
-          of: find.text('Disabled'),
-          matching: find.byType(OutlinedButton),
+      final button = tester.widget<CruxButton>(
+        find.byWidgetPredicate(
+          (w) => w is CruxButton && w.label == 'Disabled',
         ),
       );
       expect(button.onPressed, isNull);

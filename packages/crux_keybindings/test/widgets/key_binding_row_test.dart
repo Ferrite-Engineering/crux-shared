@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_keybindings/crux_keybindings.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
@@ -126,7 +127,7 @@ void main() {
     final size = tester.getSize(
       find.ancestor(
         of: find.byIcon(Icons.edit_outlined),
-        matching: find.byType(IconButton),
+        matching: find.byType(CruxIconButton),
       ),
     );
     expect(size.width, greaterThanOrEqualTo(44));

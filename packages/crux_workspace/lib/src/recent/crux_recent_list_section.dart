@@ -4,7 +4,12 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show showCruxErrorSnack, showCruxInfoSnack;
+    show
+        CruxButton,
+        CruxButtonVariant,
+        CruxIconButton,
+        showCruxErrorSnack,
+        showCruxInfoSnack;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_workspace/src/recent/crux_recent_list.dart';
 import 'package:crux_workspace/src/recent/crux_recent_list_strings.dart';
@@ -96,15 +101,16 @@ class CruxRecentListSection extends ConsumerWidget {
               onRemove: () => ref.read(list.provider.notifier).remove(path),
             ),
           const SizedBox(height: 4),
-          TextButton(
+          CruxButton(
             key: ValueKey('cruxRecentClear:${list.name}'),
+            variant: CruxButtonVariant.tertiary,
             onPressed: () => clearCruxRecentList(
               context,
               ref,
               list: list,
               strings: strings,
             ),
-            child: Text(strings.clearCommand),
+            label: strings.clearCommand,
           ),
         ],
       ],
@@ -176,12 +182,12 @@ class CruxRecentTile extends StatelessWidget {
         style: TextStyle(color: muted),
       ),
       onTap: onOpen,
-      trailing: IconButton(
+      trailing: CruxIconButton(
         key: const ValueKey('cruxRecentRemove'),
-        icon: const Icon(Icons.close, size: 16),
+        icon: const Icon(Icons.close),
+        iconSize: 16,
         tooltip: strings.removeTooltip,
         color: muted,
-        visualDensity: VisualDensity.compact,
         onPressed: onRemove,
       ),
     );

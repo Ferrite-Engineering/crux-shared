@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- The shared surfaces draw the owned controls: the toast's action is a dense tertiary `CruxButton` and its close a 24 px `CruxIconButton`; the reload prompt's Ignore and Reload are tertiary `CruxButton`s; `CruxSearchDialog`'s query field is a `CruxTextField` and `CruxSearchResultTile` is a `CruxListRow` with a `CruxChip` for the kind, the keyboard highlight drawn as the row's selected state. `kCruxSearchDialogRowExtent` is 40, the two-line row height.
+
 - **New: `CruxTextField` and `CruxTextFormField`, the owned text field.** An
   owned frame and focus ring around Material's `TextField` with a collapsed
   decoration, so IME composition, the selection toolbar, undo

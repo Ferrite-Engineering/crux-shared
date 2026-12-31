@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_keybindings/src/shortcut_label.dart';
 import 'package:crux_keybindings/src/widgets/key_binding_editor_metrics.dart';
 import 'package:crux_material/crux_material.dart';
@@ -343,14 +344,12 @@ class _RowIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
+    // The square is the [target] touch floor; the glyph keeps [iconSize].
+    return CruxIconButton(
       icon: Icon(icon),
       iconSize: iconSize,
       tooltip: tooltip,
-      // No VisualDensity.compact: it would shrink the hit area below the
-      // [target] touch floor. The constraints govern the minimum size.
-      constraints: BoxConstraints(minWidth: target, minHeight: target),
-      padding: EdgeInsets.zero,
+      size: target,
       onPressed: onPressed,
     );
   }

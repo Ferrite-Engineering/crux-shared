@@ -3,7 +3,8 @@
 
 import 'dart:math' as math;
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show showCruxDialog;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxIconButton, showCruxDialog;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_settings_master_detail.dart';
 
@@ -153,7 +154,7 @@ class _CruxSettingsDialogShell extends StatelessWidget {
                       child: Text(title, style: theme.textTheme.titleLarge),
                     ),
                     const Spacer(),
-                    IconButton(
+                    CruxIconButton(
                       key: const ValueKey('cruxSettingsClose'),
                       icon: const Icon(Icons.close),
                       tooltip: closeTooltip,
@@ -197,7 +198,7 @@ class CruxSettingsRouteShell extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
-        leading: IconButton(
+        leading: CruxIconButton(
           icon: const Icon(Icons.arrow_back),
           tooltip: closeTooltip,
           onPressed: () => Navigator.of(context).pop(),

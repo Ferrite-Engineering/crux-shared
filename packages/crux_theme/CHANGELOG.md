@@ -1,5 +1,7 @@
 ## Unreleased
 
+- The token editor's reset button is a `CruxIconButton`, the colour picker's hex field a `CruxTextField` named by its row label, and the theme pack browser's Import, Export, Activate and Uninstall are `CruxButton`s.
+
 - **`cruxHighContrastColorScheme`: one high-contrast scheme for every
   product.** The products built high contrast two ways: Material 3's
   maximum-contrast scheme (`ColorScheme.fromSeed` at `contrastLevel: 1`), or

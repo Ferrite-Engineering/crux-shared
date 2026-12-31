@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:crux_telemetry/src/crux_telemetry_strings.dart';
@@ -263,11 +265,12 @@ class _DisclosureContent extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: target),
-              child: TextButton.icon(
+              child: CruxButton(
                 key: const Key('telemetryConsentLearnMoreButton'),
+                variant: CruxButtonVariant.tertiary,
                 onPressed: onLearnMore,
-                icon: Icon(Icons.open_in_new, size: metrics.iconSize),
-                label: Text(strings.learnMore),
+                icon: Icons.open_in_new,
+                label: strings.learnMore,
               ),
             ),
           ),
@@ -287,10 +290,11 @@ class _DisclosureContent extends StatelessWidget {
           const SizedBox(height: 12),
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: target),
-            child: FilledButton(
+            child: CruxButton(
               key: const Key('telemetryConsentContinueButton'),
+              variant: CruxButtonVariant.primary,
               onPressed: onContinue,
-              child: Text(strings.consentContinue),
+              label: strings.consentContinue,
             ),
           ),
         ],

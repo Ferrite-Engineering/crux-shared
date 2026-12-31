@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- The editor's Import, Export and Reset all are `CruxButton`s, and a row's edit, reset and unbind buttons are `CruxIconButton`s at the touch-target size.
+
 - **XQuartz letters.** Over `ssh -Y` from a Mac, pressing O reported the S
   key, so Ctrl+O ran a Ctrl+S shortcut (and `]`, 1, 2, V and B reported A,
   E, R, 8 and 0). `installLinuxKeyEventRepair()` now reads the X server once

@@ -5,6 +5,8 @@ import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
     show
+        CruxButton,
+        CruxButtonVariant,
         CruxDialog,
         CruxDialogAction,
         CruxDialogActionRole,
@@ -352,10 +354,11 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
           alignment: WrapAlignment.end,
           children: [
             if (widget.onPickCredentialFile != null)
-              TextButton.icon(
+              CruxButton(
+                variant: CruxButtonVariant.tertiary,
                 onPressed: status.busy ? null : _pickFile,
-                icon: const Icon(Icons.folder_open_outlined),
-                label: Text(_s.licenseChooseFileButton),
+                icon: Icons.folder_open_outlined,
+                label: _s.licenseChooseFileButton,
               ),
             FilledButton(
               onPressed: status.busy ? null : () => _activate(actions),
@@ -376,20 +379,22 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
             child: Wrap(
               spacing: 4,
               children: [
-                TextButton(
+                CruxButton(
+                  variant: CruxButtonVariant.tertiary,
                   onPressed: status.busy
                       ? null
                       : () => _run(actions.openPurchasePage),
-                  child: Text(_s.licenseBuyButton),
+                  label: _s.licenseBuyButton,
                 ),
                 if (status.hasCredential &&
                     actions.supportsManageLink &&
                     !selfIssued)
-                  TextButton(
+                  CruxButton(
+                    variant: CruxButtonVariant.tertiary,
                     onPressed: status.busy
                         ? null
                         : () => _run(actions.openManagePage),
-                    child: Text(_s.licenseManageButton),
+                    label: _s.licenseManageButton,
                   ),
               ],
             ),
@@ -462,7 +467,6 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
     required bool managed,
     required bool selfIssued,
   }) {
-    final theme = Theme.of(context);
     final machine = status.machineLabel;
     if (selfIssued) {
       return CruxSettingsSectionCard(
@@ -496,22 +500,21 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
           runSpacing: 8,
           alignment: WrapAlignment.end,
           children: [
-            TextButton.icon(
+            CruxButton(
+              variant: CruxButtonVariant.tertiary,
               onPressed: status.busy ? null : () => _run(actions.refresh),
-              icon: const Icon(Icons.refresh),
-              label: Text(_s.licenseRefreshButton),
+              icon: Icons.refresh,
+              label: _s.licenseRefreshButton,
             ),
             // Deactivation is the organization's to perform, not the
             // engineer's — releasing the seat of a machine the org licensed
             // would leave it unlicensed with no way to fix it from here.
             // Refresh stays: it is read-only and it is what support asks for.
             if (actions.supportsDeactivation && !managed)
-              TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                ),
+              CruxButton(
+                variant: CruxButtonVariant.destructive,
                 onPressed: status.busy ? null : () => _deactivate(actions),
-                child: Text(_s.licenseDeactivateButton),
+                label: _s.licenseDeactivateButton,
               ),
           ],
         ),
@@ -580,12 +583,12 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
         const SizedBox(height: 12),
         Align(
           alignment: AlignmentDirectional.centerEnd,
-          child: FilledButton.tonalIcon(
+          child: CruxButton(
             onPressed: status.busy
                 ? null
                 : () => _run(actions.openEducationalRequestPage),
-            icon: const Icon(Icons.open_in_new),
-            label: Text(_s.licenseEduOpenRequestPageButton),
+            icon: Icons.open_in_new,
+            label: _s.licenseEduOpenRequestPageButton,
           ),
         ),
       ],
@@ -615,15 +618,17 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
           runSpacing: 8,
           alignment: WrapAlignment.end,
           children: [
-            TextButton.icon(
+            CruxButton(
+              variant: CruxButtonVariant.tertiary,
               onPressed: status.busy ? null : () => _exportRequest(actions),
-              icon: const Icon(Icons.upload_outlined),
-              label: Text(_s.licenseExportRequestButton),
+              icon: Icons.upload_outlined,
+              label: _s.licenseExportRequestButton,
             ),
-            TextButton.icon(
+            CruxButton(
+              variant: CruxButtonVariant.tertiary,
               onPressed: status.busy ? null : () => _importToken(actions),
-              icon: const Icon(Icons.download_outlined),
-              label: Text(_s.licenseImportTokenButton),
+              icon: Icons.download_outlined,
+              label: _s.licenseImportTokenButton,
             ),
           ],
         ),

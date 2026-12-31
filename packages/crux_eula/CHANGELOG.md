@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The agreement dialog's Open online, Decline and Accept buttons are `CruxButton`s (tertiary, normal and primary), keeping their keys; the acceptance tick stays a `CheckboxListTile` for now.
+
 - **Export namespace narrowed by 6 symbols.** `CruxEulaAcceptanceStore`, `CruxEulaBlock`, `cruxEulaAcceptanceRequiredProvider`, `cruxEulaAcceptanceStoreProvider`, `kCruxEulaDocument`, `kCruxEulaMinTarget` left the barrel. No product build and no other package referenced them, so none was deprecated first; the declarations are unchanged and stay under `lib/src/`.
 
 - The agreement draws in the Crux Desktop dialog frame (`CruxDialog` with

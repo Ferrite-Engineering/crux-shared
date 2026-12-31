@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:crux_a11y/crux_a11y_testing.dart';
 import 'package:crux_dock/crux_dock.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxDesktopTokens, CruxPanelEmptyState;
+    show CruxButton, CruxDesktopTokens, CruxPanelEmptyState;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
@@ -448,7 +448,7 @@ void main() {
     expect(find.text(notice), findsOneWidget);
     expect(recorder.messages, contains(notice));
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Apply'));
     await tester.pumpAndSettle();
 
     expect(_host(tester).cells['a']!.name, 'alpha2');
@@ -488,7 +488,7 @@ void main() {
     _host(tester).select('b');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(TextButton, 'Revert'));
+    await tester.tap(find.widgetWithText(CruxButton, 'Revert'));
     await tester.pumpAndSettle();
 
     expect(_host(tester).cells['a']!.name, 'alpha');
@@ -524,10 +524,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_host(tester).cells['a']!.name, 'renamed');
-    expect(find.widgetWithText(FilledButton, 'Apply'), findsOneWidget);
+    expect(find.widgetWithText(CruxButton, 'Apply'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Apply'))
+          .widget<CruxButton>(find.widgetWithText(CruxButton, 'Apply'))
           .onPressed,
       isNull,
     );

@@ -357,7 +357,7 @@ void main() {
       await tester.pumpWidget(
         host(peers: [_peer('netcrux', 1)], child: (_, _) => button()),
       );
-      final widget = tester.widget<IconButton>(
+      final widget = tester.widget<CruxIconButton>(
         find.byKey(const ValueKey('crossProbeTo:wavecrux')),
       );
       expect(widget.onPressed, isNull);
@@ -370,7 +370,7 @@ void main() {
       await tester.pumpWidget(
         host(peers: [_peer('wavecrux', 1)], child: (_, _) => button()),
       );
-      final widget = tester.widget<IconButton>(
+      final widget = tester.widget<CruxIconButton>(
         find.byKey(const ValueKey('crossProbeTo:wavecrux')),
       );
       expect(widget.tooltip, 'Open in WaveCrux');

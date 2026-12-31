@@ -4,7 +4,13 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxDialog, showCruxDialog;
+    show
+        CruxButton,
+        CruxButtonVariant,
+        CruxDialog,
+        CruxIconButton,
+        CruxTextField,
+        showCruxDialog;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_projects/crux_projects.dart';
 import 'package:crux_projects_ui/src/crux_projects_ui_strings.dart';
@@ -125,15 +131,11 @@ class _CruxProjectSwitcherDialogState
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: TextField(
+              child: CruxTextField(
                 controller: _searchController,
                 focusNode: _searchFocusNode,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: strings.switcherSearchHint,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
+                leading: const Icon(Icons.search),
+                placeholder: strings.switcherSearchHint,
               ),
             ),
             Flexible(
@@ -291,7 +293,7 @@ class _Header extends StatelessWidget {
             badge!,
           ],
           const Spacer(),
-          IconButton(
+          CruxIconButton(
             tooltip: tooltip,
             icon: const Icon(Icons.close),
             onPressed: onDismiss,
@@ -536,11 +538,12 @@ class _RowAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
-      icon: Icon(icon, size: 16),
-      label: Text(label),
+    return CruxButton(
+      variant: CruxButtonVariant.tertiary,
+      dense: true,
+      icon: icon,
+      label: label,
       onPressed: onPressed,
-      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
     );
   }
 }
@@ -557,11 +560,12 @@ class _Footer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          icon: const Icon(Icons.travel_explore, size: 16),
-          label: Text(label),
+        child: CruxButton(
+          variant: CruxButtonVariant.tertiary,
+          dense: true,
+          icon: Icons.travel_explore,
+          label: label,
           onPressed: onPressed,
-          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
         ),
       ),
     );

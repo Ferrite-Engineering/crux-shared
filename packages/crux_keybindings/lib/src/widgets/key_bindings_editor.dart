@@ -4,7 +4,7 @@
 import 'dart:async';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show confirmCruxDestructiveAction;
+    show CruxButton, CruxButtonVariant, confirmCruxDestructiveAction;
 import 'package:crux_keybindings/src/key_binding.dart';
 import 'package:crux_keybindings/src/key_binding_resolver.dart';
 import 'package:crux_keybindings/src/shortcut_conflicts.dart';
@@ -334,19 +334,20 @@ class _KeyBindingsEditorState<A extends CruxAction>
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.file_upload_outlined),
-                    label: Text(strings.importLabel),
+                  CruxButton(
+                    icon: Icons.file_upload_outlined,
+                    label: strings.importLabel,
                     onPressed: widget.onImport,
                   ),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.file_download_outlined),
-                    label: Text(strings.exportLabel),
+                  CruxButton(
+                    icon: Icons.file_download_outlined,
+                    label: strings.exportLabel,
                     onPressed: widget.onExport,
                   ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.settings_backup_restore),
-                    label: Text(strings.resetAllLabel),
+                  CruxButton(
+                    variant: CruxButtonVariant.tertiary,
+                    icon: Icons.settings_backup_restore,
+                    label: strings.resetAllLabel,
                     onPressed: _confirmResetAll,
                   ),
                 ],

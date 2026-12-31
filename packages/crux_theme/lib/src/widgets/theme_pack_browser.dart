@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show confirmCruxDestructiveAction, showCruxErrorSnack, showCruxInfoSnack;
+    show
+        CruxButton,
+        CruxButtonVariant,
+        confirmCruxDestructiveAction,
+        showCruxErrorSnack,
+        showCruxInfoSnack;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/providers.dart';
 import 'package:crux_theme/src/theme_pack.dart';
@@ -160,15 +165,16 @@ class _ThemePackBrowserState extends ConsumerState<ThemePackBrowser> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton.icon(
+            CruxButton(
+              variant: CruxButtonVariant.primary,
               onPressed: _onImport,
-              icon: const Icon(Icons.file_open),
-              label: Text(widget.strings.importThemePackButtonLabel),
+              icon: Icons.file_open,
+              label: widget.strings.importThemePackButtonLabel,
             ),
-            OutlinedButton.icon(
+            CruxButton(
               onPressed: _onExport,
-              icon: const Icon(Icons.save_alt),
-              label: Text(widget.strings.exportCurrentThemeButtonLabel),
+              icon: Icons.save_alt,
+              label: widget.strings.exportCurrentThemeButtonLabel,
             ),
           ],
         ),
@@ -260,13 +266,15 @@ class _InstalledPackRow extends StatelessWidget {
               ],
             ),
           ),
-          TextButton(
+          CruxButton(
+            variant: CruxButtonVariant.tertiary,
             onPressed: onActivate,
-            child: Text(strings.activatePackButtonLabel),
+            label: strings.activatePackButtonLabel,
           ),
-          TextButton(
+          CruxButton(
+            variant: CruxButtonVariant.tertiary,
             onPressed: onUninstall,
-            child: Text(strings.uninstallPackButtonLabel),
+            label: strings.uninstallPackButtonLabel,
           ),
         ],
       ),

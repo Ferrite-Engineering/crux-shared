@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_projects/crux_projects.dart';
 import 'package:crux_projects_ui/crux_projects_ui.dart';
@@ -54,7 +55,12 @@ void main() {
   Future<void> pressReopen(WidgetTester tester, String name) async {
     final row = find.ancestor(of: find.text(name), matching: find.byType(Row));
     await tester.tap(
-      find.descendant(of: row.first, matching: find.text('Reopen')),
+      find.descendant(
+        of: row.first,
+        matching: find.byWidgetPredicate(
+          (w) => w is CruxButton && w.label == 'Reopen',
+        ),
+      ),
     );
     await tester.pumpAndSettle();
   }

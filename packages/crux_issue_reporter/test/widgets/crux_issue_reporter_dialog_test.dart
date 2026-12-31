@@ -5,7 +5,7 @@ import 'dart:convert';
 
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxCheckbox, CruxDesktopTokens;
+    show CruxButton, CruxButtonVariant, CruxCheckbox, CruxDesktopTokens;
 import 'package:crux_issue_reporter/crux_issue_reporter.dart';
 import 'package:crux_issue_reporter/src/widgets/crux_issue_reporter_dialog.dart';
 import 'package:crux_material/crux_material.dart';
@@ -144,6 +144,11 @@ Future<void> _expandPreview(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The dialog's Submit button, the one primary button in it.
+final Finder _submitButton = find.byWidgetPredicate(
+  (w) => w is CruxButton && w.variant == CruxButtonVariant.primary,
+);
+
 void main() {
   group('layout sweep', () {
     // Phone / tablet / desktop widths, both text directions, both string
@@ -210,7 +215,12 @@ void main() {
     expect(find.text(strings.titleFieldLabel), findsOneWidget);
     expect(find.text(strings.privacyNotice), findsOneWidget);
     expect(find.text(strings.categorySession), findsOneWidget);
-    expect(find.text(strings.submitButton), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CruxButton && w.label == strings.submitButton,
+      ),
+      findsOneWidget,
+    );
     // No English default leaked through where the bundle overrode it.
     expect(
       find.text(const CruxIssueReporterStringsEn().dialogTitle),
@@ -248,7 +258,12 @@ void main() {
         expect(find.text(strings.titleFieldLabel), findsOneWidget);
         expect(
           tester
-              .widget<TextField>(find.byKey(kCruxIssueTitleFieldKey))
+              .widget<TextField>(
+                find.descendant(
+                  of: find.byKey(kCruxIssueTitleFieldKey),
+                  matching: find.byType(TextField),
+                ),
+              )
               .decoration
               ?.labelText,
           isNull,
@@ -572,8 +587,8 @@ void main() {
     );
     await tester.pump();
 
-    // The FilledButton is the Submit action (Cancel is a TextButton).
-    await tester.tap(find.byType(FilledButton));
+    // The primary button is the Submit action (Cancel is a normal one).
+    await tester.tap(_submitButton);
     await tester.pumpAndSettle();
 
     expect(find.byType(CruxIssueReporterDialog), findsNothing);
@@ -615,7 +630,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(_submitButton);
     await tester.pumpAndSettle();
 
     expect(
@@ -651,7 +666,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(_submitButton);
     await tester.pumpAndSettle();
 
     expect(clipboard, contains('## App & Environment'));

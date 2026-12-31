@@ -1,7 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDesktopTokens;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxDesktopTokens;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_license/src/widgets/license_settings_category.dart';
 import 'package:crux_material/crux_material.dart';
@@ -15,6 +16,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// break: that the panel renders with no licence at all, that it is not gated
 /// on having one, and that every rejection reaches the user as a sentence
 /// rather than an enum name or a stack trace.
+/// A [CruxButton] by its label: one with a glyph draws glyph and label as
+/// one run, which `find.text` does not match.
+Finder _cruxButton(String label) =>
+    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
+
 void main() {
   const strings = CruxLicensePanelStringsEn();
 
@@ -443,7 +449,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(host(actions: _RecordingActions()));
-      expect(find.text(strings.licenseChooseFileButton), findsNothing);
+      expect(_cruxButton(strings.licenseChooseFileButton), findsNothing);
 
       await tester.pumpWidget(
         host(
@@ -451,9 +457,9 @@ void main() {
           onPickCredentialFile: (_) async => 'key/from.file',
         ),
       );
-      expect(find.text(strings.licenseChooseFileButton), findsOneWidget);
+      expect(_cruxButton(strings.licenseChooseFileButton), findsOneWidget);
 
-      await tapVisible(tester, find.text(strings.licenseChooseFileButton));
+      await tapVisible(tester, _cruxButton(strings.licenseChooseFileButton));
       expect(
         tester.widget<TextField>(find.byType(TextField).first).controller?.text,
         'key/from.file',
@@ -534,7 +540,7 @@ void main() {
       expect(find.text(strings.licenseEduHandOff), findsOneWidget);
       await tapVisible(
         tester,
-        find.text(strings.licenseEduOpenRequestPageButton),
+        _cruxButton(strings.licenseEduOpenRequestPageButton),
       );
 
       expect(actions.eduPagesOpened, 1);
@@ -550,7 +556,7 @@ void main() {
 
       await tapVisible(
         tester,
-        find.text(strings.licenseEduOpenRequestPageButton),
+        _cruxButton(strings.licenseEduOpenRequestPageButton),
       );
       await tester.pump();
 
@@ -582,7 +588,7 @@ void main() {
         host(status: licensed, actions: _RecordingActions()),
       );
 
-      await tapVisible(tester, find.text(strings.licenseExportRequestButton));
+      await tapVisible(tester, _cruxButton(strings.licenseExportRequestButton));
       expect(find.text(strings.licenseExportRequestTitle), findsOneWidget);
       expect(find.text('request-blob'), findsOneWidget);
 
@@ -623,7 +629,7 @@ void main() {
       await tester.pumpWidget(
         host(status: licensed, actions: _RecordingActions()),
       );
-      await tapVisible(tester, find.text(strings.licenseExportRequestButton));
+      await tapVisible(tester, _cruxButton(strings.licenseExportRequestButton));
       await tapVisible(tester, find.text(strings.licenseCloseAction));
       expect(find.text(strings.licenseExportRequestTitle), findsNothing);
     });
@@ -632,7 +638,7 @@ void main() {
       final actions = _RecordingActions();
       await tester.pumpWidget(host(status: licensed, actions: actions));
 
-      await tapVisible(tester, find.text(strings.licenseImportTokenButton));
+      await tapVisible(tester, _cruxButton(strings.licenseImportTokenButton));
       expect(find.text(strings.licenseErrorMalformed), findsOneWidget);
     });
 
@@ -643,7 +649,7 @@ void main() {
       await tester.pumpWidget(host(status: licensed, actions: actions));
 
       await tester.enterText(find.byType(TextField).first, 'a-licence-file');
-      await tapVisible(tester, find.text(strings.licenseImportTokenButton));
+      await tapVisible(tester, _cruxButton(strings.licenseImportTokenButton));
 
       expect(find.text(strings.licenseActivatedMessage), findsOneWidget);
     });
@@ -827,7 +833,7 @@ void main() {
         ),
       );
 
-      await tapVisible(tester, find.text(strings.licenseRefreshButton));
+      await tapVisible(tester, _cruxButton(strings.licenseRefreshButton));
       expect(actions.refreshed, 1);
     });
 

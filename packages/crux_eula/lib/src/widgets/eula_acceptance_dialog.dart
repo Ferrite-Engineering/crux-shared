@@ -5,7 +5,8 @@ import 'package:crux_a11y/crux_a11y.dart';
 import 'package:crux_eula/src/crux_eula_strings.dart';
 import 'package:crux_eula/src/eula_document.dart';
 import 'package:crux_eula/src/widgets/eula_metrics.dart';
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxDialog;
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant, CruxDialog;
 import 'package:crux_material/crux_material.dart';
 
 /// The first-launch licence agreement — shown until the user accepts it.
@@ -283,11 +284,12 @@ class _AcceptanceContent extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: target),
-                child: TextButton.icon(
+                child: CruxButton(
                   key: const Key('cruxEulaOpenOnlineButton'),
+                  variant: CruxButtonVariant.tertiary,
                   onPressed: onOpenOnline,
-                  icon: Icon(Icons.open_in_new, size: metrics.iconSize),
-                  label: Text(strings.openOnline),
+                  icon: Icons.open_in_new,
+                  label: strings.openOnline,
                 ),
               ),
             ),
@@ -329,21 +331,22 @@ class _AcceptanceContent extends StatelessWidget {
               if (onDecline != null)
                 ConstrainedBox(
                   constraints: BoxConstraints(minHeight: target),
-                  child: TextButton(
+                  child: CruxButton(
                     key: const Key('cruxEulaDeclineButton'),
                     onPressed: onDecline,
-                    child: Text(strings.declineButton),
+                    label: strings.declineButton,
                   ),
                 ),
               ConstrainedBox(
                 constraints: BoxConstraints(minHeight: target),
-                child: FilledButton(
+                child: CruxButton(
                   key: const Key('cruxEulaAcceptButton'),
+                  variant: CruxButtonVariant.primary,
                   // Disabled until the checkbox is ticked. This is the whole
                   // reason the checkbox exists; wiring Accept to fire
                   // regardless would leave a tick that means nothing.
                   onPressed: accepted ? onAccept : null,
-                  child: Text(strings.acceptButton),
+                  label: strings.acceptButton,
                 ),
               ),
             ],

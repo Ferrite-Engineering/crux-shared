@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_keybindings/crux_keybindings.dart'
     show formatShortcutLabel;
 import 'package:crux_material/crux_material.dart';
@@ -159,6 +160,8 @@ class CruxToolbarOverflowMenu<A extends Object> extends StatelessWidget {
               child: _GroupHeading(label: group.label),
             ),
             for (final action in group.actions)
+              // crux-desktop: phone-only, the sheet is the phone presentation,
+              // whose rows keep the Material touch height
               ListTile(
                 key: ValueKey<A>(action),
                 dense: true,
@@ -177,18 +180,14 @@ class CruxToolbarOverflowMenu<A extends Object> extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: metrics.buttonSize,
-    height: metrics.buttonSize,
-    child: IconButton(
-      color: CruxChromeColors.of(context)?.toolbarIcon,
-      // The suite's visible overflow is the horizontal "⋯", never "⋮".
-      icon: Icon(Icons.more_horiz, size: metrics.iconSize),
-      tooltip: tooltip,
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-      onPressed: _nonEmpty.isEmpty ? null : () => _open(context),
-    ),
+  Widget build(BuildContext context) => CruxIconButton(
+    size: metrics.buttonSize,
+    color: CruxChromeColors.of(context)?.toolbarIcon,
+    // The suite's visible overflow is the horizontal "⋯", never "⋮".
+    icon: const Icon(Icons.more_horiz),
+    iconSize: metrics.iconSize,
+    tooltip: tooltip,
+    onPressed: _nonEmpty.isEmpty ? null : () => _open(context),
   );
 }
 

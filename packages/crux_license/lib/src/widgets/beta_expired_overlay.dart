@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_a11y/crux_a11y.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxButtonVariant;
 import 'package:crux_license/src/widgets/beta_expiry_banner.dart';
 import 'package:crux_material/crux_material.dart';
 
@@ -167,21 +169,23 @@ class CruxBetaExpiredOverlay extends StatelessWidget {
                           const SizedBox(height: 24),
                           SizedBox(
                             height: sizing.touchTarget,
-                            child: FilledButton.icon(
+                            child: CruxButton(
                               key: downloadButtonKey,
+                              variant: CruxButtonVariant.primary,
                               autofocus: true,
                               onPressed: onDownload,
-                              icon: const Icon(Icons.download_outlined),
-                              label: Text(strings.downloadLabel),
+                              icon: Icons.download_outlined,
+                              label: strings.downloadLabel,
                             ),
                           ),
                           const SizedBox(height: 12),
                           SizedBox(
                             height: sizing.touchTarget,
-                            child: TextButton(
+                            child: CruxButton(
                               key: quitButtonKey,
+                              variant: CruxButtonVariant.tertiary,
                               onPressed: onQuit,
-                              child: Text(strings.quitLabel),
+                              label: strings.quitLabel,
                             ),
                           ),
                         ],

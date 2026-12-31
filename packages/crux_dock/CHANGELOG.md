@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `CruxInspectorApplyBar` draws Revert as a normal `CruxButton` and Apply as a primary one, in place of Material's `TextButton` and `FilledButton`. The dock's own action buttons stay Material for now: their tooltips are optional in the public API and `CruxIconButton` requires a name.
+
 - Under high contrast the tab strip's drop cue is a 2 px outline round the
   strip, and the strip keeps its own fill. The high-contrast scheme's primary
   container is light on dark and dark on light, so the tab labels fell to

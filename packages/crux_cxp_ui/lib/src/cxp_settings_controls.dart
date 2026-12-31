@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxTextField;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart'
     show CruxFormRow, CruxFormSection;
@@ -176,16 +177,12 @@ class _CruxCxpSettingsControlsState extends State<CruxCxpSettingsControls> {
           help: strings.portHelp,
           child: SizedBox(
             width: 160,
-            child: TextField(
+            child: CruxTextField(
               key: const ValueKey('cxpSettingsPort'),
               controller: _portController,
               enabled: enabled,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                isDense: true,
-                errorText: _portError,
-                errorMaxLines: 3,
-              ),
+              errorText: _portError,
               onSubmitted: _submitPort,
             ),
           ),

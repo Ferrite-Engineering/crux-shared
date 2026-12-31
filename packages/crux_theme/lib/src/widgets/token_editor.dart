@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/src/crux_color_theme.dart';
 import 'package:crux_theme/src/providers.dart';
@@ -97,7 +98,7 @@ class TokenEditor extends ConsumerWidget {
               });
             },
           ),
-          IconButton(
+          CruxIconButton(
             tooltip: strings.resetTokenToDefaultTooltip,
             icon: const Icon(Icons.refresh),
             onPressed: hasOverride

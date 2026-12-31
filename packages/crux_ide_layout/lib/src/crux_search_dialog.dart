@@ -3,6 +3,9 @@
 
 import 'dart:async';
 
+import 'package:crux_ide_layout/src/crux_chip.dart';
+import 'package:crux_ide_layout/src/crux_list_row.dart';
+import 'package:crux_ide_layout/src/crux_text_field.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 
@@ -12,8 +15,8 @@ const Size kCruxSearchDialogSize = Size(560, 480);
 /// Uniform result-row height inside a [CruxSearchDialog]. A fixed extent
 /// lets arrow-key navigation scroll the highlighted row into view with
 /// exact arithmetic instead of a per-row key lookup; a dense two-line
-/// [ListTile] fits inside it.
-const double kCruxSearchDialogRowExtent = 64;
+/// [CruxSearchResultTile], a two-line [CruxListRow], fills it.
+const double kCruxSearchDialogRowExtent = 40;
 
 /// Per-keystroke debounce for [CruxSearchDialog]. Host searches typically
 /// walk a whole model synchronously, so running one on every keystroke
@@ -89,7 +92,7 @@ class CruxSearchDialog<T> extends StatefulWidget {
   final Widget Function(BuildContext context, VoidCallback refresh)?
   headerBuilder;
 
-  /// Optional key for the query [TextField] so hosts keep stable test keys.
+  /// Optional key for the query [CruxTextField] so hosts keep stable test keys.
   final Key? fieldKey;
 
   @override
@@ -233,16 +236,12 @@ class _CruxSearchDialogState<T> extends State<CruxSearchDialog<T>> {
                   widget.headerBuilder!(context, _refresh),
                   const SizedBox(height: 8),
                 ],
-                TextField(
+                CruxTextField(
                   key: widget.fieldKey,
                   controller: _controller,
                   autofocus: true,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    hintText: widget.hintText,
-                    border: const OutlineInputBorder(),
-                  ),
+                  leading: const Icon(Icons.search),
+                  placeholder: widget.hintText,
                   onChanged: _onQueryChanged,
                 ),
                 const SizedBox(height: 8),
@@ -294,9 +293,9 @@ class _NoResultsView extends StatelessWidget {
   }
 }
 
-/// The canonical [CruxSearchDialog] result row: a dense [ListTile] with the
-/// keyboard highlight rendered as a `secondaryContainer` tint so the Enter
-/// target is unambiguous without a pointer.
+/// The canonical [CruxSearchDialog] result row: a [CruxListRow] whose
+/// keyboard highlight is the row's selected state, so the Enter target is
+/// unambiguous without a pointer.
 ///
 /// [trailingChipLabel], when set, renders the compact kind chip
 /// (Instance / Cell / Net / Test / …) all suite search dialogs use.
@@ -332,31 +331,14 @@ class CruxSearchResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      dense: true,
+    return CruxListRow(
       selected: highlighted,
-      selectedTileColor: theme.colorScheme.secondaryContainer,
-      selectedColor: theme.colorScheme.onSecondaryContainer,
       leading: leading,
-      title: Text(title, overflow: TextOverflow.ellipsis),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle!,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: trailingChipLabel == null
           ? null
-          : Chip(
-              label: Text(trailingChipLabel!),
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              labelPadding: const EdgeInsets.symmetric(horizontal: 6),
-            ),
+          : CruxChip(label: trailingChipLabel!),
       onTap: onTap,
     );
   }

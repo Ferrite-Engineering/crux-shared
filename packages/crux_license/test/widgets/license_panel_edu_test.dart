@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// a Keygen licence (releasing this machine's seat, the subscription page,
 /// the check-in) have nothing to act on and are not offered. What the user
 /// needs to read is: EDU, the address it was issued to, and when it ends.
+/// A [CruxButton] by its label: one with a glyph draws glyph and label as
+/// one run, which `find.text` does not match.
+Finder _cruxButton(String label) =>
+    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
+
 void main() {
   const strings = CruxLicensePanelStringsEn();
 
@@ -98,7 +104,7 @@ void main() {
 
     expect(find.text(strings.licenseDeactivateButton), findsNothing);
     expect(find.text(strings.licenseManageButton), findsNothing);
-    expect(find.text(strings.licenseRefreshButton), findsNothing);
+    expect(_cruxButton(strings.licenseRefreshButton), findsNothing);
     expect(find.text(strings.licenseMachineSectionTitle), findsNothing);
     expect(
       find.text(strings.licenseNeverChecked),
@@ -132,7 +138,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(strings.licenseDeactivateButton), findsNothing);
-    expect(find.text(strings.licenseRefreshButton), findsNothing);
+    expect(_cruxButton(strings.licenseRefreshButton), findsNothing);
   });
 
   testWidgets('a Keygen EDU licence keeps its machine controls', (
@@ -150,7 +156,7 @@ void main() {
 
     expect(find.text(strings.licenseDeactivateButton), findsOneWidget);
     expect(find.text(strings.licenseManageButton), findsOneWidget);
-    expect(find.text(strings.licenseRefreshButton), findsOneWidget);
+    expect(_cruxButton(strings.licenseRefreshButton), findsOneWidget);
   });
 }
 

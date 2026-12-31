@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_theme/crux_theme.dart';
 import 'package:crux_theme/src/widgets/token_editor.dart';
@@ -95,8 +96,8 @@ void main() {
           ),
         ),
       );
-      final iconButton = tester.widget<IconButton>(
-        find.byType(IconButton),
+      final iconButton = tester.widget<CruxIconButton>(
+        find.byType(CruxIconButton),
       );
       expect(iconButton.onPressed, isNull);
     });
@@ -121,10 +122,12 @@ void main() {
           ),
         ),
       );
-      final beforeIcon = tester.widget<IconButton>(find.byType(IconButton));
+      final beforeIcon = tester.widget<CruxIconButton>(
+        find.byType(CruxIconButton),
+      );
       expect(beforeIcon.onPressed, isNotNull);
 
-      await tester.tap(find.byType(IconButton));
+      await tester.tap(find.byType(CruxIconButton));
       await tester.pump();
 
       final theme = container.read(cruxColorThemeProvider);

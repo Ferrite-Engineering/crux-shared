@@ -1,6 +1,7 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxIconButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/src/crux_settings_category.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -460,7 +461,7 @@ class _DetailBackBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 4, 16, 4),
       child: Row(
         children: [
-          IconButton(
+          CruxIconButton(
             icon: const Icon(Icons.arrow_back),
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onPressed: onBack,
