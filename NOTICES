@@ -285,7 +285,7 @@ Components and versions:
   - cli_launcher                               0.3.5
   - file_picker                                12.0.0-beta.7
   - flutter_riverpod                           3.5.0
-  - panes                                      1.6.0
+  - panes                                      1.5.0
   - petitparser                                7.4.0
   - riverpod                                   3.5.0
   - screen_retriever                           0.2.2

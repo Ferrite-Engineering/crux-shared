@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- `panes` is held below 1.6.0. Its `PaneFlex` hit-tests a resizer before the panes beside it, so the 12 px hit area this package's theme passes in takes clicks meant for the content next to every divider (a right-click just inside WaveCrux's Values dock no longer opened the row's menu). The cap lifts once the hit area, or the new behaviour, is decided here for every product.
+
 - The shared surfaces draw the owned controls: the toast's action is a dense tertiary `CruxButton` and its close a 24 px `CruxIconButton`; the reload prompt's Ignore and Reload are tertiary `CruxButton`s; `CruxSearchDialog`'s query field is a `CruxTextField` and `CruxSearchResultTile` is a `CruxListRow` with a `CruxChip` for the kind, the keyboard highlight drawn as the row's selected state; the dialog body keeps explicit child nodes, so a header control such as a help link stays its own semantics node rather than merging with the title. `kCruxSearchDialogRowExtent` is 40, the two-line row height.
 
 - **New: `CruxTextField` and `CruxTextFormField`, the owned text field.** An

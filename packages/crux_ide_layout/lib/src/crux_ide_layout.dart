@@ -15,9 +15,10 @@ import 'package:panes/panes.dart';
 // `Resizer` is not exported, and the traversal policy below has to recognise
 // it. The guard test pins the behaviour, so a `panes` upgrade that moves the
 // class fails there rather than silently restoring the bare "text" stops.
-// `panes` 1.6.0 exports it from panes.dart; the src import keeps older locks
-// resolving.
-// ignore: implementation_imports, unnecessary_import
+// `panes` 1.6.0 exports it from panes.dart, but the pubspec holds panes below
+// 1.6.0; lifting that cap makes this import unnecessary (add
+// `unnecessary_import` here, or drop the line, in the same change).
+// ignore: implementation_imports
 import 'package:panes/src/resizer.dart' show Resizer;
 
 /// `panes`' own show/hide + resize animation duration, re-declared here so a
