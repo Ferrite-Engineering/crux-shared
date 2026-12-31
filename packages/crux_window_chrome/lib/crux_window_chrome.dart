@@ -33,7 +33,10 @@
 ///   window-geometry persistence. Each product keeps the geometry in its own
 ///   workspace document's `extras`, peeks it before the first frame, and
 ///   records it (debounced, and once more on close) through
-///   `buildWindowGeometryPersister`. macOS uses each runner's frame autosave.
+///   `buildWindowGeometryPersister`, whose decisions are
+///   `WindowGeometryRecorder`'s. A product's own Quit awaits
+///   `saveWindowGeometryBeforeQuit` before `cruxExit`. macOS uses each
+///   runner's frame autosave.
 /// - `requestUserAttention` / `WindowAttentionRequester` — the portable
 ///   request-attention primitive (dock bounce / taskbar flash / Wayland
 ///   urgency) the CXP inbound hook calls; never steals focus, gracefully
@@ -58,3 +61,4 @@ export 'src/window_chrome.dart' hide buildWindowTitleBar;
 export 'src/window_chrome_bootstrap.dart';
 export 'src/window_chrome_platform.dart';
 export 'src/window_foreground.dart' hide windowForegroundChannel;
+export 'src/window_geometry_recorder.dart';

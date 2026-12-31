@@ -6,7 +6,6 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/crux_window_chrome.dart';
-import 'package:crux_window_chrome/src/window_geometry_recorder.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,7 +77,9 @@ void main() {
       expect(writes, hasLength(1));
     });
 
-    testWidgets('identical geometry is not written twice', (tester) async {
+    testWidgets('identical geometry is not written twice by the debounce', (
+      tester,
+    ) async {
       final window = _FakeWindow();
       final writes = <WindowBounds>[];
       final recorder = WindowGeometryRecorder(
@@ -91,8 +92,23 @@ void main() {
       await tester.pump(kWindowGeometryDebounce);
       recorder.schedule();
       await tester.pump(kWindowGeometryDebounce);
-      await recorder.flush();
       expect(writes, hasLength(1));
+    });
+
+    testWidgets('flush writes identical geometry again, for a host whose '
+        'stored copy was replaced since', (tester) async {
+      final window = _FakeWindow();
+      final writes = <WindowBounds>[];
+      final recorder = WindowGeometryRecorder(
+        read: window.read,
+        write: (b) async => writes.add(b),
+      );
+      addTearDown(recorder.dispose);
+
+      recorder.schedule();
+      await tester.pump(kWindowGeometryDebounce);
+      await recorder.flush();
+      expect(writes, [window.bounds, window.bounds]);
     });
 
     testWidgets('flush writes at once and cancels the pending write', (
@@ -274,6 +290,73 @@ void main() {
       expect(writes, isEmpty);
       expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit);
       expect(writes, isEmpty);
+      await saveWindowGeometryBeforeQuit();
+      expect(writes, isEmpty);
+    });
+  });
+
+  group('saveWindowGeometryBeforeQuit', () {
+    testWidgets('a Quit (no exit request) writes the current geometry, then '
+        'runs onClose', (tester) async {
+      final window = _FakeWindow();
+      final log = <String>[];
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          readBounds: window.read,
+          onChanged: (b) async => log.add('write ${b.width}x${b.height}'),
+          onClose: () async => log.add('close'),
+          child: const SizedBox.shrink(),
+        ),
+      );
+
+      // A resize less than the debounce before Ctrl+Q.
+      window.bounds = const WindowBounds(width: 1100, height: 700);
+      await _windowEvent(tester, 'resize');
+      await tester.pump(const Duration(milliseconds: 10));
+
+      await saveWindowGeometryBeforeQuit();
+      expect(log, ['write 1100.0x700.0', 'close']);
+      await tester.pump(kWindowGeometryDebounce * 2);
+      expect(log, hasLength(2), reason: 'the debounced write was cancelled');
+    });
+
+    testWidgets('completes at once with no persister mounted', (tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await saveWindowGeometryBeforeQuit();
+    });
+
+    testWidgets('a save that hangs is cut off at closeTimeout', (tester) async {
+      final window = _FakeWindow();
+      final never = Completer<void>();
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          readBounds: window.read,
+          onChanged: (_) async {},
+          onClose: () => never.future,
+          closeTimeout: const Duration(milliseconds: 200),
+          child: const SizedBox.shrink(),
+        ),
+      );
+
+      var done = false;
+      unawaited(saveWindowGeometryBeforeQuit().then((_) => done = true));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(done, isFalse);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(done, isTrue);
+    });
+
+    testWidgets('a failing save never throws to the Quit', (tester) async {
+      final window = _FakeWindow();
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          readBounds: window.read,
+          onChanged: (_) async => throw StateError('disk'),
+          onClose: () async => throw StateError('disk'),
+          child: const SizedBox.shrink(),
+        ),
+      );
+      await saveWindowGeometryBeforeQuit();
     });
   });
 }

@@ -30,6 +30,8 @@ frameless window loses.
 | `buildWindowFrame(child)` | Wraps the app in `VirtualWindowFrame`. |
 | `initDesktopWindowChrome({restoreFrom})` | The `bootstrap()` step: does nothing on macOS, web and mobile (returns false); on Windows and Linux reads the saved geometry with `restoreFrom` and calls `initWindowChrome(restore: ...)`. A null `restoreFrom` (a `--reset` launch) or one that fails opens at the default, centred. |
 | `buildWindowGeometryPersister({child, onChanged, onClose})` | Debounced, de-duplicated in-session geometry persist, plus one immediate write when the app is asked to exit (a window close on Windows and Linux), followed by `onClose`, where the host makes the save durable. Bounded by `closeTimeout`; never cancels the exit. |
+| `saveWindowGeometryBeforeQuit()` | The persister's close-time write, for a product's own Quit: await it just before `cruxExit`, which sends no exit request. Bounded by each persister's `closeTimeout`, never throws, and completes at once where no persister is mounted. |
+| `WindowGeometryRecorder` | The persister's decisions (debounce, de-duplication, the forced close-time write), pure Dart, for tests that drive a product's store the way the persister does. |
 | `readCurrentWindowBounds()` | One-shot geometry read (e.g. a quit-time flush). |
 | `peekPersistedWindowBounds({directoryFactory, fileName})` | Side-effect-free read of the saved geometry from the host's own workspace document (`extras.windowBounds`) before the first frame. Null on any failure. |
 | `extrasWithWindowBounds` / `windowBoundsFromExtras` / `kWindowBoundsExtrasKey` | Write and read the geometry in a workspace `extras` map, so every product stores it the same way in its own document. |
@@ -142,7 +144,15 @@ if (useCustomWindowChrome) {
     child: buildWindowFrame(app),
   );
 }
+// …and in the product's Quit action:
+unawaited(saveWindowGeometryBeforeQuit().whenComplete(cruxExit));
 ```
+
+A product with a "restore tabs on launch" preference writes the geometry
+with `crux_workspace`'s `mutateAmbient` and lists `kWindowBoundsExtrasKey`
+in `extrasKeptWhenNotRestoring`, so a launch that keeps the previous session
+on disk neither replaces it on a resize nor drops the geometry at the first
+real change.
 
 The geometry goes into the product's own workspace document, in its own
 application-support directory, so no product reads another's bounds. The

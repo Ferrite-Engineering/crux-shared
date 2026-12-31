@@ -64,6 +64,15 @@ class WindowBounds
 interface abstract class WindowForegroundHandoff
   takeForeground(String activationToken) -> Future<bool>
   yieldForegroundTo(int processId) -> Future<String?>
+class WindowGeometryRecorder
+  WindowGeometryRecorder({Duration debounce, required Future<WindowBounds?> Function() read, required Future<void> Function(WindowBounds) write})
+  dispose() -> void
+  final debounce: Duration
+  final read: Future<WindowBounds?> Function()
+  final write: Future<void> Function(WindowBounds)
+  flush() -> Future<void>
+  get hasPendingWrite -> bool
+  schedule() -> void
 buildWindowChrome({required Widget child, required Widget logo, required Widget menuBar}) -> Widget
 buildWindowFrame(Widget child) -> Widget
 buildWindowGeometryPersister({Duration closeTimeout, Duration debounce, Future<WindowBounds?> Function()? readBounds, Future<void> Function()? onClose, required Future<void> Function(WindowBounds) onChanged, required Widget child}) -> Widget
@@ -71,11 +80,13 @@ extrasWithWindowBounds(Map<String, Object?> extras, WindowBounds bounds) -> Map<
 initDesktopWindowChrome({Future<WindowBounds?> Function()? restoreFrom, Future<void> Function({WindowBounds? restore})? initChrome}) -> Future<bool>
 initWindowChrome({WindowBounds? restore}) -> Future<void>
 get kWindowBoundsExtrasKey -> String
+get kWindowGeometryDebounce -> Duration
 get kWorkspaceFileName -> String
 peekPersistedWindowBounds({String fileName, required Future<Directory> Function() directoryFactory}) -> Future<WindowBounds?>
 readCurrentWindowBounds() -> Future<WindowBounds?>
 requestUserAttention({WindowAttentionKind kind}) -> Future<void>
 routeTerminationSignalsThroughExitRequest() -> bool
+saveWindowGeometryBeforeQuit() -> Future<void>
 get useCustomWindowChrome -> bool
 get windowAttentionRequester -> WindowAttentionRequester
 set windowAttentionRequester=(WindowAttentionRequester requester)

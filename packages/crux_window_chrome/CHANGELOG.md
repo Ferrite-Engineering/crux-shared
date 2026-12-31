@@ -13,8 +13,13 @@
   `buildWindowGeometryPersister` gains `onClose` and `closeTimeout`: when the
   app is asked to exit (a window close on Windows and Linux) it writes the
   current geometry at once through `onChanged`, then awaits `onClose`, within
-  `closeTimeout`, and never cancels the exit. The debounce and
-  de-duplication moved into a tested `WindowGeometryRecorder` (not exported).
+  `closeTimeout`, and never cancels the exit. A product's own Quit, which
+  ends the process with `cruxExit` and sends no exit request, awaits the new
+  `saveWindowGeometryBeforeQuit()` for the same write. The debounce and
+  de-duplication moved into `WindowGeometryRecorder`, exported so a product
+  can drive its store through it in tests; its `flush` (the close and Quit
+  write) always writes, even geometry equal to the last write, so a host
+  whose stored copy was replaced or held back since gets it again.
   Existing callers compile unchanged.
 
 - **Windows logoff runs the exit listeners (runner contract).** The README

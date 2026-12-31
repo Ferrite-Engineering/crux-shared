@@ -36,6 +36,9 @@ Widget buildWindowGeometryPersister({
   @visibleForTesting Duration debounce = kWindowGeometryDebounce,
 }) => child;
 
+/// No-op: web mounts no geometry persister. Completes at once.
+Future<void> saveWindowGeometryBeforeQuit() async {}
+
 /// Passthrough: web has no window frame to draw.
 Widget buildWindowFrame(Widget child) => child;
 

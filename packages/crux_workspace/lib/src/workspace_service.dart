@@ -190,6 +190,28 @@ class WorkspaceService<P> {
     }
   }
 
+  /// The document's top-level `extras` map, read without decoding anything
+  /// else and without side effects: no quarantine, no recovery record, no
+  /// write. Null on every failure (no directory, no file, unreadable or
+  /// invalid JSON, no `extras` object).
+  ///
+  /// For a launch that does not restore the session: the notifier carries a
+  /// few ambient entries (`WorkspaceNotifier.extrasKeptWhenNotRestoring`)
+  /// from the kept document into the fresh one, so the first save of the new
+  /// session does not drop them.
+  Future<Map<String, Object?>?> peekExtras() async {
+    try {
+      final file = await _workspaceFile();
+      if (file == null || !file.existsSync()) return null;
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map<String, Object?>) return null;
+      final extras = decoded['extras'];
+      return extras is Map<String, Object?> ? extras : null;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Moves a corrupt [file] aside to `<path>.corrupt-<timestamp>` and records
   /// a [WorkspaceRecovery] for the host to surface. Best-effort: if the move
   /// fails the recovery is still recorded so the user is told what happened.

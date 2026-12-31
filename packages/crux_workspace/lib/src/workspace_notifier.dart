@@ -103,11 +103,23 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
   ///
   /// While this is true, a write the user did not choose as a new session
   /// (an ambient `extras` entry, such as the window geometry recorded on
-  /// every resize) should be skipped: its save would replace the kept
-  /// session with this launch's empty one, and flipping the preference back
-  /// on would no longer bring it back. It turns false at the first change
-  /// the user makes, which is when the document is overwritten anyway.
+  /// every resize) must not save: its save would replace the kept session
+  /// with this launch's empty one, and flipping the preference back on would
+  /// no longer bring it back. [mutateAmbient] holds such a write in memory
+  /// instead. It turns false at the first change the user makes, which is
+  /// when the document is overwritten anyway.
   bool get preservesPreviousSession => !_restoredOnLaunch && !_savedSinceLaunch;
+
+  /// The `extras` keys a launch that does not restore carries over from the
+  /// kept document into its fresh, empty workspace (in memory only; nothing
+  /// is saved until the user changes something).
+  ///
+  /// For ambient, window-level entries that are not part of the session the
+  /// user declined, such as the window geometry. Without this, the first
+  /// change of the new session saves a document without them. Empty by
+  /// default.
+  @protected
+  Set<String> get extrasKeptWhenNotRestoring => const <String>{};
 
   @override
   Future<Workspace<P>> build() async {
@@ -115,7 +127,7 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
     final restore = await shouldRestoreOnLaunch();
     _restoredOnLaunch = restore;
     _savedSinceLaunch = false;
-    final loaded = restore ? await service.load() : Workspace<P>.empty();
+    final loaded = restore ? await service.load() : await _freshWorkspace();
     // The freshly-hydrated document defines the live scope set. Reconciling
     // here matters when the notifier is rebuilt (provider invalidation,
     // hot restart) while the host's container managers survive: without it,
@@ -123,6 +135,21 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
     // served the previous session's scope.
     _reconcileScopes(loaded);
     return loaded;
+  }
+
+  /// The empty workspace a launch that does not restore starts from, with
+  /// the [extrasKeptWhenNotRestoring] entries of the kept document.
+  Future<Workspace<P>> _freshWorkspace() async {
+    final empty = Workspace<P>.empty();
+    final keys = extrasKeptWhenNotRestoring;
+    if (keys.isEmpty) return empty;
+    final previous = await service.peekExtras();
+    if (previous == null) return empty;
+    final kept = <String, Object?>{
+      for (final key in keys)
+        if (previous.containsKey(key)) key: previous[key],
+    };
+    return kept.isEmpty ? empty : empty.copyWith(extras: kept);
   }
 
   // ---------------------------------------------------------------------------
@@ -667,6 +694,28 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>> {
     // Emit AFTER the state update so the host rebuilds against fresh scopes.
     _reconcileScopes(next);
     _scheduleSave(next);
+  }
+
+  /// [mutate] for an ambient change the user did not choose as a new session
+  /// (an `extras` entry such as the window geometry).
+  ///
+  /// Normally the same as [mutate]. While [preservesPreviousSession] holds,
+  /// the new state is installed in memory but **not saved**, so the kept
+  /// session stays on disk; the change reaches the disk with the user's
+  /// first real change, whose save writes the whole in-memory document.
+  @protected
+  Future<void> mutateAmbient(
+    Workspace<P> Function(Workspace<P> current) update,
+  ) async {
+    final current = await future;
+    if (!preservesPreviousSession) {
+      await mutate(update);
+      return;
+    }
+    final next = update(current);
+    if (identical(next, current) || next == current) return;
+    state = AsyncData(next);
+    _reconcileScopes(next);
   }
 
   /// Wholesale document replacement: evicts every scope before installing the

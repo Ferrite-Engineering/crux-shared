@@ -2,10 +2,18 @@
 
 - **New: `WorkspaceNotifier.preservesPreviousSession`.** True while a
   launch whose `shouldRestoreOnLaunch` declined still has the previous
-  session's document on disk (no save scheduled since). A product skips
-  ambient `extras` writes, such as the window geometry recorded on every
-  resize, while it is true, so the kept session is not replaced by an empty
-  one before the user changes anything.
+  session's document on disk (no save scheduled since).
+- **New: `mutateAmbient`, `extrasKeptWhenNotRestoring` and
+  `WorkspaceService.peekExtras`.** For ambient `extras` entries the user did
+  not choose as a session, such as the window geometry recorded on every
+  resize. `mutateAmbient` is `mutate`, except that while
+  `preservesPreviousSession` holds it changes the in-memory document without
+  saving, so the kept session is not replaced; the change reaches the disk
+  with the user's first real change. The keys a subclass lists in
+  `extrasKeptWhenNotRestoring` are carried from the kept document into a
+  non-restoring launch's fresh workspace (in memory), read with the
+  side-effect-free `peekExtras`, so the first save of the new session keeps
+  them.
 
 - **New: `CruxResizablePaneRow`, and `PaneHost`'s split is resizable by
   default.** Two panes now sit either side of a drag-resizable divider (a

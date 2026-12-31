@@ -18,11 +18,14 @@ const Duration kWindowGeometryDebounce = Duration(milliseconds: 600);
 ///   timer; only when the window has been still that long is the geometry
 ///   read and written, so a drag produces one write.
 /// * [flush] records now: it cancels a pending timer and writes the current
-///   geometry at once. The persister calls it when the app is asked to exit,
-///   so a resize made less than [debounce] before closing is not lost.
-/// * A read that returns null or throws writes nothing. Geometry equal to the
-///   last geometry written is not written again. A write that throws is
-///   forgotten, so the same geometry is written again next time.
+///   geometry at once, even when it equals the last geometry written. The
+///   persister calls it when the app closes or quits, so a resize made less
+///   than [debounce] before closing is not lost, and a host whose stored
+///   copy was replaced since the last write (a workspace reset or open, or a
+///   write the host held back) gets the geometry again.
+/// * A read that returns null or throws writes nothing. A debounced write of
+///   geometry equal to the last geometry written is skipped. A write that
+///   throws is forgotten, so the same geometry is written again next time.
 class WindowGeometryRecorder {
   /// Creates a recorder that reads geometry with [read] and stores it with
   /// [write].
@@ -59,12 +62,13 @@ class WindowGeometryRecorder {
   }
 
   /// Records the current geometry now, cancelling any pending debounced
-  /// write. Completes once the host's [write] has completed (or immediately
-  /// when there is nothing new to write).
+  /// write, and writes it even when it equals the last geometry written.
+  /// Completes once the host's [write] has completed (or at once when the
+  /// geometry cannot be read).
   Future<void> flush() async {
     _timer?.cancel();
     _timer = null;
-    await _record();
+    await _record(force: true);
   }
 
   /// Cancels a pending write. Later [schedule] calls do nothing; [flush]
@@ -75,14 +79,14 @@ class WindowGeometryRecorder {
     _timer = null;
   }
 
-  Future<void> _record() async {
+  Future<void> _record({bool force = false}) async {
     final WindowBounds? bounds;
     try {
       bounds = await read();
     } on Object {
       return;
     }
-    if (bounds == null || bounds == _lastWritten) return;
+    if (bounds == null || (!force && bounds == _lastWritten)) return;
     _lastWritten = bounds;
     try {
       await write(bounds);

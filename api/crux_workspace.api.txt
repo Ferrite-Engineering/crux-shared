@@ -358,10 +358,12 @@ class WorkspaceNotifier<P> extends AsyncNotifier<Workspace<P>>
   flushPendingSave() -> Future<void>
   focusOtherPane() -> Future<void>
   get canSplitPaneRight -> bool
+  get extrasKeptWhenNotRestoring -> Set<String>
   get preservesPreviousSession -> bool
   loadFrom(String path) -> Future<Workspace<P>>
   moveTabToPane(TabId tabId, PaneId targetPane) -> Future<void>
   mutate(Workspace<P> Function(Workspace<P>) update) -> Future<void>
+  mutateAmbient(Workspace<P> Function(Workspace<P>) update) -> Future<void>
   openTab({PaneId? paneId, bool dedupe, required P payload, required String displayName}) -> Future<TabId>
   removeScopeReconciler(WorkspaceScopeReconciler reconciler) -> bool
   reorderTab(TabId id, int newIndex) -> Future<void>
@@ -413,6 +415,7 @@ class WorkspaceService<P>
   get fileName -> String
   load() -> Future<Workspace<P>>
   loadFromPath(String path) -> Future<Workspace<P>>
+  peekExtras() -> Future<Map<String, Object?>?>
   save(Workspace<P> workspace) -> Future<void>
   saveToPath(String path, Workspace<P> workspace) -> Future<void>
   sidecarPathFor(String tabId, {String extension}) -> Future<String?>

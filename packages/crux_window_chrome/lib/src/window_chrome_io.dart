@@ -162,6 +162,11 @@ Future<WindowBounds?> readCurrentWindowBounds() async {
 /// slow disk never holds the window open. The persister never cancels the
 /// exit.
 ///
+/// **On Quit.** A product's own Quit (a menu item or Ctrl+Q that ends the
+/// process with `cruxExit`) sends no exit request, so it awaits
+/// [saveWindowGeometryBeforeQuit] first, which runs the same close-time
+/// write.
+///
 /// Mount it only where `useCustomWindowChrome` is true (Windows and Linux);
 /// macOS keeps the native frame's own autosave. [readBounds] and [debounce]
 /// are seams for tests; production passes neither.
@@ -180,6 +185,27 @@ Widget buildWindowGeometryPersister({
   debounce: debounce,
   child: child,
 );
+
+/// The mounted persisters, for [saveWindowGeometryBeforeQuit].
+final Set<_WindowGeometryPersisterState> _mountedPersisters =
+    <_WindowGeometryPersisterState>{};
+
+/// Runs the close-time write of every mounted `buildWindowGeometryPersister`
+/// (the current geometry through its `onChanged`, then its `onClose`), each
+/// bounded by its `closeTimeout`, and completes when all have finished or
+/// timed out. Never throws.
+///
+/// A product calls it from its own Quit, just before `cruxExit`: ending the
+/// process that way sends no exit request, so without it a resize made less
+/// than the debounce (plus the host's save debounce) before Quit is lost.
+/// Completes at once where no persister is mounted (macOS, web, mobile).
+Future<void> saveWindowGeometryBeforeQuit() async {
+  if (_mountedPersisters.isEmpty) return;
+  await Future.wait<void>([
+    for (final persister in _mountedPersisters.toList())
+      persister._saveForExit(),
+  ]);
+}
 
 class _WindowGeometryPersister extends StatefulWidget {
   const _WindowGeometryPersister({
@@ -218,10 +244,12 @@ class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
     super.initState();
     windowManager.addListener(this);
     _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
+    _mountedPersisters.add(this);
   }
 
   @override
   void dispose() {
+    _mountedPersisters.remove(this);
     _recorder.dispose();
     _lifecycle.dispose();
     windowManager.removeListener(this);
@@ -229,6 +257,13 @@ class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
   }
 
   Future<AppExitResponse> _onExitRequested() async {
+    await _saveForExit();
+    return AppExitResponse.exit;
+  }
+
+  /// The close-time write: the current geometry, then the host's `onClose`,
+  /// within `closeTimeout`. Never throws.
+  Future<void> _saveForExit() async {
     final onClose = widget.onClose;
     try {
       await () async {
@@ -238,7 +273,6 @@ class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
     } on Object {
       // Best-effort: a failed or slow save must never block the close.
     }
-    return AppExitResponse.exit;
   }
 
   // Both the continuous (`onWindowResize`) and completed (`onWindowResized`)
