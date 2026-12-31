@@ -240,6 +240,120 @@ random log line
     });
   });
 
+  // The same RTL under the runner's latch warning (`logger -warn "Latch
+  // inferred"` before `proc`, YosysRunRequest.warnOnLatchInference). Every
+  // version must give one diagnostic per latch, at the process that infers
+  // it, and nothing for the logger's own header line.
+  group('YosysDiagnosticParser on the latch-warning transcripts', () {
+    const parser = YosysDiagnosticParser();
+    String fixture(String name) =>
+        File('test/fixtures/check/$name').readAsStringSync();
+
+    test('Yosys 0.52: the logged latch becomes one warning', () {
+      final result = parser.parse(
+        fixture('latch_incomplete_logger_0_52.stderr.txt'),
+      );
+      final latch = result.single;
+      expect(latch.severity, YosysDiagnosticSeverity.warning);
+      expect(
+        latch.message,
+        r"Latch inferred for signal `\latch_incomplete.\q' from process "
+        r"`\latch_incomplete.$proc$latch_incomplete.v:7$1': "
+        r'$auto$proc_dlatch.cc:432:proc_dlatch$15',
+      );
+      // latch_incomplete.v line 7 opens the `always @*`, as without the
+      // logger.
+      expect(latch.filePath, 'latch_incomplete.v');
+      expect(latch.line, 7);
+      expect(latch.column, isNull);
+      expect(latch.rawLine, startsWith('Latch inferred for signal'));
+    });
+
+    test('Yosys 0.70: the repeated latch warning is one diagnostic', () {
+      final plain = parser.parse(fixture('latch_incomplete.stderr.txt'));
+      final logged = parser.parse(
+        fixture('latch_incomplete_logger.stderr.txt'),
+      );
+      // Exactly what the same run gives without the logger.
+      expect(logged, plain);
+      expect(logged.single.filePath, 'latch_incomplete.v');
+      expect(logged.single.line, 7);
+    });
+
+    test('Yosys 0.70: a loop through a latch keeps its spans', () {
+      final plain = parser.parse(fixture('latch_loop.stderr.txt'));
+      final logged = parser.parse(fixture('latch_loop_logger.stderr.txt'));
+      // The latch, the loop with its two related spans, the summary.
+      expect(logged, hasLength(3));
+      expect(logged, plain);
+    });
+
+    test('a logged line that opens with a location is still a warning', () {
+      final result = parser.parse(
+        'Warning: Found log message matching -W regex:\n'
+        'top.v:4: Latch inferred somewhere\n',
+      );
+      expect(result.single.severity, YosysDiagnosticSeverity.warning);
+      expect(result.single.filePath, 'top.v');
+      expect(result.single.line, 4);
+      expect(result.single.message, 'Latch inferred somewhere');
+    });
+
+    test('a header with no message after it is dropped', () {
+      expect(
+        parser.parse('Warning: Found log message matching -W regex:\n'),
+        isEmpty,
+      );
+      expect(
+        parser
+            .parse(
+              'Warning: Found log message matching -W regex:\n'
+              '\n'
+              'Warning: plain\n',
+            )
+            .single
+            .message,
+        'plain',
+      );
+    });
+
+    test('two different logged latches are both kept', () {
+      final result = parser.parse(
+        'Warning: Found log message matching -W regex:\n'
+        r"Latch inferred for signal `\top.\a' from process `\top.$proc$t.v:3$1'"
+        '\n'
+        'Warning: Found log message matching -W regex:\n'
+        r"Latch inferred for signal `\top.\b' from process `\top.$proc$t.v:9$2'"
+        '\n',
+      );
+      expect(result.map((d) => d.line), [3, 9]);
+    });
+
+    test('a warning Yosys repeats on its own is not merged', () {
+      // Only the logger's copy is dropped against an original; two
+      // identical warnings Yosys printed itself stay two, in a run with a
+      // logger copy as in one without.
+      expect(parser.parse('Warning: same\nWarning: same\n'), hasLength(2));
+      final result = parser.parse(
+        'Warning: same\n'
+        'Warning: same\n'
+        'Warning: Found log message matching -W regex:\n'
+        'Warning: same\n',
+      );
+      expect(result.map((d) => d.message), ['same', 'same']);
+    });
+
+    test('a logger copy repeated by a second rule is one diagnostic', () {
+      final result = parser.parse(
+        'Warning: Found log message matching -W regex:\n'
+        'Latch inferred here\n'
+        'Warning: Found log message matching -W regex:\n'
+        'Latch inferred here\n',
+      );
+      expect(result.single.message, 'Latch inferred here');
+    });
+  });
+
   group('YosysDiagnosticParser continuation lines', () {
     const parser = YosysDiagnosticParser();
     const loopHeader = 'Warning: found logic loop in module top:';

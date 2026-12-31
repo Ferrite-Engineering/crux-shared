@@ -195,11 +195,13 @@ jobs:
       # nine skips are the nine real-Yosys tests named above, so the ceiling
       # stays nine: one new skip is a test that stopped running. The
       # libertyFiles test that reads Liberty cells as black boxes before a
-      # gate-level netlist drives a real Yosys too: ten.
+      # gate-level netlist drives a real Yosys too: ten. The
+      # warnOnLatchInference test that counts the latch warnings a real Yosys
+      # prints under the latch logger is one more: eleven.
       - name: Test count did not shrink
         env:
           MIN_TESTS: '6343'
-          MAX_SKIPPED: '10'
+          MAX_SKIPPED: '11'
         run: |
           python3 - <<'PY'
           import glob, json, os, sys

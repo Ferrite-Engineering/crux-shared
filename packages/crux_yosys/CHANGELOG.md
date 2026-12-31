@@ -20,6 +20,20 @@
   places. Tested on transcripts captured from real Yosys runs
   (`test/fixtures/check/`).
 
+- **A latch on a Yosys that only logs it.** Yosys 0.52 (the Ubuntu
+  package) logs `Latch inferred for signal ...` as plain text, which the
+  runner's `yosys -q` hides, so a design with a latch gave no diagnostic;
+  0.70 prints it as a warning. `YosysRunRequest.warnOnLatchInference` puts
+  `logger -warn "Latch inferred"` (`YosysScriptCommands.latchInferenceWarning`)
+  directly before `proc`, and `YosysDiagnosticParser` reads the logger's
+  `Warning: Found log message matching -W regex:` and the message on the next
+  line as one warning, located by its process name. On a Yosys that already
+  warns, the logger's copy of a warning Yosys printed itself is dropped, so
+  each latch is one diagnostic on both versions. Off by default; carried
+  through `copyWith` and the VHDL lowering step, part of equality and
+  `hashCode`. Tested on 0.70 transcripts captured with the logger and the
+  0.52 shape from the issue that reported it (`test/fixtures/check/`).
+
 ### Added
 
 - **`YosysRunRequest.libertyFiles`: Liberty cells read before the sources.**

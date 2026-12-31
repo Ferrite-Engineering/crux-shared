@@ -1,0 +1,2 @@
+Warning: Found log message matching -W regex:
+Latch inferred for signal `\latch_incomplete.\q' from process `\latch_incomplete.$proc$latch_incomplete.v:7$1': $auto$proc_dlatch.cc:432:proc_dlatch$15

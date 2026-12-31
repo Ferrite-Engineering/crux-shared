@@ -18,13 +18,15 @@ import 'package:path/path.dart' as p;
 /// [read_liberty -lib "<liberty file>" ...]
 /// read_verilog [-I include] [-D define] file1.v file2.v ...
 /// hierarchy [-check] [-top top_module]
+/// [logger -warn "Latch inferred"]
 /// proc
 /// [extra commands]
 /// write_json <temp file>
 /// ```
 ///
 /// The `read_liberty` statements appear only for a request that names
-/// [YosysRunRequest.libertyFiles].
+/// [YosysRunRequest.libertyFiles], and the `logger` statement only for one
+/// that sets [YosysRunRequest.warnOnLatchInference].
 ///
 /// For requests that contain any VHDL source (`YosysSourceFile.language
 /// == vhdl`), the runner first lowers the VHDL to Verilog with a
@@ -892,8 +894,12 @@ class YosysRunner {
       // the module instantiated by nothing else — the conventional root.
       hierarchy.write(' -auto-top');
     }
+    commands.add(hierarchy.toString());
+    // Before `proc`, whose latch inference it turns into a warning.
+    if (request.warnOnLatchInference) {
+      commands.add(YosysScriptCommands.latchInferenceWarning);
+    }
     commands
-      ..add(hierarchy.toString())
       ..add('proc')
       ..addAll(request.extraCommands.map(_singleStatement))
       ..add('write_json "${_escape(jsonOutputPath)}"');
@@ -1034,6 +1040,7 @@ class YosysRunner {
       parameters: request.parameters,
       allowUndefinedModules: request.allowUndefinedModules,
       libertyFiles: request.libertyFiles,
+      warnOnLatchInference: request.warnOnLatchInference,
     );
   }
 
@@ -1162,6 +1169,17 @@ class YosysRunner {
 /// (or, where emitted bare, white space) throws [ArgumentError], which
 /// [YosysRunner.runScript] reports as [YosysFailureKind.invalidRequest].
 abstract final class YosysScriptCommands {
+  /// `logger -warn "Latch inferred"`: from here on, a log message holding
+  /// `Latch inferred` is also printed as a warning, which `yosys -q` shows.
+  ///
+  /// On a Yosys that logs `proc`'s latch inference as plain text (0.52) the
+  /// warning reads `Warning: Found log message matching -W regex:` with the
+  /// message on the next line; on one that already warns (0.70) the original
+  /// warning is followed by that pair, the message repeated with its
+  /// `Warning: ` prefix. [YosysDiagnosticParser] reads both shapes as one
+  /// diagnostic per latch. See [YosysRunRequest.warnOnLatchInference].
+  static const String latchInferenceWarning = 'logger -warn "Latch inferred"';
+
   /// `read_liberty [-lib] "<path>"`. With [lib] (the default) every cell is
   /// read as a black box carrying only its interface, which is what a
   /// gate-level design read after it needs; without it the cells' Liberty

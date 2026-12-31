@@ -38,7 +38,13 @@ shelling out to a Yosys binary and shaping the captured output. It owns
   `filePath:line:column` + `relatedLocations`). The location comes from a
   `file:line:` prefix, else from the `source:` spans on the indented lines
   after a warning (a logic loop's cells), else from a `$proc$file:line$n`
-  process name (a latch).
+  process name (a latch). A `logger -warn` copy
+  (`Warning: Found log message matching -W regex:` and the message on the
+  next line) is one warning, and is dropped when Yosys printed the same
+  warning itself. A request with `warnOnLatchInference` adds
+  `logger -warn "Latch inferred"` before `proc`, so a latch is reported
+  under `-q` on a Yosys that only logs it (0.52) as on one that warns
+  (0.70).
 - **`ProcessRunner`** — minimal subprocess seam so tests can inject a
   fake. `DefaultProcessRunner` is the production implementation: it spawns
   via `Process.start` so it keeps a kill handle, drains stdout/stderr

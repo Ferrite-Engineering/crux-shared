@@ -107,7 +107,7 @@ final class YosysRunFailure extends YosysRunResult
   final exitCode: int
   get kind -> YosysFailureKind
 class YosysRunRequest
-  const YosysRunRequest({List<String> defines, List<String> extraCommands, List<String> includePaths, List<String> libertyFiles, List<String> slangOptions, Map<String, String> parameters, String? topModule, String? vhdlStandard, String? vhdlTopUnit, YosysFrontend frontend, bool allowUndefinedModules, required List<YosysSourceFile> sources})
+  const YosysRunRequest({List<String> defines, List<String> extraCommands, List<String> includePaths, List<String> libertyFiles, List<String> slangOptions, Map<String, String> parameters, String? topModule, String? vhdlStandard, String? vhdlTopUnit, YosysFrontend frontend, bool allowUndefinedModules, bool warnOnLatchInference, required List<YosysSourceFile> sources})
   factory YosysRunRequest.fromPaths({List<String> defines, List<String> extraCommands, List<String> includePaths, String? topModule, required List<String> sourceFiles})
   ==(Object other) -> bool
   copyWith({List<String>? includePaths}) -> YosysRunRequest
@@ -123,6 +123,7 @@ class YosysRunRequest
   final topModule: String?
   final vhdlStandard: String?
   final vhdlTopUnit: String?
+  final warnOnLatchInference: bool
   get hasVerilogSources -> bool
   get hasVhdlSources -> bool
   get hashCode -> int
@@ -152,6 +153,7 @@ class YosysRunner
   static readSourcePaths(YosysRunRequest request) -> List<String>
 final abstract class YosysScriptCommands
   static checkSlangOption(String option) -> void
+  static const latchInferenceWarning: String
   static const slangOptions: List<String>
   static hierarchy(String top) -> String
   static parameterValue(String value) -> String

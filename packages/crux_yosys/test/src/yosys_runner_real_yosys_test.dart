@@ -303,4 +303,42 @@ library (fx) {
     },
     skip: skip,
   );
+
+  // Whether this Yosys warns on a latch by itself (0.70) or only logs it
+  // (0.52), the latch warning gives exactly one diagnostic, at the process
+  // that infers it.
+  test(
+    'warnOnLatchInference reports each latch once on this Yosys',
+    () async {
+      // Line 3 opens the process; `q` keeps its value when `en` is low.
+      final source = File('${tempDir.path}/latch.v')
+        ..writeAsStringSync(
+          'module latch(input en, input d, output reg q);\n'
+          '  // one latch\n'
+          '  always @* begin\n'
+          '    if (en) q = d;\n'
+          '  end\n'
+          'endmodule\n',
+        );
+      final result = await YosysRunner(tempDirectory: tempDir).run(
+        YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile(source.path)],
+          topModule: 'latch',
+          warnOnLatchInference: true,
+        ),
+      );
+      expect(
+        result,
+        isA<YosysRunSuccess>(),
+        reason: result is YosysRunFailure ? result.stderr : '',
+      );
+      final diagnostics = const YosysDiagnosticParser().parse(result.stderr);
+      final latch = diagnostics.single;
+      expect(latch.severity, YosysDiagnosticSeverity.warning);
+      expect(latch.message, startsWith('Latch inferred for signal'));
+      expect(latch.filePath, source.path);
+      expect(latch.line, 3);
+    },
+    skip: skip,
+  );
 }

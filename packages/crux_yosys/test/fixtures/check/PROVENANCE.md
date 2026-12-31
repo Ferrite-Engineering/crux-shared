@@ -44,6 +44,35 @@ is a `proc` warning, not a `check` problem). `latch_loop` was captured
 later with the same Yosys build and script; re-running the capture left the
 other three transcripts byte-identical.
 
+## The latch-warning transcripts (`*_logger*`)
+
+`latch_incomplete_logger` and `latch_loop_logger` were captured with the
+same Yosys build, from the same directory, with the script the runner
+builds for a request that sets `warnOnLatchInference`: the statement
+`logger -warn "Latch inferred"` added directly before `proc`.
+
+```
+yosys -q -p 'read_verilog "<case>.v"; hierarchy -check -top <case>; logger -warn "Latch inferred"; proc; check -assert; write_json "<case>.json"'
+```
+
+(`<case>` is `latch_incomplete` or `latch_loop`; the `_logger` suffix is
+the transcript's name only.) Yosys 0.70 already prints the latch as a
+warning, so each latch appears twice: the original warning, then the
+logger's `Warning: Found log message matching -W regex:` with the original
+line, `Warning: ` and all, on the line after it. Exit statuses as without
+the logger (0 and 1). Re-running the plain `latch_loop` capture at the same
+time left `latch_loop.stderr.txt` byte-identical.
+
+`latch_incomplete_logger_0_52.stderr.txt` is typed by hand, not captured:
+no Yosys 0.52 was available where the fixtures were made. It is what Yosys
+0.52 (the Ubuntu package) prints for `latch_incomplete.v` under the same
+script, taken from the transcript in the LintCrux issue that reported the
+missing latch (lintcrux#81): 0.52 logs the latch inference as plain text,
+which `-q` hides, so the only latch output is the logger's warning, its
+second line the plain log message with no `Warning: ` prefix. The process
+name and cell name are those of the 0.70 capture above, except the
+`proc_dlatch.cc` line number, 432 in 0.52 as in the issue's transcript.
+
 ## `windows_drive.stderr.txt`
 
 Typed by hand, not captured: the `latch_incomplete` latch line followed by

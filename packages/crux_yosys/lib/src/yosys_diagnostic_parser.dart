@@ -41,6 +41,16 @@ import 'package:crux_yosys/src/yosys_diagnostic.dart';
 /// An explicit location prefix always wins; continuation spans then all
 /// become related locations. Without one, a continuation span wins over a
 /// process name.
+///
+/// **Logger copies.** `logger -warn <regex>` (the runner adds one for
+/// `YosysRunRequest.warnOnLatchInference`) prints
+/// `Warning: Found log message matching -W regex:` and the matched log
+/// message on the next line. The header is not a diagnostic; the message is
+/// one, a warning. A Yosys that only logged the message (0.52 for a latch)
+/// gives it as plain text; one that already warned (0.70) repeats its own
+/// `Warning: ` line, and that copy is dropped, so each message is one
+/// diagnostic on every version. Identical warnings Yosys printed itself are
+/// kept as they are.
 class YosysDiagnosticParser {
   /// Creates a parser. Stateless.
   const YosysDiagnosticParser();
@@ -49,22 +59,42 @@ class YosysDiagnosticParser {
   /// found. The order matches Yosys's output order.
   List<YosysDiagnostic> parse(String stderr) {
     final out = <YosysDiagnostic>[];
+    // Indexes into [out] of the diagnostics read from a logger copy.
+    final copies = <int>{};
     YosysDiagnostic? pending;
+    var pendingIsCopy = false;
     var continuation = <String>[];
+    // Set by a logger header: the next line is the message it matched.
+    var awaitingCopy = false;
     void flush() {
       if (pending != null) {
+        if (pendingIsCopy) copies.add(out.length);
         out.add(_locate(pending!, continuation));
       }
       pending = null;
+      pendingIsCopy = false;
       continuation = <String>[];
     }
 
     for (final raw in const LineSplitter().convert(stderr)) {
       if (raw.trim().isEmpty) {
+        awaitingCopy = false;
         flush();
         continue;
       }
+      if (awaitingCopy) {
+        awaitingCopy = false;
+        flush();
+        pending = _parseCopy(raw);
+        pendingIsCopy = true;
+        continue;
+      }
       final diagnostic = _parseLine(raw);
+      if (diagnostic != null && _isLoggerHeader(diagnostic)) {
+        flush();
+        awaitingCopy = true;
+        continue;
+      }
       // An indented line under a pending diagnostic continues it unless it
       // is a diagnostic of its own. A line with a `source:` attribute always
       // continues it: an auto-named cell such as
@@ -80,7 +110,62 @@ class YosysDiagnosticParser {
       pending = diagnostic;
     }
     flush();
-    return out;
+    return _withoutRepeatedCopies(out, copies);
+  }
+
+  /// The header line of Yosys's `logger -warn <regex>` warning, without its
+  /// `Warning: ` label. The log message it matched follows on the next line.
+  static const String _loggerHeader = 'Found log message matching -W regex:';
+
+  static bool _isLoggerHeader(YosysDiagnostic d) =>
+      d.severity == YosysDiagnosticSeverity.warning &&
+      d.filePath == null &&
+      d.message == _loggerHeader;
+
+  /// The log message a logger header introduces, as the warning the logger
+  /// made it. A Yosys that warned on the message already repeats its
+  /// `Warning: ` line, which parses as it did the first time; one that only
+  /// logged it gives the plain text, which is a warning now, located by a
+  /// `file:line:` prefix or (once the continuation is read) a process name.
+  YosysDiagnostic _parseCopy(String raw) {
+    final trimmed = raw.trim();
+    final parsed = _parseLine(raw);
+    if (_bareSeverityPattern.hasMatch(trimmed)) return parsed!;
+    if (parsed != null) {
+      // A `file:line:` prefix with no severity label after it, which
+      // [_splitSeverity] would call an error.
+      final located = _locationPattern.firstMatch(trimmed)!;
+      if (_bareSeverityPattern.hasMatch(located.group(4)!)) return parsed;
+      return parsed.copyWith(severity: YosysDiagnosticSeverity.warning);
+    }
+    return YosysDiagnostic(
+      severity: YosysDiagnosticSeverity.warning,
+      message: trimmed,
+      rawLine: raw,
+    );
+  }
+
+  /// [all] without each logger copy (index in [copies]) that repeats a
+  /// diagnostic Yosys printed itself, or an earlier copy: a Yosys that
+  /// already warns on a matched message prints it twice. Diagnostics Yosys
+  /// printed itself are never merged.
+  static List<YosysDiagnostic> _withoutRepeatedCopies(
+    List<YosysDiagnostic> all,
+    Set<int> copies,
+  ) {
+    if (copies.isEmpty) return all;
+    String key(YosysDiagnostic d) => '${d.severity.name}\u0000${d.message}';
+    final printed = <String>{
+      for (final (i, d) in all.indexed)
+        if (!copies.contains(i)) key(d),
+    };
+    final keptCopies = <String>{};
+    return <YosysDiagnostic>[
+      for (final (i, d) in all.indexed)
+        if (!copies.contains(i) ||
+            (!printed.contains(key(d)) && keptCopies.add(key(d))))
+          d,
+    ];
   }
 
   static bool _isIndented(String raw) =>

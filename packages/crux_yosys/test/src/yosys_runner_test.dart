@@ -326,6 +326,71 @@ void main() {
       expect(plain, startsWith('read_verilog'));
     });
 
+    test('warnOnLatchInference puts the latch logger directly before proc', () {
+      for (final frontend in YosysFrontend.values) {
+        final script = YosysRunner.buildScript(
+          YosysRunRequest(
+            sources: const <YosysSourceFile>[YosysSourceFile('/tmp/top.v')],
+            topModule: 'top',
+            extraCommands: const <String>['check -assert'],
+            frontend: frontend,
+            warnOnLatchInference: true,
+          ),
+          jsonOutputPath: '/tmp/out.json',
+          slangCommandFile: '/tmp/cmd.f',
+        );
+        final statements = script.split('; ');
+        final proc = statements.indexOf('proc');
+        expect(statements[proc - 1], 'logger -warn "Latch inferred"');
+        expect(statements[proc - 2], startsWith('hierarchy -check -top top'));
+        expect(statements[proc + 1], 'check -assert');
+        expect(
+          statements.where((s) => s.startsWith('logger')),
+          hasLength(1),
+        );
+      }
+
+      // Off by default: the script is unchanged.
+      final plain = YosysRunner.buildScript(
+        const YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile('/tmp/top.v')],
+          topModule: 'top',
+        ),
+        jsonOutputPath: '/tmp/out.json',
+      );
+      expect(plain, isNot(contains('logger')));
+      expect(plain, contains('hierarchy -check -top top; proc;'));
+    });
+
+    test('warnOnLatchInference survives the VHDL lowering step', () async {
+      final fake = _FakeRunner(
+        exitCode: 0,
+        jsonToWrite: '{"modules": {"top": {}}}',
+        ghdlVerilog: 'module sub(); endmodule\n',
+      );
+      final runner = YosysRunner(
+        processRunner: fake,
+        executable: 'yosys',
+        ghdlExecutable: 'ghdl',
+        tempDirectory: tempDir,
+      );
+      await runner.run(
+        const YosysRunRequest(
+          sources: <YosysSourceFile>[
+            YosysSourceFile('/tmp/top.v'),
+            YosysSourceFile.vhdl('/tmp/sub.vhd'),
+          ],
+          topModule: 'top',
+          vhdlTopUnit: 'sub',
+          warnOnLatchInference: true,
+        ),
+      );
+      expect(
+        fake.capturedScript,
+        contains('; logger -warn "Latch inferred"; proc;'),
+      );
+    });
+
     test('a Liberty path that would break the script is refused', () {
       expect(
         () => YosysRunner.buildScript(

@@ -135,6 +135,7 @@ class YosysRunRequest {
     this.parameters = const <String, String>{},
     this.allowUndefinedModules = false,
     this.libertyFiles = const <String>[],
+    this.warnOnLatchInference = false,
   });
 
   /// Convenience constructor that takes a list of Verilog file paths.
@@ -243,8 +244,25 @@ class YosysRunRequest {
   /// invalid request.
   final List<String> libertyFiles;
 
+  /// Whether `proc`'s latch inference is reported as a warning on every
+  /// Yosys. `true` puts `logger -warn "Latch inferred"`
+  /// ([YosysScriptCommands.latchInferenceWarning]) directly before `proc`.
+  ///
+  /// The runner runs Yosys with `-q`, which prints warnings and errors only.
+  /// Newer Yosys releases (0.70) print `Latch inferred for signal ...` as a
+  /// warning; older ones (0.52, the Ubuntu package) log it as plain text,
+  /// which `-q` hides, so a design with a latch looked clean. The logger
+  /// command turns the log line into a warning on both. On a Yosys that
+  /// already warns, the logger repeats the warning; [YosysDiagnosticParser]
+  /// reads the logger's copy and drops it when the original is there too, so
+  /// each latch is one diagnostic either way.
+  ///
+  /// `false` (the default) leaves the script as it was.
+  final bool warnOnLatchInference;
+
   /// A copy with [includePaths] replaced; every other field, [frontend],
-  /// [allowUndefinedModules] and [libertyFiles] included, is carried over.
+  /// [allowUndefinedModules], [libertyFiles] and [warnOnLatchInference]
+  /// included, is carried over.
   YosysRunRequest copyWith({List<String>? includePaths}) => YosysRunRequest(
     sources: sources,
     topModule: topModule,
@@ -258,6 +276,7 @@ class YosysRunRequest {
     parameters: parameters,
     allowUndefinedModules: allowUndefinedModules,
     libertyFiles: libertyFiles,
+    warnOnLatchInference: warnOnLatchInference,
   );
 
   /// Returns true if any source in [sources] is VHDL.
@@ -286,6 +305,7 @@ class YosysRunRequest {
     if (other.vhdlTopUnit != vhdlTopUnit) return false;
     if (other.frontend != frontend) return false;
     if (other.allowUndefinedModules != allowUndefinedModules) return false;
+    if (other.warnOnLatchInference != warnOnLatchInference) return false;
     if (!_listEq(other.sources, sources)) return false;
     if (!_listEq(other.defines, defines)) return false;
     if (!_listEq(other.includePaths, includePaths)) return false;
@@ -306,6 +326,7 @@ class YosysRunRequest {
     vhdlTopUnit,
     frontend,
     allowUndefinedModules,
+    warnOnLatchInference,
     Object.hashAll(sources),
     Object.hashAll(defines),
     Object.hashAll(includePaths),

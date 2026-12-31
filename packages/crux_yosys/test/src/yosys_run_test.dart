@@ -140,6 +140,31 @@ void main() {
       );
     });
 
+    test(
+      'warnOnLatchInference participates in equality, survives copyWith',
+      () {
+        const a = YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile('a.v')],
+        );
+        const b = YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile('a.v')],
+          warnOnLatchInference: true,
+        );
+        const c = YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile('a.v')],
+          warnOnLatchInference: true,
+        );
+        expect(a.warnOnLatchInference, isFalse);
+        expect(a, isNot(equals(b)));
+        expect(b, equals(c));
+        expect(b.hashCode, c.hashCode);
+        expect(
+          b.copyWith(includePaths: const <String>['/i']).warnOnLatchInference,
+          isTrue,
+        );
+      },
+    );
+
     test('defaults are empty lists / null top module / null vhdl knobs', () {
       const request = YosysRunRequest(
         sources: <YosysSourceFile>[YosysSourceFile('a.v')],
