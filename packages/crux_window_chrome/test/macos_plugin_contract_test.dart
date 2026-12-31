@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:crux_window_chrome/src/window_attention.dart';
 import 'package:crux_window_chrome/src/window_foreground.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,6 +40,50 @@ void main() {
     expect(swift, contains('case "yieldForeground":'));
     expect(swift, contains('args?["pid"]'));
     expect(swift, contains('case "takeForeground":'));
+  });
+
+  test('the same plugin answers the request-attention channel, with the '
+      'kinds the Dart requester sends', () {
+    expect(
+      swift,
+      contains('name: "${windowAttentionChannel.name}"'),
+      reason: 'the Swift channel name must equal windowAttentionChannel.name',
+    );
+    expect(swift, contains('case "requestUserAttention":'));
+    expect(swift, contains('args?["kind"]'));
+    // The kind names the Dart side sends are the enum's own.
+    expect(
+      swift,
+      contains('kind == "${WindowAttentionKind.critical.name}"'),
+      reason: 'the critical kind maps to a persistent bounce',
+    );
+    expect(swift, contains('.criticalRequest'));
+    expect(swift, contains('.informationalRequest'));
+    // Both channels route to the one plugin instance the registrar owns.
+    expect(
+      RegExp(r'addMethodCallDelegate\(').allMatches(swift).length,
+      2,
+      reason: 'one delegate registration per channel',
+    );
+  });
+
+  test('the plugin never raises or foregrounds a window for attention', () {
+    final start = swift.indexOf('case "requestUserAttention":');
+    final end = swift.indexOf('case "yieldForeground":');
+    expect(start, isNonNegative);
+    expect(end, greaterThan(start));
+    final attention = swift.substring(start, end);
+    for (final steal in const <String>[
+      'activate(',
+      'makeKeyAndOrderFront',
+      'orderFront',
+    ]) {
+      expect(
+        attention,
+        isNot(contains(steal)),
+        reason: 'attention is a nudge: $steal would steal focus',
+      );
+    }
   });
 
   test('the pubspec registers the Swift class as the macOS plugin', () {

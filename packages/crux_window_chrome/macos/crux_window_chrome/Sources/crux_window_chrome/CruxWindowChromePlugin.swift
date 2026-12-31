@@ -16,8 +16,22 @@ import FlutterMacOS
 /// icon. A broadcast never reaches this plugin: the shared CXP runtime hands
 /// over only on a request sent to one peer.
 ///
+/// It also answers the request-attention channel: an actionable inbound
+/// cross-probe asks for the user's attention without taking focus, and the
+/// Dock icon bounces. `MethodChannelWindowAttentionRequester`
+/// (lib/src/window_attention.dart) invokes it.
+///
 /// Flutter's generated registrant registers it (`pluginClass` in the
 /// package's pubspec), once per engine; no runner registers it by hand.
+///
+/// Channel name: `crux_window_chrome/attention`
+/// Methods:
+///   - `requestUserAttention({kind: "informational" | "critical"})` -> null
+///     `informational` (and any other value) is
+///     `NSApp.requestUserAttention(.informationalRequest)`, one bounce;
+///     `critical` is `.criticalRequest`, bounces until the app is active.
+///     It never raises or foregrounds a window.
+///   - anything else -> `FlutterMethodNotImplemented`
 ///
 /// Channel name: `crux_window_chrome/foreground`
 /// Methods:
@@ -40,15 +54,26 @@ public class CruxWindowChromePlugin: NSObject, FlutterPlugin {
   }
 
   public static func register(with registrar: FlutterPluginRegistrar) {
-    let channel = FlutterMethodChannel(
+    let instance = CruxWindowChromePlugin(registrar: registrar)
+    let foreground = FlutterMethodChannel(
       name: "crux_window_chrome/foreground",
       binaryMessenger: registrar.messenger)
-    registrar.addMethodCallDelegate(
-      CruxWindowChromePlugin(registrar: registrar), channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: foreground)
+    let attention = FlutterMethodChannel(
+      name: "crux_window_chrome/attention",
+      binaryMessenger: registrar.messenger)
+    registrar.addMethodCallDelegate(instance, channel: attention)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    case "requestUserAttention":
+      let args = call.arguments as? [String: Any]
+      let kind = args?["kind"] as? String
+      let requestType: NSApplication.RequestUserAttentionType =
+        (kind == "critical") ? .criticalRequest : .informationalRequest
+      NSApp.requestUserAttention(requestType)
+      result(nil)
     case "yieldForeground":
       let args = call.arguments as? [String: Any]
       guard let pid = (args?["pid"] as? NSNumber)?.int32Value, pid > 0 else {

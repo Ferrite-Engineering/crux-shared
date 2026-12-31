@@ -60,9 +60,11 @@ class NoopWindowAttentionRequester implements WindowAttentionRequester {
 
 /// The platform channel the default requester invokes.
 ///
-/// A host wires the native side (in its macOS `AppDelegate` / the Windows /
-/// Linux runner) to this channel's `requestUserAttention` method, whose sole
-/// argument is `{'kind': 'informational' | 'critical'}`. Exposed for tests.
+/// On macOS this package's own plugin answers it (Flutter's generated
+/// registrant registers it; no runner carries a copy). The Windows and Linux
+/// runners wire their native side to this channel's `requestUserAttention`
+/// method, whose sole argument is `{'kind': 'informational' | 'critical'}`.
+/// Exposed for tests.
 @visibleForTesting
 const MethodChannel windowAttentionChannel = MethodChannel(
   'crux_window_chrome/attention',

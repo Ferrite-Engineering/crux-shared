@@ -54,12 +54,16 @@ focus — a cross-probe must never pull a window in front of the one the user is
 typing in. `window_manager` exposes no
 attention API, so it forwards over a minimal `crux_window_chrome/attention`
 method channel (method `requestUserAttention`, argument `{'kind': ...}`); the
-host wires the native side in its runner:
+native side is:
 
-- **macOS** `AppDelegate` — `NSApp.requestUserAttention(.informationalRequest)`
-  (or `.criticalRequest` for `WindowAttentionKind.critical`).
-- **Windows** runner — `FlashWindowEx`.
-- **Linux** runner — the window's urgency / `xdg` attention hint.
+- **macOS** — this package's own plugin, `CruxWindowChromePlugin` (Flutter's
+  generated registrant registers it, the same plugin that answers the
+  foreground channel; no runner carries a copy):
+  `NSApp.requestUserAttention(.informationalRequest)` (or `.criticalRequest`
+  for `WindowAttentionKind.critical`).
+- **Windows** runner (the host wires it) — `FlashWindowEx`.
+- **Linux** runner (the host wires it) — the window's urgency / `xdg`
+  attention hint.
 
 Until a host wires it (or on web / an unsupported platform), the call swallows
 `MissingPluginException` and no-ops, so it is always safe to invoke — including

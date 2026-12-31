@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **The macOS request-attention handler is this package's plugin too.**
+  `CruxWindowChromePlugin` answers `crux_window_chrome/attention`
+  (`requestUserAttention({kind})`, `informational` or `critical`) beside the
+  foreground channel, so a runner's own `WindowAttentionPlugin.swift` and its
+  hand registration can go. Channel name, method name, argument and answer are
+  unchanged. Windows and Linux runners still answer the channel themselves.
+
 - **The macOS foreground hand-off is this package's plugin.** The
   `crux_window_chrome/foreground` channel is now answered on macOS by
   `CruxWindowChromePlugin`, a Swift package under `macos/crux_window_chrome/`
