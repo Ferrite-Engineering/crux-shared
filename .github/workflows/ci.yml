@@ -325,6 +325,9 @@ jobs:
       # base-only diff never sees the commits whose runs were cancelled. Six
       # crux_cxp library changes reached main unbumped that way. The script
       # explains the rule and its fallbacks; its test runs first.
+      - name: unused-exports golden reader tests
+        run: python3 tool/unused_exports_test.py
+
       - name: crux_cxp semver guard tests
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         run: bash tool/check-cxp-version-test.sh

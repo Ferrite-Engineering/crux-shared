@@ -89,7 +89,7 @@ final Provider<UpdateCheckService> updateCheckServiceProvider =
       // the network fetch completes — by which point this provider's element
       // may already have been torn down. Reading through `ref` inside the
       // callback would then throw, and the status notifier would dutifully
-      // convert that into "Couldn't check for updates" — the exact defect that
+      // convert that into "Could not check for updates" — the exact defect that
       // silently killed the WaveCrux updater in every build up to 0.2.0.
       final recordServerTime = ref.read(observedServerTimeSinkProvider);
 

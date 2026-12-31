@@ -202,5 +202,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('someone else'), findsOneWidget);
     });
+
+    testWidgets(
+      'while another banner is current, drops the queued prompt without '
+      'touching it, and the prompt never shows afterwards',
+      (tester) async {
+        final calls = _Calls();
+        late BuildContext captured;
+        late ScaffoldFeatureController<
+          MaterialBanner,
+          MaterialBannerClosedReason
+        >
+        other;
+        await tester.pumpWidget(
+          _host((context) {
+            captured = context;
+            other = ScaffoldMessenger.of(context).showMaterialBanner(
+              const MaterialBanner(
+                content: Text('someone else'),
+                actions: <Widget>[SizedBox.shrink()],
+              ),
+            );
+            _show(calls)(context);
+          }),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+        expect(find.text('someone else'), findsOneWidget);
+        expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+
+        hideCruxReloadPrompt(captured);
+        await tester.pumpAndSettle();
+        expect(find.text('someone else'), findsOneWidget);
+
+        other.close();
+        await tester.pumpAndSettle();
+        expect(find.text('someone else'), findsNothing);
+        expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+        expect(calls.reload + calls.ignore, 0);
+
+        // The next change may ask again.
+        _show(calls)(captured);
+        await tester.pumpAndSettle();
+        expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
+      },
+    );
   });
 }

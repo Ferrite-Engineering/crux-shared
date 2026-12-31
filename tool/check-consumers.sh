@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 #
-# Analyze the four open-core products against the crux-shared WORKING TREE.
+# Analyze the four open-core products, and run their static guard tests
+# (test/static/), against the crux-shared WORKING TREE.
 #
 #   tool/check-consumers.sh                 # all four products
 #   tool/check-consumers.sh wavecrux        # one product
@@ -26,7 +27,8 @@
 # It does NOT touch any product's git state — no submodule update, no checkout.
 # It writes a temporary `pubspec_overrides.yaml` in the product root that
 # redirects every `crux_*` path dependency at this working tree, runs the
-# product's normal prepare-and-analyze sequence, then removes the override file.
+# product's normal prepare, analyze and static-guard-test sequence, then
+# removes the override file.
 # The override is removed on exit even if analysis fails or you interrupt it.
 #
 # Requirements: each product's open-core checkout has been `flutter pub
@@ -200,6 +202,15 @@ for product in "${PRODUCTS[@]}"; do
     extra_prep "$product"
     echo "--> flutter analyze"
     flutter analyze --fatal-infos --fatal-warnings
+    # The product's guard tests (test/static/) read the source the shared
+    # packages feed; analyze alone does not run them. Not every product has
+    # the directory.
+    if [[ -d test/static ]]; then
+      echo "--> flutter test test/static/"
+      flutter test test/static/
+    else
+      echo "--> flutter test test/static/ (skipped: no test/static/)"
+    fi
   )
   status=$?
 

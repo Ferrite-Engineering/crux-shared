@@ -129,10 +129,17 @@ def barrel_owners() -> dict[str, str]:
 def exported_symbols(golden: str) -> list[tuple[str, str]]:
     """[(name, kind)] for each top-level line of one golden."""
     out: list[tuple[str, str]] = []
-    for line in open(golden, encoding="utf-8"):
+    with open(golden, encoding="utf-8") as f:
+        lines = f.readlines()
+    for line in lines:
         if not line.strip() or line.startswith(("#", " ")):
             continue
         line = line.rstrip("\n")
+        if line.startswith("export "):
+            # `export <uri> [show|hide ...]`: the barrel re-exports a whole
+            # library (an SDK one, as crux_material does). It names no symbol
+            # of its own, so there is nothing to look up.
+            continue
         if m := _TYPE_DECL.match(line):
             kind = m.group(1).split()[0]
             out.append((m.group(2), kind))

@@ -47,7 +47,7 @@ abstract class CruxUpdateStrings {
   /// (e.g. "You're on the latest version (1.2.3).").
   String checkUpToDate(String version);
 
-  /// Manual-check failure message (e.g. "Couldn't check for updates.").
+  /// Manual-check failure message (e.g. "Could not check for updates.").
   /// Non-fatal — a failed check never breaks a feature flow.
   String get checkFailed;
 }
@@ -86,5 +86,5 @@ class CruxUpdateStringsEn extends CruxUpdateStrings {
       : "You're on the latest version ($version).";
 
   @override
-  String get checkFailed => "Couldn't check for updates.";
+  String get checkFailed => 'Could not check for updates.';
 }

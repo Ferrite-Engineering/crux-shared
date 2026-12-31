@@ -285,7 +285,7 @@ class ThemeAppearanceStringsEn extends ThemeAppearanceStrings {
 
   @override
   String importFailedMessage(String reason) =>
-      'Failed to import theme pack: $reason';
+      'Could not import theme pack: $reason';
 
   @override
   String importSucceededMessage(String packId) =>
@@ -297,5 +297,5 @@ class ThemeAppearanceStringsEn extends ThemeAppearanceStrings {
 
   @override
   String exportFailedMessage(String reason) =>
-      'Failed to export theme: $reason';
+      'Could not export theme: $reason';
 }

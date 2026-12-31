@@ -432,7 +432,7 @@ Scripts outside Melos:
 ```bash
 tool/api-snapshot.sh --check    # public-API goldens up to date? (CI runs this)
 tool/api-snapshot.sh --write    # regenerate after an intentional API change
-tool/check-consumers.sh         # analyze the four open cores against this working tree
+tool/check-consumers.sh         # analyze the four open cores, then run their test/static/, against this working tree
                                 #   (finds each at $CRUX_PRODUCTS_ROOT/<product>, default ../,
                                 #   or one directory below it)
 tool/check-cxp-version.sh <ref> # edacrux_cxp/crux_cxp version + CHANGELOG moved since <ref>? (CXP_VERSION_PKG=packages/edacrux_cxp for the other)

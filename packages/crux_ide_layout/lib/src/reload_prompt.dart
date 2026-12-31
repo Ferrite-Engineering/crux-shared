@@ -20,16 +20,73 @@ const Key kCruxReloadPromptReloadKey = ValueKey<String>(
   'cruxReloadPromptReload',
 );
 
-/// The controller of the prompt each messenger is showing, so a second
-/// change while one is up does not stack a second banner, and
-/// [hideCruxReloadPrompt] closes this prompt and never someone else's banner.
-final Expando<
-  ScaffoldFeatureController<MaterialBanner, MaterialBannerClosedReason>
->
-_shown =
-    Expando<
-      ScaffoldFeatureController<MaterialBanner, MaterialBannerClosedReason>
-    >('cruxReloadPrompt');
+/// One prompt a messenger was asked to show.
+///
+/// A [ScaffoldMessenger] shows one banner at a time and queues the rest, and
+/// exposes neither the queue nor a way to leave it: closing a controller
+/// asserts it is the current banner and otherwise hides whatever is. The
+/// scaffold builds only the current banner, so [mounted] says whether this
+/// prompt is the current one.
+class _Prompt {
+  /// Set once the messenger has accepted the banner.
+  late final ScaffoldFeatureController<
+    MaterialBanner,
+    MaterialBannerClosedReason
+  >
+  controller;
+
+  /// How many scaffolds are building the prompt's banner right now.
+  int mounted = 0;
+
+  /// Closed while queued behind another banner: it removes itself the moment
+  /// it becomes current instead of asking.
+  bool cancelled = false;
+}
+
+/// The prompt each messenger is showing, so a second change while one is up
+/// does not stack a second banner, and [hideCruxReloadPrompt] closes this
+/// prompt and never someone else's banner.
+final Expando<_Prompt> _shown = Expando<_Prompt>('cruxReloadPrompt');
+
+/// The banner's content. Tells its [_Prompt] when the scaffold builds it (the
+/// prompt became the current banner) and, for a prompt closed while queued,
+/// removes the banner as soon as it does.
+class _PromptContent extends StatefulWidget {
+  const _PromptContent({
+    required this.prompt,
+    required this.messenger,
+    required this.message,
+  });
+
+  final _Prompt prompt;
+  final ScaffoldMessengerState messenger;
+  final String message;
+
+  @override
+  State<_PromptContent> createState() => _PromptContentState();
+}
+
+class _PromptContentState extends State<_PromptContent> {
+  @override
+  void initState() {
+    super.initState();
+    widget.prompt.mounted++;
+    if (widget.prompt.cancelled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.messenger.removeCurrentMaterialBanner();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.prompt.mounted--;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Text(widget.message);
+}
 
 /// Shows the suite's source-changed prompt: a [MaterialBanner] with
 /// [message] and two buttons, [ignoreLabel] then [reloadLabel] (the reload
@@ -64,10 +121,15 @@ void showCruxReloadPrompt(
   }
 
   announceCrux(context, message);
+  final prompt = _Prompt();
   final controller = messenger.showMaterialBanner(
     MaterialBanner(
       key: kCruxReloadPromptKey,
-      content: Text(message),
+      content: _PromptContent(
+        prompt: prompt,
+        messenger: messenger,
+        message: message,
+      ),
       actions: <Widget>[
         CruxButton(
           key: kCruxReloadPromptIgnoreKey,
@@ -84,12 +146,13 @@ void showCruxReloadPrompt(
       ],
     ),
   );
-  _shown[messenger] = controller;
+  prompt.controller = controller;
+  _shown[messenger] = prompt;
   // However the banner goes (a choice, [hideCruxReloadPrompt], or the
   // messenger clearing it), the next change may ask again.
   unawaited(
     controller.closed.whenComplete(() {
-      if (identical(_shown[messenger], controller)) _shown[messenger] = null;
+      if (identical(_shown[messenger], prompt)) _shown[messenger] = null;
     }),
   );
 }
@@ -106,9 +169,18 @@ void hideCruxReloadPrompt(BuildContext context) {
   _close(messenger);
 }
 
+/// Closes the messenger's prompt, and only that. A prompt that is the current
+/// banner closes through its controller; one still queued behind another
+/// banner (WaveCrux Pro's collab join-request banner, say) is left in the
+/// queue and removes itself unseen when its turn comes, so the banner that is
+/// current stays.
 void _close(ScaffoldMessengerState messenger) {
-  final controller = _shown[messenger];
-  if (controller == null) return;
+  final prompt = _shown[messenger];
+  if (prompt == null) return;
   _shown[messenger] = null;
-  controller.close();
+  if (prompt.mounted > 0) {
+    prompt.controller.close();
+  } else {
+    prompt.cancelled = true;
+  }
 }

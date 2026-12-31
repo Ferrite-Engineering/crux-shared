@@ -126,7 +126,7 @@ melos run format-check # verify formatting
 # Outside Melos
 tool/api-snapshot.sh --check   # are the public-API goldens current? (CI runs this)
 tool/api-snapshot.sh --write   # regenerate after an intentional API change
-tool/check-consumers.sh        # analyze all four products against this working tree
+tool/check-consumers.sh        # analyze all four products (and run their test/static/) against this working tree
 python3 tool/unused-exports.py # which exported symbols no consumer checkout references (a report)
 ```
 

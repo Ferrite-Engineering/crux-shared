@@ -16,10 +16,12 @@ const double kCruxInspectorLabelWidth = 112;
 /// when the section does not apply to it (a decoder section for a signal, a
 /// Pro section in a build without the overlay).
 ///
-/// A host assembles the list from its own code first and its Pro seam after:
+/// A host assembles the list from its own code. A host with a Pro overlay can
+/// add a seam: its own sections first and the seam's after, as
 /// `[...coreSections, ...ref.watch(proInspectorSectionsProvider)]`, where the
 /// seam provider defaults to an empty list in open core and the Pro overlay
-/// overrides it.
+/// overrides it. The seam is a pattern a host may follow, not part of this
+/// API: NetCrux binds one, WaveCrux has none.
 typedef CruxInspectorSectionBuilder<T extends Object> =
     Widget? Function(BuildContext context, T selection);
 

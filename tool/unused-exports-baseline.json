@@ -1,7 +1,7 @@
 {
-  "internal": 243,
-  "test-only": 177,
-  "total": 1082,
-  "unused": 44,
-  "used": 618
+  "internal": 356,
+  "test-only": 223,
+  "total": 1560,
+  "unused": 35,
+  "used": 946
 }
