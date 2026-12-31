@@ -796,6 +796,338 @@ void main() {
     });
   });
 
+  group('the field node covers the frame', () {
+    // WCAG 2.2 SC 2.5.8, the desktop target the Crux Desktop spec holds a
+    // control to. The node a screen reader and the guideline measure is the
+    // field's frame, not the 19 px line of text inside it.
+    const guideline = MinimumTapTargetGuideline(
+      size: Size(24, 24),
+      link: 'https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum',
+    );
+
+    for (final dense in <bool>[false, true]) {
+      testWidgets('a 24 px tap-target guideline passes with no skip'
+          '${dense ? ' (dense)' : ''}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            child: CruxTextField(semanticLabel: 'Signal', dense: dense),
+          ),
+        );
+        await expectLater(tester, meetsGuideline(guideline));
+        final node = tester.getSemantics(find.byType(EditableText));
+        expect(node.rect.size, tester.getSize(_frameFinder));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a multi-line field: the node is the whole frame', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final controller = TextEditingController(text: 'one\ntwo');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _host(
+          child: CruxTextField(
+            controller: controller,
+            semanticLabel: 'Note',
+            maxLines: 4,
+            minLines: 1,
+          ),
+        ),
+      );
+      await expectLater(tester, meetsGuideline(guideline));
+      final node = tester.getSemantics(find.byType(EditableText));
+      expect(node.rect.size, tester.getSize(_frameFinder));
+      handle.dispose();
+    });
+
+    testWidgets('with a glyph and a clear button the node spans the frame '
+        'between them, and the button stays its own node', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          child: CruxTextField(
+            semanticLabel: 'Filter',
+            leading: const Icon(Icons.search),
+            trailing: CruxIconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Clear',
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      await expectLater(tester, meetsGuideline(guideline));
+      final node = tester.getSemantics(find.byType(EditableText));
+      expect(node.label, 'Filter');
+      expect(node.rect.height, tester.getSize(_frameFinder).height);
+      expect(find.bySemanticsLabel('Clear'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('expands', () {
+    Widget boxed(Widget field) => MaterialApp(
+      theme: _theme(Brightness.dark),
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(width: 300, height: 160, child: field),
+        ),
+      ),
+    );
+
+    testWidgets('an expands field fills a SizedBox and keeps its ring '
+        'outside', (tester) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        boxed(
+          CruxTextField(
+            controller: controller,
+            maxLines: null,
+            expands: true,
+            textAlignVertical: TextAlignVertical.top,
+          ),
+        ),
+      );
+      expect(tester.getSize(_field), const Size(300, 160));
+      final frame = tester.getRect(_frameFinder);
+      expect(frame.size, const Size(300, 160));
+      final text = tester.getRect(find.byType(EditableText));
+      expect(text.left - frame.left, 8);
+      expect(text.top - frame.top, 6, reason: 'the text starts at the top');
+
+      // More lines than fit: the field scrolls, the frame stays the box.
+      await tester.enterText(
+        find.byType(EditableText),
+        List<String>.generate(30, (i) => 'line $i').join('\n'),
+      );
+      await tester.pump();
+      expect(tester.getRect(_frameFinder), frame);
+
+      await tester.tap(find.byType(EditableText));
+      await tester.pump();
+      expect(_ring(tester).focused, isTrue);
+      final painter =
+          tester
+                  .widget<CustomPaint>(
+                    find
+                        .descendant(
+                          of: find.descendant(
+                            of: _field,
+                            matching: find.byType(CruxFocusRing),
+                          ),
+                          matching: find.byType(CustomPaint),
+                        )
+                        .first,
+                  )
+                  .foregroundPainter!
+              as CruxFocusRingPainter;
+      expect(painter.inset, isFalse);
+      final outer = painter
+          .ringFor(frame.size)
+          .outerRect
+          .inflate(painter.width / 2);
+      expect(outer, (Offset.zero & frame.size).inflate(2 + painter.width));
+    });
+
+    testWidgets('the expanding editor reaches the editor and passes the '
+        'vertical alignment', (tester) async {
+      await tester.pumpWidget(
+        boxed(
+          const CruxTextField(
+            maxLines: null,
+            expands: true,
+            textAlignVertical: TextAlignVertical.center,
+          ),
+        ),
+      );
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.expands, isTrue);
+      expect(field.textAlignVertical, TextAlignVertical.center);
+    });
+  });
+
+  group('helper line', () {
+    testWidgets('sits under the frame in the secondary colour and is read '
+        'after the name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          child: const CruxTextField(
+            semanticLabel: 'Key',
+            helperText: 'Paste the key from your email.',
+          ),
+        ),
+      );
+      final helper = find.text('Paste the key from your email.');
+      expect(helper, findsOneWidget);
+      expect(
+        tester.getRect(helper).top - tester.getRect(_frameFinder).bottom,
+        4,
+      );
+      expect(
+        tester.widget<Text>(helper).style?.color,
+        _scheme(tester).onSurfaceVariant,
+      );
+      final node = tester.getSemantics(find.byType(EditableText));
+      expect(node.label, 'Key\nPaste the key from your email.');
+      expect(
+        find.bySemanticsLabel('Paste the key from your email.'),
+        findsNothing,
+        reason: 'the visible line is not a second node',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('an error takes its place; an empty error keeps it', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          child: const CruxTextField(
+            semanticLabel: 'Key',
+            helperText: 'Paste the key.',
+            errorText: 'That is not a key.',
+          ),
+        ),
+      );
+      expect(find.text('Paste the key.'), findsNothing);
+      expect(find.text('That is not a key.'), findsOneWidget);
+      var node = tester.getSemantics(find.byType(EditableText));
+      expect(node.label, 'Key');
+      expect(node.hint, contains('That is not a key.'));
+
+      await tester.pumpWidget(
+        _host(
+          child: const CruxTextField(
+            semanticLabel: 'Key',
+            helperText: 'Paste the key.',
+            errorText: '',
+          ),
+        ),
+      );
+      expect(find.text('Paste the key.'), findsOneWidget);
+      expect(_border(tester), _scheme(tester).error);
+      node = tester.getSemantics(find.byType(EditableText));
+      expect(node.label, 'Key\nPaste the key.');
+      handle.dispose();
+    });
+  });
+
+  group('inline variant', () {
+    const teal = Color(0xFF00897B);
+
+    testWidgets('no face, border, ring, padding or minimum height; the text '
+        'and placeholder keep their own colour', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          child: const CruxTextField(
+            variant: CruxTextFieldVariant.inline,
+            placeholder: 'Write a note',
+            style: TextStyle(fontSize: 11, color: teal),
+          ),
+        ),
+      );
+      final frame = _frame(tester);
+      expect(frame.decoration, isNull);
+      expect(frame.foregroundDecoration, isNull);
+      final box = tester.getRect(_frameFinder);
+      final text = tester.getRect(find.byType(EditableText));
+      expect(text.left, box.left);
+      expect(text.right, box.right);
+      expect(box.height, text.height);
+      expect(box.height, lessThan(24));
+      expect(_editable(tester).style.color, teal);
+      expect(_editable(tester).style.fontSize, 11);
+      final hint = tester
+          .widget<InputDecorator>(find.byType(InputDecorator))
+          .decoration
+          .hintStyle;
+      expect(hint?.color, teal.withValues(alpha: 0.45));
+
+      await tester.tap(find.byType(EditableText));
+      await tester.pump();
+      expect(_ring(tester).focused, isFalse, reason: 'the caret shows focus');
+    });
+
+    testWidgets('the framed field ignores its style colour', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          child: const CruxTextField(style: TextStyle(color: teal)),
+        ),
+      );
+      expect(_editable(tester).style.color, _scheme(tester).onSurface);
+    });
+
+    testWidgets('off a desktop theme the inline field adds no touch '
+        'padding', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                child: CruxTextField(variant: CruxTextFieldVariant.inline),
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(_field).height,
+        tester.getSize(find.byType(EditableText)).height,
+      );
+    });
+  });
+
+  group('leaving the field', () {
+    testWidgets('onFocusLost fires once each time focus leaves', (
+      tester,
+    ) async {
+      var lost = 0;
+      await tester.pumpWidget(
+        _host(
+          child: CruxTextField(
+            variant: CruxTextFieldVariant.inline,
+            onFocusLost: () => lost++,
+          ),
+        ),
+      );
+      await _tabIn(tester);
+      expect(lost, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(lost, 1);
+      await tester.tap(find.byType(EditableText));
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(lost, 2);
+    });
+
+    testWidgets('onTapOutside gets a press outside the field, not one in '
+        'its padding', (tester) async {
+      final outside = <PointerDownEvent>[];
+      await tester.pumpWidget(
+        _host(child: CruxTextField(onTapOutside: outside.add)),
+      );
+      await tester.tap(find.byType(EditableText));
+      await tester.pump();
+      await tester.tapAt(
+        tester.getRect(_frameFinder).centerLeft + const Offset(3, 0),
+      );
+      await tester.pump();
+      expect(outside, isEmpty);
+      await tester.tap(find.text('After'));
+      await tester.pump();
+      expect(outside, hasLength(1));
+    });
+  });
+
   group('CruxTextFormField', () {
     testWidgets('validation round trip: error, fix, save, reset', (
       tester,

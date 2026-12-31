@@ -10,6 +10,7 @@ import 'package:crux_ide_layout/crux_ide_layout.dart'
         CruxDialog,
         CruxDialogAction,
         CruxDialogActionRole,
+        CruxTextField,
         showCruxDialog,
         showCruxErrorSnack,
         showCruxInfoSnack;
@@ -322,7 +323,7 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
           children: [
             CruxFormRow(
               label: _s.licenseKeyFieldLabel,
-              child: TextField(
+              child: CruxTextField(
                 controller: _controller,
                 minLines: 3,
                 maxLines: 6,
@@ -330,16 +331,10 @@ class _CruxLicensePanelState extends ConsumerState<CruxLicensePanel> {
                 autocorrect: false,
                 enableSuggestions: false,
                 style: kCruxTechnicalValueStyle.copyWith(fontSize: 12),
-                decoration: InputDecoration(
-                  contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-                  helperText: status.hasCredential
-                      ? _s.licenseKeyFieldHelperActive
-                      : _s.licenseKeyFieldHelper,
-                  helperMaxLines: 3,
-                  errorText: _error,
-                  errorMaxLines: 4,
-                  border: const OutlineInputBorder(),
-                ),
+                helperText: status.hasCredential
+                    ? _s.licenseKeyFieldHelperActive
+                    : _s.licenseKeyFieldHelper,
+                errorText: _error,
                 onChanged: (_) {
                   if (_error != null) setState(() => _error = null);
                 },

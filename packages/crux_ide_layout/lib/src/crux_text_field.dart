@@ -21,6 +21,26 @@ const double kCruxTextFieldSelectionAlpha = 0.3;
 /// The vertical padding of a multi-line [CruxTextField]'s text.
 const double kCruxTextFieldMultilinePadding = 6;
 
+/// The alpha of an inline [CruxTextField]'s placeholder over the colour of
+/// its own text style.
+const double kCruxTextFieldInlinePlaceholderAlpha = 0.45;
+
+/// The gap between a [CruxTextField]'s frame and the helper or error line
+/// under it.
+const double kCruxTextFieldMessageGap = 4;
+
+/// How a [CruxTextField] is drawn.
+enum CruxTextFieldVariant {
+  /// The owned frame: face, border, focus ring and the control height.
+  framed,
+
+  /// No face, border, ring, padding or minimum height: the text sits in its
+  /// host as written, in the colour of its own style, for a field edited in
+  /// place (a note on a canvas, a comment in a list row). The caret is its
+  /// focus indicator, and the host's row is its target.
+  inline,
+}
+
 /// The border, ring and text colours a [CruxTextField] draws for its state.
 ///
 /// The decision is a function of the state alone, so the tests can drive it
@@ -79,19 +99,35 @@ const double kCruxTextFieldMultilinePadding = 6;
 ///   at the field's edge (a `ClipRect`, a scroll view's edge) must leave it
 ///   4 px of room, 5 px in high contrast (the 2.5 px stroke reaches 4.5 px
 ///   out).
+/// - **Filling a box.** With [expands] (and [maxLines] and [minLines] null)
+///   the field fills the height its parent gives it, frame and ring around
+///   the whole box, with the text at the top ([textAlignVertical] moves it):
+///   an editor that takes a tab. Its parent must bound the height, as for
+///   [TextField.expands].
+/// - **Helper.** A [helperText] is a line under the frame in the secondary
+///   label colour; a screen reader hears it after the field's name, as it
+///   does for Material's `InputDecoration.helperText`. A non-empty
+///   [errorText] takes its place.
 /// - **Error.** A non-null [errorText] draws the error border (and an error
 ///   ring while focused) and, when it is not empty, the message under the
 ///   frame; a screen reader hears it as the field's hint, as it does for
 ///   Material's `InputDecoration.errorText`.
+/// - **Inline.** [CruxTextFieldVariant.inline] drops the face, border, ring,
+///   padding and minimum height, and keeps the colour of [style]; see the
+///   variant.
 /// - **Editing.** Everything [TextField] does is kept: IME composition, the
 ///   selection toolbar, undo ([undoController]), spell check
 ///   ([spellCheckConfiguration]), autofill ([autofillHints]), [obscureText],
 ///   [maxLines], [inputFormatters], [controller] and [focusNode],
-///   [onSubmitted]. Escape is never handled here, so a dialog around the
-///   field still closes on it.
+///   [onSubmitted], [onTapOutside]. Escape is never handled here, so a
+///   dialog around the field still closes on it. [onFocusLost] is called
+///   each time the field loses focus, however it lost it.
 /// - **Screen reader.** One text field node with the text as its value,
 ///   named [semanticLabel] (inside a `CruxFormRow` the row's label names
-///   it), [placeholder] as its hint, obscured with [obscureText].
+///   it), [placeholder] as its hint, obscured with [obscureText]. The node
+///   covers the frame between [leading] and [trailing] (a trailing button
+///   stays a node of its own), so a tap-target check measures the frame,
+///   not the line of text inside it.
 /// - **Disabled** when [enabled] is false: the text at 38 % and the face and
 ///   border at half alpha.
 ///
@@ -129,8 +165,21 @@ class CruxTextField extends StatefulWidget {
     this.readOnly = false,
     this.autofocus = false,
     this.dense = false,
+    this.expands = false,
+    this.textAlignVertical,
+    this.helperText,
+    this.variant = CruxTextFieldVariant.framed,
+    this.onFocusLost,
+    this.onTapOutside,
     super.key,
-  });
+  }) : assert(
+         !expands || (maxLines == null && minLines == null),
+         'An expanding CruxTextField takes maxLines: null and minLines: null.',
+       ),
+       assert(
+         !expands || !obscureText,
+         'An obscured CruxTextField is one line; it cannot expand.',
+       );
 
   /// The text; null lets the field keep its own.
   final TextEditingController? controller;
@@ -228,6 +277,29 @@ class CruxTextField extends StatefulWidget {
   /// Whether the field takes the dense height of dock strips.
   final bool dense;
 
+  /// Whether the field fills the height its parent gives it. Needs
+  /// [maxLines] and [minLines] null and a parent that bounds the height.
+  final bool expands;
+
+  /// Where the text sits in a field taller than its text, such as an
+  /// [expands] field; null puts it at the top.
+  final TextAlignVertical? textAlignVertical;
+
+  /// An optional localized line under the field, such as what to paste or
+  /// type; a non-empty [errorText] replaces it.
+  final String? helperText;
+
+  /// The framed field or the inline one.
+  final CruxTextFieldVariant variant;
+
+  /// Called each time the field loses focus: a Tab away, a click elsewhere,
+  /// a window losing focus. A host that saves on leaving the field uses it.
+  final VoidCallback? onFocusLost;
+
+  /// Called for a pointer down outside the field; null keeps [TextField]'s
+  /// default (on a desktop, the field gives up focus).
+  final TapRegionCallback? onTapOutside;
+
   @override
   State<CruxTextField> createState() => _CruxTextFieldState();
 }
@@ -271,7 +343,10 @@ class _CruxTextFieldState extends State<CruxTextField> {
   }
 
   void _onFocus() {
-    if (_focused != _focus.hasFocus) setState(() => _focused = _focus.hasFocus);
+    final focused = _focus.hasFocus;
+    if (_focused == focused) return;
+    setState(() => _focused = focused);
+    if (!focused) widget.onFocusLost?.call();
   }
 
   void _setHovered(bool value) {
@@ -283,7 +358,18 @@ class _CruxTextFieldState extends State<CruxTextField> {
     final style = CruxControlStyle.of(context, dense: widget.dense);
     final theme = Theme.of(context);
     final touch = !CruxDesktopTokens.isDesktop(context);
-    final height = touch ? kCruxButtonTouchHeight : style.height;
+    final framed = widget.variant == CruxTextFieldVariant.framed;
+    final multiline = _multiline;
+    final expands = widget.expands;
+    final height = !framed
+        ? 0.0
+        : touch
+        ? kCruxButtonTouchHeight
+        : style.height;
+    final sidePadding = framed ? kCruxTextFieldPadding : 0.0;
+    final linePadding = framed && multiline
+        ? kCruxTextFieldMultilinePadding
+        : 0.0;
     final error = widget.errorText;
     final look = cruxTextFieldLook(
       style,
@@ -292,7 +378,21 @@ class _CruxTextFieldState extends State<CruxTextField> {
       hovered: _hovered,
       hasError: error != null,
     );
-    final text = style.value.merge(widget.style).copyWith(color: look.text);
+    // An inline field keeps the colour of its own style (a note in its
+    // annotation's colour); the framed field's state sets it.
+    final ownColor = framed ? null : widget.style?.color;
+    final textColor = widget.enabled && ownColor != null ? ownColor : look.text;
+    final text = style.value.merge(widget.style).copyWith(color: textColor);
+    final Color placeholderColor;
+    if (!widget.enabled) {
+      placeholderColor = style.labelDisabled;
+    } else if (ownColor != null) {
+      placeholderColor = ownColor.withValues(
+        alpha: ownColor.a * kCruxTextFieldInlinePlaceholderAlpha,
+      );
+    } else {
+      placeholderColor = style.labelSecondary;
+    }
 
     final field = TextField(
       controller: widget.controller,
@@ -304,11 +404,7 @@ class _CruxTextFieldState extends State<CruxTextField> {
       decoration:
           InputDecoration.collapsed(
             hintText: widget.placeholder,
-            hintStyle: text.copyWith(
-              color: widget.enabled
-                  ? style.labelSecondary
-                  : style.labelDisabled,
-            ),
+            hintStyle: text.copyWith(color: placeholderColor),
             constraints: const BoxConstraints(),
           ).copyWith(
             enabledBorder: InputBorder.none,
@@ -335,6 +431,9 @@ class _CruxTextFieldState extends State<CruxTextField> {
       autofillHints: widget.autofillHints,
       maxLines: widget.obscureText ? 1 : widget.maxLines,
       minLines: widget.minLines,
+      expands: expands,
+      textAlignVertical: widget.textAlignVertical,
+      onTapOutside: widget.onTapOutside,
       maxLength: widget.maxLength,
       maxLengthEnforcement: widget.maxLength == null
           ? null
@@ -345,73 +444,134 @@ class _CruxTextFieldState extends State<CruxTextField> {
       autofocus: widget.autofocus,
     );
 
-    // One text field node: the name and the error join the field's own node
-    // (value, obscured, focus) rather than sitting beside it.
-    final named = MergeSemantics(
-      child: Semantics(
-        label: widget.semanticLabel,
-        hint: error == null || error.isEmpty ? null : error,
-        child: TextSelectionTheme(
-          data: theme.textSelectionTheme.copyWith(
-            cursorColor: style.focus,
-            selectionColor: style.focus.withValues(
-              alpha: kCruxTextFieldSelectionAlpha,
-            ),
+    final leading = widget.leading;
+    final trailing = widget.trailing;
+    final helper = widget.helperText;
+    final showsError = error != null && error.isNotEmpty;
+    final showsHelper = !showsError && helper != null && helper.isNotEmpty;
+
+    // The field's cell: the text with the frame's padding around it, at
+    // least the frame's height. The padding is inside the cell rather than
+    // on the frame, so the cell, and with it the field's semantics node, is
+    // the whole frame between the leading and trailing widgets: a tap-target
+    // check measures the frame, not the line of text.
+    Widget cell = Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        leading == null ? sidePadding : 6,
+        linePadding,
+        trailing == null ? sidePadding : 4,
+        linePadding,
+      ),
+      child: TextSelectionTheme(
+        data: theme.textSelectionTheme.copyWith(
+          cursorColor: style.focus,
+          selectionColor: style.focus.withValues(
+            alpha: kCruxTextFieldSelectionAlpha,
           ),
-          child: field,
         ),
+        child: field,
       ),
     );
+    if (!expands) {
+      cell = ConstrainedBox(
+        // A minimum, never a fixed height: at a large text scale the frame
+        // grows around the text rather than letting it paint over the
+        // border.
+        constraints: BoxConstraints(minHeight: height),
+        child: Align(
+          alignment: multiline
+              ? AlignmentDirectional.topStart
+              : AlignmentDirectional.centerStart,
+          heightFactor: 1,
+          child: cell,
+        ),
+      );
+    }
+
+    // One text field node: the name, the helper and the error join the
+    // field's own node (value, obscured, focus) rather than sitting beside
+    // it. The helper follows the name, as Material's helper text does.
+    final label = <String>[
+      if (widget.semanticLabel case final String name when name.isNotEmpty)
+        name,
+      if (showsHelper) helper,
+    ].join('\n');
+    final named = MergeSemantics(
+      child: Semantics(
+        label: label.isEmpty ? null : label,
+        hint: showsError ? error : null,
+        child: cell,
+      ),
+    );
+
+    // A multi-line field's glyph and trailing widget sit at its first line.
+    Widget side(Widget child) => multiline
+        ? Padding(
+            padding: EdgeInsets.only(top: linePadding),
+            child: Align(
+              alignment: AlignmentDirectional.topCenter,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: child,
+            ),
+          )
+        : child;
 
     // Always a Row, with the field keyed inside it: a leading or trailing
     // widget that comes and goes (a clear button shown only while there is
     // text) never moves the field's element, so its focus, IME composition
     // and own controller survive.
     final content = Row(
-      crossAxisAlignment: _multiline
+      crossAxisAlignment: expands
+          ? CrossAxisAlignment.stretch
+          : multiline
           ? CrossAxisAlignment.start
           : CrossAxisAlignment.center,
       children: <Widget>[
-        if (widget.leading case final Widget leading) ...<Widget>[
-          IconTheme.merge(
-            data: IconThemeData(size: 16, color: style.labelSecondary),
-            child: leading,
+        if (leading != null) ...<Widget>[
+          SizedBox(width: sidePadding),
+          side(
+            IconTheme.merge(
+              data: IconThemeData(size: 16, color: style.labelSecondary),
+              child: leading,
+            ),
           ),
-          const SizedBox(width: 6),
         ],
         Expanded(key: const ValueKey<String>('crux-text-field'), child: named),
-        if (widget.trailing case final Widget trailing) ...<Widget>[
-          const SizedBox(width: 4),
-          trailing,
+        if (trailing != null) ...<Widget>[
+          side(trailing),
+          SizedBox(width: sidePadding),
         ],
       ],
     );
 
     final frame = CruxFocusRing(
-      focused: look.ring != null,
+      focused: framed && look.ring != null,
       color: look.ring ?? style.focus,
       radius: style.radius,
       child: Container(
-        // A minimum, never a fixed height: at a large text scale the frame
-        // grows around the text rather than letting it paint over the border.
         constraints: BoxConstraints(minHeight: height),
-        padding: EdgeInsets.symmetric(
-          horizontal: kCruxTextFieldPadding,
-          vertical: _multiline ? kCruxTextFieldMultilinePadding : 0,
-        ),
-        alignment: _multiline
+        // An expanding field fills its box; any other takes its content's
+        // height, at least the frame's.
+        alignment: expands
+            ? null
+            : multiline
             ? AlignmentDirectional.topStart
             : AlignmentDirectional.centerStart,
-        decoration: BoxDecoration(
-          color: look.face,
-          borderRadius: BorderRadius.circular(style.radius),
-        ),
+        decoration: framed
+            ? BoxDecoration(
+                color: look.face,
+                borderRadius: BorderRadius.circular(style.radius),
+              )
+            : null,
         // Painted over the face rather than laid out, so focus and error
         // change no metric of the text.
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(style.radius),
-          border: Border.all(color: look.border),
-        ),
+        foregroundDecoration: framed
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(style.radius),
+                border: Border.all(color: look.border),
+              )
+            : null,
         child: content,
       ),
     );
@@ -445,7 +605,7 @@ class _CruxTextFieldState extends State<CruxTextField> {
         child: focusing,
       ),
     );
-    if (touch) {
+    if (touch && framed) {
       target = Padding(
         padding: const EdgeInsets.symmetric(
           vertical: (kMinInteractiveDimension - kCruxButtonTouchHeight) / 2,
@@ -456,19 +616,25 @@ class _CruxTextFieldState extends State<CruxTextField> {
 
     // The message sits under the frame as a later sibling, so it appearing
     // or going never rebuilds the field's element: an IME composition and
-    // the focus survive validation.
+    // the focus survive validation. It is read with the field's node (the
+    // error as its hint, the helper after its name), never as a second node.
+    final message = showsError
+        ? (error, style.error)
+        : showsHelper
+        ? (helper, style.labelSecondary)
+        : null;
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: expands ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        target,
-        if (error != null && error.isNotEmpty)
+        if (expands) Expanded(child: target) else target,
+        if (message case (final String line, final Color color))
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: kCruxTextFieldMessageGap),
             child: ExcludeSemantics(
               child: Text(
-                error,
-                style: theme.textTheme.bodySmall?.copyWith(color: style.error),
+                line,
+                style: theme.textTheme.bodySmall?.copyWith(color: color),
               ),
             ),
           ),

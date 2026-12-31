@@ -129,7 +129,8 @@ export 'src/crux_pop_up_button.dart';
 export 'src/crux_search_dialog.dart'
     hide kCruxSearchDialogRowExtent, kCruxSearchDialogSize;
 export 'src/crux_segmented_control.dart';
-export 'src/crux_text_field.dart' show CruxTextField, CruxTextFormField;
+export 'src/crux_text_field.dart'
+    show CruxTextField, CruxTextFieldVariant, CruxTextFormField;
 export 'src/crux_toast.dart' show CruxToastAction, CruxToasts;
 export 'src/dock_restore_frame.dart';
 export 'src/escape_dismissible.dart';

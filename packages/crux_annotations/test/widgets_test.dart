@@ -3,6 +3,8 @@
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
 import 'package:crux_annotations/crux_annotations.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxTextField, CruxTextFieldVariant;
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -276,6 +278,37 @@ void main() {
       await tester.enterText(find.byType(TextField), 'discarded');
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       expect(reverts, <String>['kept']);
+    });
+
+    testWidgets('the editor is the inline owned field in the balloon text '
+        'colour; walking away commits once', (tester) async {
+      final commits = <String>[];
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 190,
+            child: _balloon(
+              isEditing: true,
+              text: 'before',
+              onCommit: commits.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final field = tester.widget<CruxTextField>(find.byType(CruxTextField));
+      expect(field.variant, CruxTextFieldVariant.inline);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).style.color,
+        Colors.black,
+        reason: "the balloon's onSurface, not the theme's",
+      );
+      await tester.enterText(find.byType(EditableText), 'walked away');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      expect(commits, <String>['walked away']);
     });
 
     testWidgets('the balloon adds no Tab stop of its own', (tester) async {

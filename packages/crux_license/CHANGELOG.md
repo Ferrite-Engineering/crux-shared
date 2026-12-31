@@ -2,10 +2,11 @@
 
 ## Unreleased
 
+- The licence key field is a multi-line `CruxTextField` (three to six lines, the technical face at 12 px) with its guidance as the field's helper line and the rejection as its error, which replaces the helper while shown. The row's label still names it, followed by the helper.
+
 - **Activate and the expiry strips draw owned controls.** Activate is a primary `CruxButton` that, while the panel is busy, shows a spinner before its label, ignores presses and gives a screen reader `licenseActivatingValue` ("Activating") as its value; it showed only the spinner before, with no name for the state. `CruxLicensePanelStrings.licenseActivatingValue` is concrete (English) so an adapter that has not localized it still compiles. The beta-expiry and licence-expiry strips' actions are tertiary `CruxButton`s in the strip's own foreground, each at least `touchTarget` tall around a 28 px face on a desktop theme; their dismiss buttons are `CruxIconButton(showTooltip: false)`, `touchTarget` square, named by the dismiss label with no `Tooltip` (the strips render above the Navigator, where there is no `Overlay`). Keys are unchanged.
 
-- The licence panel's Choose file, Buy, Manage, Check now, Export request and Import token are tertiary `CruxButton`s, Deactivate is a destructive one and the educational licence's request button a normal one; the withheld notice, the gated settings body and the beta-expired overlay draw `CruxButton`s too. The key field stays Material for now (a helper line the owned field does not have).
-
+- The licence panel's Choose file, Buy, Manage, Check now, Export request and Import token are tertiary `CruxButton`s, Deactivate is a destructive one and the educational licence's request button a normal one; the withheld notice, the gated settings body and the beta-expired overlay draw `CruxButton`s too.
 - `CruxWithheldNoticeLayout.panel` puts the lock, the tier badge and See pricing on one line when the panel is at least 200 px wide, the button's label ellipsizing rather than the button wrapping to a line of its own. In a small tile under the touch metrics (a 48 px target) the wrapped line was the one the tile clipped. Narrower panels wrap as before.
 
 - **One GUI shape for "withheld": `CruxWithheldNotice` and

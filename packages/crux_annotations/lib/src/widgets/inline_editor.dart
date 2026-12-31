@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxTextField, CruxTextFieldVariant;
 import 'package:crux_material/crux_material.dart';
 import 'package:flutter/services.dart';
 
@@ -58,9 +60,6 @@ class _CruxCalloutInlineEditorState extends State<CruxCalloutInlineEditor> {
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() {
-      if (!_focus.hasFocus) _commit();
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
   }
 
@@ -110,24 +109,19 @@ class _CruxCalloutInlineEditorState extends State<CruxCalloutInlineEditor> {
           },
         ),
       },
-      child: TextField(
+      // The inline variant: no frame, in the annotation's own colour, the
+      // placeholder in that colour at 45 %.
+      child: CruxTextField(
+        variant: CruxTextFieldVariant.inline,
         controller: _controller,
         focusNode: _focus,
         maxLines: 4,
         minLines: 1,
         maxLength: widget.maxLength,
         style: TextStyle(fontSize: 11, height: 1.25, color: widget.color),
-        decoration: InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          counterText: '',
-          hintText: widget.hint,
-          hintStyle: TextStyle(
-            fontSize: 11,
-            color: widget.color.withValues(alpha: 0.45),
-          ),
-        ),
+        placeholder: widget.hint,
         onSubmitted: (_) => _commit(),
+        onFocusLost: _commit,
       ),
     ),
   );

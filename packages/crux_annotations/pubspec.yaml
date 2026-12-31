@@ -15,6 +15,9 @@ environment:
 resolution: workspace
 
 dependencies:
+  # CruxTextField's inline variant, the callout's in-place editor.
+  crux_ide_layout:
+    path: ../crux_ide_layout
   crux_material:
     path: ../crux_material
   flutter:

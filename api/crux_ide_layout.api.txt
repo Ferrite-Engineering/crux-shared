@@ -365,7 +365,7 @@ final class CruxSubmenu extends CruxMenuEntry
   final label: String
   final tooltip: String?
 class CruxTextField extends StatefulWidget
-  const CruxTextField({FocusNode? focusNode, Iterable<String>? autofillHints, Key? key, List<TextInputFormatter>? inputFormatters, SpellCheckConfiguration? spellCheckConfiguration, String? errorText, String? placeholder, String? semanticLabel, TextAlign textAlign, TextCapitalization textCapitalization, TextEditingController? controller, TextInputAction? textInputAction, TextInputType? keyboardType, TextStyle? style, UndoHistoryController? undoController, Widget? leading, Widget? trailing, bool autocorrect, bool autofocus, bool dense, bool enableSuggestions, bool enabled, bool obscureText, bool readOnly, int? maxLength, int? maxLines, int? minLines, void Function()? onEditingComplete, void Function(String)? onChanged, void Function(String)? onSubmitted})
+  const CruxTextField({CruxTextFieldVariant variant, FocusNode? focusNode, Iterable<String>? autofillHints, Key? key, List<TextInputFormatter>? inputFormatters, SpellCheckConfiguration? spellCheckConfiguration, String? errorText, String? helperText, String? placeholder, String? semanticLabel, TextAlign textAlign, TextAlignVertical? textAlignVertical, TextCapitalization textCapitalization, TextEditingController? controller, TextInputAction? textInputAction, TextInputType? keyboardType, TextStyle? style, UndoHistoryController? undoController, Widget? leading, Widget? trailing, bool autocorrect, bool autofocus, bool dense, bool enableSuggestions, bool enabled, bool expands, bool obscureText, bool readOnly, int? maxLength, int? maxLines, int? minLines, void Function()? onEditingComplete, void Function()? onFocusLost, void Function(PointerDownEvent)? onTapOutside, void Function(String)? onChanged, void Function(String)? onSubmitted})
   createState() -> State<CruxTextField>
   final autocorrect: bool
   final autofillHints: Iterable<String>?
@@ -375,7 +375,9 @@ class CruxTextField extends StatefulWidget
   final enableSuggestions: bool
   final enabled: bool
   final errorText: String?
+  final expands: bool
   final focusNode: FocusNode?
+  final helperText: String?
   final inputFormatters: List<TextInputFormatter>?
   final keyboardType: TextInputType?
   final leading: Widget?
@@ -385,17 +387,24 @@ class CruxTextField extends StatefulWidget
   final obscureText: bool
   final onChanged: void Function(String)?
   final onEditingComplete: void Function()?
+  final onFocusLost: void Function()?
   final onSubmitted: void Function(String)?
+  final onTapOutside: void Function(PointerDownEvent)?
   final placeholder: String?
   final readOnly: bool
   final semanticLabel: String?
   final spellCheckConfiguration: SpellCheckConfiguration?
   final style: TextStyle?
   final textAlign: TextAlign
+  final textAlignVertical: TextAlignVertical?
   final textCapitalization: TextCapitalization
   final textInputAction: TextInputAction?
   final trailing: Widget?
   final undoController: UndoHistoryController?
+  final variant: CruxTextFieldVariant
+enum CruxTextFieldVariant
+  static const framed: CruxTextFieldVariant
+  static const inline: CruxTextFieldVariant
 class CruxTextFormField extends FormField<String>
   CruxTextFormField({AutovalidateMode? autovalidateMode, FocusNode? focusNode, Iterable<String>? autofillHints, Key? key, List<TextInputFormatter>? inputFormatters, String? Function(String?)? validator, String? initialValue, String? placeholder, String? semanticLabel, TextEditingController? controller, TextInputAction? textInputAction, TextInputType? keyboardType, TextStyle? style, Widget? leading, Widget? trailing, bool autocorrect, bool autofocus, bool dense, bool enableSuggestions, bool enabled, bool obscureText, bool readOnly, int? maxLength, int? maxLines, int? minLines, void Function()? onEditingComplete, void Function(String)? onChanged, void Function(String)? onFieldSubmitted, void Function(String?)? onSaved})
   createState() -> FormFieldState<String>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `CruxCalloutInlineEditor` is the owned `CruxTextField` in its inline variant (no frame, the balloon's text colour, the placeholder at 45 % of it), so the package now depends on `crux_ide_layout`. Enter commits, Shift+Enter breaks the line, Escape reverts and leaving the field commits, as before.
 - Initial release (0.1.0), lifted from WaveCrux's annotation layer so NetCrux can draw
   the same callouts on its schematic. The package boundary and the anchor
   contract are recorded in ADR 0006.
