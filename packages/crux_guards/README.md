@@ -12,7 +12,7 @@ list and its own exemptions.
 | `cruxAuditRefAfterAwait` | A `ConsumerState`'s `ref`, or a `WidgetRef` parameter, is never used after an `await` without a `mounted` check in between. |
 | `cruxAuditModalGuard` | Every `showDialog` / `showModalBottomSheet` / `showGeneralDialog` / `showCruxDialog` runs inside `ModalGuard.run(...)` (a `showCruxDialog` may pass `modalGuardKey:` instead), or its enclosing member is allowed with the reason it cannot be re-fired. |
 | `cruxAuditDismissibleFormDialogs` | A dialog that holds typed input passes `barrierDismissible: false`; forms the scan cannot infer are declared as known forms. |
-| `cruxAuditCruxDesktop` + `cruxParseDesktopAllowList` / `cruxFormatDesktopAllowList` | No raw Material pattern the Crux Desktop layer replaces (`showDialog`, `AlertDialog`, `SimpleDialog`, `SnackBar`, `showSnackBar`, `Icons.more_vert`, `Switch`, `Switch.adaptive`, `SwitchListTile`, `CheckboxListTile`, `SegmentedButton`, `DropdownButton`, `DropdownButtonFormField`), outside a phone-only call site or a per-file allow-list with exact counts that shrinks to empty. |
+| `cruxAuditCruxDesktop` + `cruxParseDesktopAllowList` / `cruxFormatDesktopAllowList` | No raw Material pattern the Crux Desktop layer replaces (`showDialog`, `AlertDialog`, `SimpleDialog`, `SnackBar`, `showSnackBar`, `Icons.more_vert`, `Switch`, `Switch.adaptive`, `SwitchListTile`, `CheckboxListTile`, `SegmentedButton`, `DropdownButton`, `DropdownButtonFormField`, and the stock leaf controls: the four Material buttons, `IconButton`, `TextField`, `TextFormField`, `Checkbox`, `Radio`, the chips, `Slider`, `ListTile`), outside a phone-only call site or a per-file allow-list with exact counts that only shrinks. |
 | `cruxAuditPrivateEmptyStates` | No private `*Empty*` / `*Placeholder*` class duplicates `CruxPanelEmptyState`, unless exempted with a reason. |
 | `cruxAuditProcessExit` | No call or tear-off of `dart:io`'s `exit`: a product ends its own process with `crux_telemetry`'s `cruxExit`, which marks the session's exit clean first, unless the enclosing member is exempted with a reason. |
 
@@ -52,10 +52,30 @@ widgets. Each finding names the pattern and its replacement:
 | `SegmentedButton` | `CruxSegmentedControl` |
 | `DropdownButton` | `CruxPopUpButton` |
 | `DropdownButtonFormField` | `CruxPopUpButton` (`CruxPopUpFormField` where a `Form` validates or saves it) |
+| `TextButton` (and `.icon`) | `CruxButton`, `CruxButtonVariant.tertiary` (`normal` for a dialog's Cancel or Close) |
+| `FilledButton` (and `.icon`, `.tonal`, `.tonalIcon`) | `CruxButton`, `CruxButtonVariant.primary` (`normal` for the tonal forms) |
+| `OutlinedButton`, `ElevatedButton` (and `.icon`) | `CruxButton`, `CruxButtonVariant.normal` |
+| `IconButton` (and `.filled`, `.filledTonal`, `.outlined`) | `CruxIconButton` |
+| `TextField` | `CruxTextField` |
+| `TextFormField` | `CruxTextFormField` |
+| `Checkbox` (and `.adaptive`) | `CruxCheckbox` |
+| `Radio` (and `.adaptive`) | `CruxRadio` |
+| `Chip`, `InputChip`, `RawChip` | `CruxChip` |
+| `ActionChip` (and `.elevated`) | `CruxChip.action` |
+| `FilterChip`, `ChoiceChip` (and `.elevated`) | `CruxChip.selectable` |
+| `Slider` (and `.adaptive`) | `CruxSlider` |
+| `ListTile` | `CruxListRow` |
+
+`Tooltip` is not a pattern: `cruxDesktopTheme` styles Material's tooltip and
+the owned controls host it. The static helpers on a banned type
+(`TextButton.styleFrom`, `ListTile.divideTiles`) are not sites. The owned
+controls' own implementation files are the only legitimate users of the
+stock widgets; crux-shared lists them in its own scan of itself
+(`packages/crux_guards/test/crux_shared_desktop_self_test.dart`).
 
 Each product runs it from `test/static/` in the open core and in the Pro
 overlay, over that repo's `lib/`, with an allow-list file of the sites not yet
-migrated. The file shrinks to empty as they move:
+migrated. The file only shrinks, an entry leaving as its site moves:
 
 ```dart
 import 'dart:io';

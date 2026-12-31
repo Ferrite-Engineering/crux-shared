@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+- **The Crux Desktop guard bans the stock leaf controls.** Seventeen new
+  `CruxDesktopPattern`s, one per Material leaf the owned controls replace:
+  `textButton`, `filledButton`, `outlinedButton`, `elevatedButton` (each
+  naming `CruxButton` and its variant), `iconButton` (`CruxIconButton`),
+  `textField` (`CruxTextField`), `textFormField` (`CruxTextFormField`),
+  `checkbox` (`CruxCheckbox`), `radio` (`CruxRadio`), `chip`, `inputChip`,
+  `rawChip` (`CruxChip`), `actionChip` (`CruxChip.action`), `filterChip`,
+  `choiceChip` (`CruxChip.selectable`), `slider` (`CruxSlider`) and
+  `listTile` (`CruxListRow`). The named constructors that build the same
+  widget count as their type (`TextButton.icon`, `FilledButton.tonal` and
+  `.tonalIcon`, `IconButton.filled`, `.filledTonal` and `.outlined`, the
+  chips' `.elevated`, `Checkbox`, `Radio` and `Slider`'s `.adaptive`); the
+  static helpers on the same types (`TextButton.styleFrom`,
+  `ListTile.divideTiles`) do not. Allow-list files take the ids
+  `TextButton`, `FilledButton`, `OutlinedButton`, `ElevatedButton`,
+  `IconButton`, `TextField`, `TextFormField`, `Checkbox`, `Radio`, `Chip`,
+  `InputChip`, `ActionChip`, `FilterChip`, `ChoiceChip`, `RawChip`, `Slider`
+  and `ListTile`. `Tooltip` stays allowed: the theme styles it. A product's
+  `test/static/` guard turns red on its first scan with these patterns
+  until each site moves, is marked phone-only, or is listed with its count
+  and reason.
+
+- `test/crux_shared_desktop_self_test.dart`: crux-shared runs the Crux
+  Desktop guard over every package's own `lib/`. Its allow-list
+  (`test/crux_shared_desktop_allow_list.txt`) names the owned controls'
+  implementation files, the only legitimate users of the stock widget they
+  wrap (`CruxTextField`'s editor, `CruxSlider`'s slider, `showCruxDialog`
+  and the snack helpers), and every other site kept on purpose with why; a
+  new stock site in a shared widget is a finding. The files of the controls
+  the suite draws itself (`CruxButton`, `CruxIconButton`, `CruxCheckbox` and
+  `CruxRadio`, `CruxChip`, `CruxListRow`) may hold no entry at all, and
+  `CruxTextField`'s and `CruxSlider`'s only their one wrapped widget.
+
 - `cruxAuditCipherSignatures` (with `kCruxCipherSignatures` and
   `CruxCipherSignature`): the source half of the export-control guard. Reads
   the text of every source it is given, in any language and comments

@@ -26,19 +26,36 @@ enum CruxDesktopPattern
   const CruxDesktopPattern(String id, String replacement)
   final id: String
   final replacement: String
+  static const actionChip: CruxDesktopPattern
   static const alertDialog: CruxDesktopPattern
+  static const checkbox: CruxDesktopPattern
   static const checkboxListTile: CruxDesktopPattern
+  static const chip: CruxDesktopPattern
+  static const choiceChip: CruxDesktopPattern
   static const dropdownButton: CruxDesktopPattern
   static const dropdownButtonFormField: CruxDesktopPattern
+  static const elevatedButton: CruxDesktopPattern
+  static const filledButton: CruxDesktopPattern
+  static const filterChip: CruxDesktopPattern
+  static const iconButton: CruxDesktopPattern
+  static const inputChip: CruxDesktopPattern
+  static const listTile: CruxDesktopPattern
   static const materialSwitch: CruxDesktopPattern
   static const moreVert: CruxDesktopPattern
+  static const outlinedButton: CruxDesktopPattern
+  static const radio: CruxDesktopPattern
+  static const rawChip: CruxDesktopPattern
   static const segmentedButton: CruxDesktopPattern
   static const showDialog: CruxDesktopPattern
   static const showSnackBar: CruxDesktopPattern
   static const simpleDialog: CruxDesktopPattern
+  static const slider: CruxDesktopPattern
   static const snackBar: CruxDesktopPattern
   static const switchAdaptive: CruxDesktopPattern
   static const switchListTile: CruxDesktopPattern
+  static const textButton: CruxDesktopPattern
+  static const textField: CruxDesktopPattern
+  static const textFormField: CruxDesktopPattern
   static fromId(String id) -> CruxDesktopPattern?
 final class CruxDesktopSite
   const CruxDesktopSite({required CruxDesktopPattern pattern, required String path, required bool phoneOnly, required int line})

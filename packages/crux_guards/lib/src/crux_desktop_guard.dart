@@ -51,7 +51,74 @@ enum CruxDesktopPattern {
   dropdownButtonFormField(
     'DropdownButtonFormField',
     'CruxPopUpButton (CruxPopUpFormField where a Form validates or saves it)',
-  );
+  ),
+
+  /// A `TextButton` or `TextButton.icon` construction.
+  textButton(
+    'TextButton',
+    "CruxButton (CruxButtonVariant.tertiary; normal for a dialog's Cancel or "
+        'Close; icon: for TextButton.icon)',
+  ),
+
+  /// A `FilledButton`, `FilledButton.icon`, `FilledButton.tonal` or
+  /// `FilledButton.tonalIcon` construction.
+  filledButton(
+    'FilledButton',
+    'CruxButton (CruxButtonVariant.primary; normal for the tonal forms; icon: '
+        'for the icon forms)',
+  ),
+
+  /// An `OutlinedButton` or `OutlinedButton.icon` construction.
+  outlinedButton(
+    'OutlinedButton',
+    'CruxButton (CruxButtonVariant.normal; icon: for OutlinedButton.icon)',
+  ),
+
+  /// An `ElevatedButton` or `ElevatedButton.icon` construction.
+  elevatedButton(
+    'ElevatedButton',
+    'CruxButton (CruxButtonVariant.normal; icon: for ElevatedButton.icon)',
+  ),
+
+  /// An `IconButton`, `IconButton.filled`, `IconButton.filledTonal` or
+  /// `IconButton.outlined` construction.
+  iconButton('IconButton', 'CruxIconButton'),
+
+  /// A Material `TextField` construction.
+  textField('TextField', 'CruxTextField'),
+
+  /// A Material `TextFormField` construction.
+  textFormField('TextFormField', 'CruxTextFormField'),
+
+  /// A Material `Checkbox` (or `Checkbox.adaptive`) construction.
+  checkbox('Checkbox', 'CruxCheckbox'),
+
+  /// A Material `Radio` (or `Radio.adaptive`) construction.
+  radio('Radio', 'CruxRadio'),
+
+  /// A Material `Chip` construction.
+  chip('Chip', 'CruxChip'),
+
+  /// A Material `InputChip` construction.
+  inputChip('InputChip', 'CruxChip (onDeleted: for the delete button)'),
+
+  /// A Material `ActionChip` (or `ActionChip.elevated`) construction.
+  actionChip('ActionChip', 'CruxChip.action'),
+
+  /// A Material `FilterChip` (or `FilterChip.elevated`) construction.
+  filterChip('FilterChip', 'CruxChip.selectable'),
+
+  /// A Material `ChoiceChip` (or `ChoiceChip.elevated`) construction.
+  choiceChip('ChoiceChip', 'CruxChip.selectable'),
+
+  /// A Material `RawChip` construction, the base the other chips build on.
+  rawChip('RawChip', 'CruxChip'),
+
+  /// A Material `Slider` (or `Slider.adaptive`) construction.
+  slider('Slider', 'CruxSlider'),
+
+  /// A Material `ListTile` construction.
+  listTile('ListTile', 'CruxListRow');
 
   const CruxDesktopPattern(this.id, this.replacement);
 
@@ -243,9 +310,11 @@ String cruxFormatDesktopAllowList(
 ///
 /// The desktop layout uses the Crux Desktop widgets (`showCruxDialog`,
 /// `CruxDialog`, the Crux snack helpers, `CruxOverflowMenu`, `CruxSwitch`,
-/// `CruxFormRow`, `CruxSegmentedControl`, `CruxPopUpButton`); every
-/// [CruxDesktopPattern] site in [sources] is a finding
-/// that names its replacement, unless:
+/// `CruxFormRow`, `CruxSegmentedControl`, `CruxPopUpButton`, and the owned
+/// leaf controls `CruxButton`, `CruxIconButton`, `CruxTextField`,
+/// `CruxTextFormField`, `CruxCheckbox`, `CruxRadio`, `CruxChip`,
+/// `CruxSlider` and `CruxListRow`); every [CruxDesktopPattern] site in
+/// [sources] is a finding that names its replacement, unless:
 ///
 /// - **it is phone-only**: a `//` or `///` comment holding
 ///   [kCruxDesktopPhoneOnlyMarker] and a reason sits directly above the site,
@@ -381,7 +450,39 @@ const Map<String, CruxDesktopPattern> _constructorPatterns =
       'SegmentedButton': CruxDesktopPattern.segmentedButton,
       'DropdownButton': CruxDesktopPattern.dropdownButton,
       'DropdownButtonFormField': CruxDesktopPattern.dropdownButtonFormField,
+      'TextButton': CruxDesktopPattern.textButton,
+      'FilledButton': CruxDesktopPattern.filledButton,
+      'OutlinedButton': CruxDesktopPattern.outlinedButton,
+      'ElevatedButton': CruxDesktopPattern.elevatedButton,
+      'IconButton': CruxDesktopPattern.iconButton,
+      'TextField': CruxDesktopPattern.textField,
+      'TextFormField': CruxDesktopPattern.textFormField,
+      'Checkbox': CruxDesktopPattern.checkbox,
+      'Radio': CruxDesktopPattern.radio,
+      'Chip': CruxDesktopPattern.chip,
+      'InputChip': CruxDesktopPattern.inputChip,
+      'ActionChip': CruxDesktopPattern.actionChip,
+      'FilterChip': CruxDesktopPattern.filterChip,
+      'ChoiceChip': CruxDesktopPattern.choiceChip,
+      'RawChip': CruxDesktopPattern.rawChip,
+      'Slider': CruxDesktopPattern.slider,
+      'ListTile': CruxDesktopPattern.listTile,
     };
+
+/// The named constructors, besides `adaptive`, that build the same widget as
+/// a type's unnamed one and so count as its pattern. Any other name on the
+/// type (`TextButton.styleFrom`, `ListTile.divideTiles`) is a static helper,
+/// not a construction.
+const Map<String, Set<String>> _namedConstructors = <String, Set<String>>{
+  'TextButton': {'icon'},
+  'FilledButton': {'icon', 'tonal', 'tonalIcon'},
+  'OutlinedButton': {'icon'},
+  'ElevatedButton': {'icon'},
+  'IconButton': {'filled', 'filledTonal', 'outlined'},
+  'ActionChip': {'elevated'},
+  'FilterChip': {'elevated'},
+  'ChoiceChip': {'elevated'},
+};
 
 /// The `Icons` members [CruxDesktopPattern.moreVert] matches.
 const Set<String> _moreVertIcons = <String>{
@@ -397,6 +498,7 @@ CruxDesktopPattern? _constructionPattern(String type, String? constructor) {
   final pattern = _constructorPatterns[type];
   if (pattern == null) return null;
   if (constructor == null) return pattern;
+  if (_namedConstructors[type]?.contains(constructor) ?? false) return pattern;
   if (constructor != 'adaptive') return null;
   return pattern == CruxDesktopPattern.materialSwitch
       ? CruxDesktopPattern.switchAdaptive

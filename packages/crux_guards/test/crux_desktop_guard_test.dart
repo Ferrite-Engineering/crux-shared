@@ -76,7 +76,117 @@ void f(BuildContext c) {
       'SegmentedButton': CruxDesktopPattern.segmentedButton,
       'DropdownButton': CruxDesktopPattern.dropdownButton,
       'DropdownButtonFormField': CruxDesktopPattern.dropdownButtonFormField,
+      'TextButton': CruxDesktopPattern.textButton,
+      'FilledButton': CruxDesktopPattern.filledButton,
+      'OutlinedButton': CruxDesktopPattern.outlinedButton,
+      'ElevatedButton': CruxDesktopPattern.elevatedButton,
+      'IconButton': CruxDesktopPattern.iconButton,
+      'TextField': CruxDesktopPattern.textField,
+      'TextFormField': CruxDesktopPattern.textFormField,
+      'Checkbox': CruxDesktopPattern.checkbox,
+      'Radio': CruxDesktopPattern.radio,
+      'Chip': CruxDesktopPattern.chip,
+      'InputChip': CruxDesktopPattern.inputChip,
+      'ActionChip': CruxDesktopPattern.actionChip,
+      'FilterChip': CruxDesktopPattern.filterChip,
+      'ChoiceChip': CruxDesktopPattern.choiceChip,
+      'RawChip': CruxDesktopPattern.rawChip,
+      'Slider': CruxDesktopPattern.slider,
+      'ListTile': CruxDesktopPattern.listTile,
     };
+
+    // The stock leaves the owned controls replace, with every named
+    // constructor that builds the same widget, from the Flutter API
+    // reference: each counts as its type's pattern.
+    const namedConstructors = {
+      'TextButton': ['icon'],
+      'FilledButton': ['icon', 'tonal', 'tonalIcon'],
+      'OutlinedButton': ['icon'],
+      'ElevatedButton': ['icon'],
+      'IconButton': ['filled', 'filledTonal', 'outlined'],
+      'Checkbox': ['adaptive'],
+      'Radio': ['adaptive'],
+      'ActionChip': ['elevated'],
+      'FilterChip': ['elevated'],
+      'ChoiceChip': ['elevated'],
+      'Slider': ['adaptive'],
+    };
+    for (final MapEntry(key: type, value: names) in namedConstructors.entries) {
+      for (final name in names) {
+        test('$type.$name: bare, const, new, and through an import prefix', () {
+          expect(
+            _ids('''
+final all = [
+  $type.$name(),
+  const $type.$name(),
+  new $type.$name(),
+  m.$type.$name(),
+  const m.$type.$name(),
+];
+'''),
+            List.filled(5, constructors[type]!.id),
+          );
+        });
+      }
+    }
+
+    test('the stock leaves with type arguments, as a radio or a form field '
+        'writes them', () {
+      expect(
+        _ids('''
+final all = [
+  Radio<int>(value: 1),
+  const Radio<Mode>(value: Mode.a),
+  m.Radio<String>(value: 'a'),
+  Radio<int>.adaptive(value: 1),
+];
+'''),
+        List.filled(4, 'Radio'),
+      );
+    });
+
+    test('the owned leaves, the themes and the static helpers on a stock '
+        'leaf are not sites', () {
+      expect(
+        _ids('''
+final all = [
+  CruxButton(label: 'OK', onPressed: f),
+  const CruxButton(label: 'OK', onPressed: null, icon: Icons.add),
+  CruxIconButton(icon: Icons.close, tooltip: 'Close', onPressed: f),
+  CruxTextField(controller: c),
+  CruxTextFormField(controller: c),
+  CruxCheckbox(value: true, onChanged: f),
+  CruxRadio<int>(value: 1),
+  const CruxChip(label: 'a'),
+  CruxChip.action(label: 'a', onPressed: f),
+  CruxChip.selectable(label: 'a', selected: true, onSelected: f),
+  CruxSlider(value: 0.5, onChanged: f),
+  CruxListRow(title: Text('a')),
+  TextButton.styleFrom(padding: EdgeInsets.zero),
+  FilledButton.styleFrom(),
+  OutlinedButton.styleFrom(),
+  ElevatedButton.styleFrom(),
+  IconButton.styleFrom(),
+  m.TextButton.styleFrom(),
+  ListTile.divideTiles(tiles: t),
+  const TextButtonTheme(data: TextButtonThemeData(), child: x),
+  IconButtonTheme(data: IconButtonThemeData(), child: x),
+  const ChipTheme(data: ChipThemeData(), child: x),
+  SliderTheme(data: SliderThemeData(), child: x),
+  ListTileTheme(child: x),
+  RadioGroup<int>(groupValue: 1, onChanged: f, child: x),
+  TextEditingController(),
+];
+final double w = Checkbox.width;
+TextButton? button;
+IconButton? icon;
+TextField? field;
+ListTile? tile;
+'''),
+        isEmpty,
+      );
+    });
+
     test('SegmentedButton, DropdownButton and DropdownButtonFormField with '
         'type arguments, as nearly every site writes them', () {
       expect(
@@ -520,6 +630,116 @@ lib/a.dart | DropdownButtonFormField | 1 | moves onto CruxPopUpButton in LK2
       expect(details[0], contains('use CruxSegmentedControl'));
       expect(details[1], contains('use CruxPopUpButton'));
       expect(details[2], contains('CruxPopUpFormField'));
+    });
+
+    test('the stock leaf patterns take allowances and the phone-only marker '
+        'like the rest', () {
+      const source = '''
+Widget toolbar() => Row(children: [
+  TextButton(onPressed: f, child: Text('a')),
+  const TextButton.icon(onPressed: null, icon: i, label: l),
+  m.IconButton(onPressed: f, icon: i),
+  ListTile(title: Text('a')),
+]);
+
+Widget fields() => Column(children: [
+  const TextField(),
+  m.TextFormField(),
+  Checkbox(value: true, onChanged: f),
+  Radio<int>(value: 1),
+  const FilterChip(label: l, onSelected: f),
+  Slider(value: 0, onChanged: f),
+]);
+
+Widget phone() => Column(children: [
+  // crux-desktop: phone-only, the phone settings keep Material 3 rows
+  ListTile(title: Text('a')),
+  // crux-desktop: phone-only, the phone sheet keeps the Material button
+  const FilledButton.tonal(onPressed: null, child: Text('b')),
+]);
+
+// crux-desktop: phone-only, the phone search bar keeps the Material field
+Widget phoneSearch() => const m.TextField();
+''';
+      final parsed = cruxParseDesktopAllowList('''
+lib/a.dart | TextButton | 2 | the toolbar keeps its link buttons until the dock moves
+lib/a.dart | IconButton | 1 | sits above the Navigator's Overlay, no tooltip host
+lib/a.dart | ListTile | 1 | settings row with no touch-size owned row yet
+lib/a.dart | TextField | 1 | borderless inline editor
+lib/a.dart | TextFormField | 1 | saves on tap outside
+lib/a.dart | Checkbox | 1 | why
+lib/a.dart | Radio | 1 | why
+lib/a.dart | FilterChip | 1 | the contract holds it to the 48 px matcher
+lib/a.dart | Slider | 1 | why
+''');
+      expect(parsed.map((a) => a.pattern), [
+        CruxDesktopPattern.textButton,
+        CruxDesktopPattern.iconButton,
+        CruxDesktopPattern.listTile,
+        CruxDesktopPattern.textField,
+        CruxDesktopPattern.textFormField,
+        CruxDesktopPattern.checkbox,
+        CruxDesktopPattern.radio,
+        CruxDesktopPattern.filterChip,
+        CruxDesktopPattern.slider,
+      ]);
+      final sites = cruxFindDesktopSites([_src('lib/a.dart', source)]);
+      expect(
+        [
+          for (final s in sites)
+            if (s.phoneOnly) s.pattern.id,
+        ],
+        ['ListTile', 'FilledButton', 'TextField'],
+      );
+      final allowed = cruxAuditCruxDesktop(
+        sources: [_src('lib/a.dart', source)],
+        allowances: parsed,
+      );
+      expect(allowed.isClean, isTrue, reason: allowed.describe());
+      expect(allowed.matchesSeen, 13);
+
+      final bare = cruxAuditCruxDesktop(sources: [_src('lib/a.dart', source)]);
+      final details = bare.findings.map((f) => f.detail).toList();
+      expect(details, hasLength(10), reason: bare.describe());
+      expect(details[0], startsWith('TextButton is a raw Material pattern'));
+      expect(details[0], contains('use CruxButton'));
+      expect(details[2], contains('use CruxIconButton'));
+      expect(details[3], contains('use CruxListRow'));
+      expect(details[4], contains('use CruxTextField'));
+      expect(details[5], contains('use CruxTextFormField'));
+      expect(details[6], contains('use CruxCheckbox'));
+      expect(details[7], contains('use CruxRadio'));
+      expect(details[8], contains('use CruxChip.selectable'));
+      expect(details[9], contains('use CruxSlider'));
+    });
+
+    test('every stock leaf id parses from an allow-list line', () {
+      const ids = [
+        'TextButton',
+        'FilledButton',
+        'OutlinedButton',
+        'ElevatedButton',
+        'IconButton',
+        'TextField',
+        'TextFormField',
+        'Checkbox',
+        'Radio',
+        'Chip',
+        'InputChip',
+        'ActionChip',
+        'FilterChip',
+        'ChoiceChip',
+        'RawChip',
+        'Slider',
+        'ListTile',
+      ];
+      final parsed = cruxParseDesktopAllowList(
+        [
+          for (final id in ids)
+            'lib/a.dart | $id | 1 | kept for a stated reason',
+        ].join('\n'),
+      );
+      expect(parsed.map((a) => a.pattern.id), ids);
     });
 
     test('fromId knows every id and nothing else', () {
