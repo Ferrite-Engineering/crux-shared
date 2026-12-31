@@ -41,6 +41,12 @@ class _Prompt {
   /// Closed while queued behind another banner: it removes itself the moment
   /// it becomes current instead of asking.
   bool cancelled = false;
+
+  /// Set once a cancelled prompt has scheduled its removal. Every scaffold
+  /// registered with the messenger builds the banner (two during a route
+  /// transition), and each would otherwise remove a banner: the second removal
+  /// would take the next queued banner, someone else's.
+  bool removing = false;
 }
 
 /// The prompt each messenger is showing, so a second change while one is up
@@ -71,7 +77,8 @@ class _PromptContentState extends State<_PromptContent> {
   void initState() {
     super.initState();
     widget.prompt.mounted++;
-    if (widget.prompt.cancelled) {
+    if (widget.prompt.cancelled && !widget.prompt.removing) {
+      widget.prompt.removing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.messenger.removeCurrentMaterialBanner();
       });

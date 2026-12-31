@@ -192,6 +192,8 @@ for product in "${PRODUCTS[@]}"; do
     if [[ -f pubspec.lock ]]; then
       LOCK_BACKUP="$(mktemp)"
       cp pubspec.lock "$LOCK_BACKUP"
+      # A failing step under set -e must not leave the backup behind.
+      trap 'rm -f "$LOCK_BACKUP"' EXIT
     fi
     echo "--> flutter pub get"
     flutter pub get
@@ -222,7 +224,6 @@ for product in "${PRODUCTS[@]}"; do
     else
       echo "--> flutter test test/static/ (skipped: no test/static/)"
     fi
-    if [[ -n "$LOCK_BACKUP" ]]; then rm -f "$LOCK_BACKUP"; fi
   )
   status=$?
 

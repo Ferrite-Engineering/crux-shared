@@ -247,5 +247,68 @@ void main() {
         expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'with two root scaffolds, removes the dropped prompt once and leaves '
+      'the banner queued behind it',
+      (tester) async {
+        final calls = _Calls();
+        late BuildContext captured;
+        late ScaffoldFeatureController<
+          MaterialBanner,
+          MaterialBannerClosedReason
+        >
+        first;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      captured = context;
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const Scaffold(body: Text('pushed')),
+                        ),
+                      );
+                    },
+                    child: const Text('go'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        // The pushed route keeps the home route mounted offstage, so the
+        // messenger has two root scaffolds registered.
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+
+        final messenger = ScaffoldMessenger.of(captured);
+        first = messenger.showMaterialBanner(
+          const MaterialBanner(
+            content: Text('first'),
+            actions: <Widget>[SizedBox.shrink()],
+          ),
+        );
+        _show(calls)(captured);
+        messenger.showMaterialBanner(
+          const MaterialBanner(
+            content: Text('third'),
+            actions: <Widget>[SizedBox.shrink()],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        hideCruxReloadPrompt(captured);
+        await tester.pumpAndSettle();
+        first.close();
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+        expect(find.text('third'), findsOneWidget);
+      },
+    );
   });
 }

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- The English defaults for the theme pack import and export failures read "Could not import theme pack: ..." and "Could not export theme: ..." (were "Failed to ..."). Products override them through their ARBs.
+
 - The token editor's reset button is a `CruxIconButton`, the colour picker's hex field a `CruxTextField` named by its row label, and the theme pack browser's Import, Export, Activate and Uninstall are `CruxButton`s.
 
 - **`cruxHighContrastColorScheme`: one high-contrast scheme for every
