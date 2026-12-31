@@ -292,10 +292,27 @@ void main() {
   }, skip: skip);
 
   group('the arguments', () {
-    test('--count fails an empty or doubled glob', () {
+    test('--count fails an empty glob', () {
       final r = check(['--exe', 'bin/tool_x', '--count', '1']);
       expect(r.exitCode, 1);
       expect('${r.stdout}', contains('expected 1 CLI archive(s), found 0'));
+    });
+
+    // Each release step passes one archive kind with --count 1: a glob that
+    // matches two archives must fail even when both are valid, so the count is
+    // exact, never "at least".
+    test('--count fails a doubled glob of two valid archives', () {
+      final oc = stage('oc', {'bin/tool_x': 'x', 'LICENSE': 'x'});
+      final r = check([
+        '--exe',
+        'bin/tool_x',
+        '--count',
+        '1',
+        zip('tool_x-cli-9.9.9-macos-arm64.zip', oc, ['bin', 'LICENSE']),
+        tarGz('tool_x-cli-9.9.9-linux-x64.tar.gz', oc, ['.']),
+      ]);
+      expect(r.exitCode, 1);
+      expect('${r.stdout}', contains('expected 1 CLI archive(s), found 2'));
     });
 
     test('a usage error exits 64', () {
