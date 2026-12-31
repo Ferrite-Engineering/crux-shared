@@ -184,21 +184,38 @@ void hideCruxReloadPrompt(BuildContext context) {
 /// [hideCruxReloadPrompt] for a caller that holds the messenger rather than a
 /// live context: a widget that captured it earlier and is now being disposed,
 /// where looking one up from its context is no longer allowed.
+///
+/// The widget's dispose runs while the framework has the tree locked, and
+/// with accessible navigation on the messenger closes a banner without
+/// animating, which rebuilds the scaffolds on the spot. So the ownership
+/// bookkeeping happens now and the close is deferred to the end of the frame.
 void hideCruxReloadPromptOn(ScaffoldMessengerState messenger) =>
-    _close(messenger);
+    _close(messenger, deferred: true);
 
 /// Closes the messenger's prompt, and only that. A prompt that is the current
 /// banner closes through its controller; one still queued behind another
 /// banner (WaveCrux Pro's collab join-request banner, say) is left in the
 /// queue and removes itself unseen when its turn comes, so the banner that is
 /// current stays.
-void _close(ScaffoldMessengerState messenger) {
+void _close(ScaffoldMessengerState messenger, {bool deferred = false}) {
   final prompt = _shown[messenger];
   if (prompt == null) return;
   _shown[messenger] = null;
-  if (prompt.mounted > 0) {
-    prompt.controller.close();
-  } else {
+  if (prompt.mounted <= 0) {
     prompt.cancelled = true;
+  } else if (deferred) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // The banner may have gone, or the messenger with it, since.
+      if (messenger.mounted && prompt.mounted > 0) {
+        prompt.controller.close();
+      } else {
+        prompt.cancelled = true;
+      }
+    });
+    // Outside a frame (a caller that is not disposing) nothing else asks for
+    // one.
+    WidgetsBinding.instance.ensureVisualUpdate();
+  } else {
+    prompt.controller.close();
   }
 }

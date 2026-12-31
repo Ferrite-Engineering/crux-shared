@@ -42,6 +42,33 @@ void Function(BuildContext) _show(_Calls calls, {String message = 'changed'}) =>
       onIgnore: () => calls.ignore++,
     );
 
+/// Hides the prompt from its own dispose, the way a host widget does.
+class _HidesOnDispose extends StatefulWidget {
+  const _HidesOnDispose();
+
+  @override
+  State<_HidesOnDispose> createState() => _HidesOnDisposeState();
+}
+
+class _HidesOnDisposeState extends State<_HidesOnDispose> {
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+  }
+
+  @override
+  void dispose() {
+    hideCruxReloadPromptOn(_messenger!);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
 void main() {
   group('showCruxReloadPrompt', () {
     testWidgets('shows a banner with Ignore before the reload action', (
@@ -379,5 +406,52 @@ void main() {
       expect(find.byKey(kCruxReloadPromptKey), findsNothing);
       expect(calls.reload + calls.ignore, 0);
     });
+
+    for (final screenReader in <bool>[false, true]) {
+      testWidgets('hideCruxReloadPromptOn from a dispose is safe '
+          '(screen reader: $screenReader)', (tester) async {
+        // With accessible navigation the banner closes without animating,
+        // which rebuilds the scaffolds at once: inside a dispose the tree is
+        // locked and that threw.
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(accessibleNavigation: screenReader);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final calls = _Calls();
+        final showHost = ValueNotifier<bool>(true);
+        addTearDown(showHost.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  Builder(
+                    builder: (context) => ElevatedButton(
+                      onPressed: () => _show(calls)(context),
+                      child: const Text('go'),
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: showHost,
+                    builder: (_, shown, _) =>
+                        shown ? const _HidesOnDispose() : const SizedBox(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(kCruxReloadPromptKey), findsOneWidget);
+
+        showHost.value = false;
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(kCruxReloadPromptKey), findsNothing);
+        expect(calls.reload + calls.ignore, 0);
+      });
+    }
   });
 }
