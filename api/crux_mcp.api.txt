@@ -142,6 +142,7 @@ enum McpFieldKind
   static const boolean: McpFieldKind
   static const integer: McpFieldKind
   static const path: McpFieldKind
+  static const prose: McpFieldKind
   static const text: McpFieldKind
   static const time: McpFieldKind
 interface abstract class McpJsonValue

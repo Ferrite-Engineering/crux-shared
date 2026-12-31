@@ -13,6 +13,11 @@ enum McpFieldKind {
   /// be read as a flag.
   text,
 
+  /// Free text: any non-empty string, including one that starts with `-`.
+  /// The field needs a flag, and the value is passed as one argument,
+  /// `--flag=value`, so it can never be read as a flag of its own.
+  prose,
+
   /// A string naming a file or directory, held inside the root by
   /// [Confinement] and passed on as the absolute path that was checked.
   path,
@@ -78,6 +83,7 @@ class McpField {
         'type': 'string',
         if (values != null) 'enum': values,
       },
+      McpFieldKind.prose => <String, Object?>{'type': 'string'},
       McpFieldKind.path => <String, Object?>{'type': 'string'},
       McpFieldKind.integer => <String, Object?>{'type': 'integer'},
       McpFieldKind.boolean => <String, Object?>{'type': 'boolean'},
@@ -142,8 +148,8 @@ typedef McpNamedFileCheck =
 @immutable
 class McpTool {
   /// A tool. Throws an [ArgumentError] when a name is malformed or repeated,
-  /// a required name is not a field, a boolean field has no flag, or an
-  /// integer minimum is negative, or a field's `values` are not a non-empty
+  /// a required name is not a field, a boolean or prose field has no flag,
+  /// an integer minimum is negative, or a field's `values` are not a non-empty
   /// list of distinct words on a text field.
   McpTool({
     required this.name,
@@ -164,6 +170,13 @@ class McpTool {
       }
       if (f.kind == McpFieldKind.boolean && f.flag.isEmpty) {
         throw ArgumentError.value(f.name, 'fields', 'a boolean needs a flag');
+      }
+      if (f.kind == McpFieldKind.prose && f.flag.isEmpty) {
+        throw ArgumentError.value(
+          f.name,
+          'fields',
+          'a prose field needs a flag',
+        );
       }
       if (f.minimum < 0) {
         throw ArgumentError.value(f.minimum, 'minimum', 'never negative');
@@ -281,7 +294,9 @@ class McpTool {
           continue;
         }
         final text = '$result';
-        if (f.flag.isEmpty) {
+        if (f.kind == McpFieldKind.prose) {
+          flags.add('${f.flag}=$text');
+        } else if (f.flag.isEmpty) {
           positional.add(text);
         } else {
           flags
@@ -319,6 +334,11 @@ class McpTool {
                     'or ${allowed.last}';
           final given = f.flag.isEmpty ? item : '${f.flag} $item';
           return McpArgumentError('`$given` is not $head');
+        }
+        return item;
+      case McpFieldKind.prose:
+        if (item is! String || item.isEmpty) {
+          return McpArgumentError('`${f.name}` is text, not empty');
         }
         return item;
       case McpFieldKind.path:

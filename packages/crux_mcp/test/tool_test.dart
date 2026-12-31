@@ -143,6 +143,76 @@ void main() {
       expect(args.argv, <String>['--at', '0', p.join(sandbox.path, 'a.vcd')]);
     });
 
+    group('prose', () {
+      final note = McpTool(
+        name: 'note',
+        description: 'd',
+        fields: const <McpField>[
+          McpField('text', kind: McpFieldKind.prose, flag: '--text'),
+          McpField('title', kind: McpFieldKind.text, flag: '--title'),
+        ],
+        required: const <String>['text'],
+      );
+
+      test('a value starting with - is one --flag=value argument', () {
+        final r = note.check(<String, Object?>{
+          'text': '- check the reset',
+          'title': 'reset',
+        }, confinement);
+        expect(r, isA<McpArguments>());
+        expect((r as McpArguments).argv, <String>[
+          '--text=- check the reset',
+          '--title',
+          'reset',
+        ]);
+        expect(r.values['text'], '- check the reset');
+      });
+
+      test('a plain value and a lone dash are accepted', () {
+        expect(
+          (note.check(<String, Object?>{'text': '-'}, confinement)
+                  as McpArguments)
+              .argv,
+          <String>['--text=-'],
+        );
+        expect(
+          (note.check(<String, Object?>{'text': 'a b'}, confinement)
+                  as McpArguments)
+              .argv,
+          <String>['--text=a b'],
+        );
+      });
+
+      test('an empty or non-text value is refused', () {
+        expect(refused(<String, Object?>{'text': ''}, note), contains('text'));
+        expect(
+          refused(<String, Object?>{'text': 3}, note),
+          '`text` is text, not empty',
+        );
+      });
+
+      test('the schema is a plain string, as for text', () {
+        expect(
+          note.definition()['inputSchema'],
+          containsPair('properties', <String, Object?>{
+            'text': <String, Object?>{'type': 'string'},
+            'title': <String, Object?>{'type': 'string'},
+          }),
+        );
+      });
+
+      test('a prose field needs a flag', () {
+        expect(
+          () => McpTool(
+            name: 't',
+            description: 'd',
+            fields: const [McpField('a', kind: McpFieldKind.prose)],
+          ),
+          throwsArgumentError,
+        );
+      });
+    });
+
     test('a list of paths is held inside the root item by item', () {
       final scan = fixtureTools[1];
       final r = scan.check(<String, Object?>{
