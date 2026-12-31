@@ -269,6 +269,43 @@ random log line
       expect(latch.rawLine, startsWith('Latch inferred for signal'));
     });
 
+    test('Yosys 0.52: a loop through a logged latch keeps its spans', () {
+      final result = parser.parse(
+        fixture('latch_loop_logger_0_52.stderr.txt'),
+      );
+      // The logged latch, the loop, the `check -assert` summary.
+      expect(result, hasLength(3));
+      final latch = result[0];
+      expect(latch.severity, YosysDiagnosticSeverity.warning);
+      expect(latch.message, startsWith('Latch inferred for signal'));
+      // latch_loop.v line 9 opens the `always @*`.
+      expect(latch.filePath, 'latch_loop.v');
+      expect(latch.line, 9);
+      expect(latch.relatedLocations, isEmpty);
+      final loop = result[1];
+      expect(loop.severity, YosysDiagnosticSeverity.warning);
+      expect(loop.message, 'found logic loop in module latch_loop:');
+      // The `^` cell: line 8, column 14; then the latch cell's `always`
+      // block at line 9, column 3 and the `q` wire at line 5, column 15,
+      // read off latch_loop.v as for the capture without the logger.
+      expect(loop.filePath, 'latch_loop.v');
+      expect(loop.line, 8);
+      expect(loop.column, 14);
+      expect(loop.relatedLocations, const [
+        YosysSourceLocation(filePath: 'latch_loop.v', line: 9, column: 3),
+        YosysSourceLocation(filePath: 'latch_loop.v', line: 5, column: 15),
+      ]);
+      final summary = result[2];
+      expect(summary.severity, YosysDiagnosticSeverity.error);
+      expect(summary.filePath, isNull);
+      // Neither the logger's header nor 0.52's auto-named latch cell is a
+      // diagnostic of its own.
+      for (final d in result) {
+        expect(d.message, isNot(contains('matching -W regex')));
+        expect(d.filePath ?? '', isNot(contains('proc_dlatch.cc')));
+      }
+    });
+
     test('Yosys 0.70: the repeated latch warning is one diagnostic', () {
       final plain = parser.parse(fixture('latch_incomplete.stderr.txt'));
       final logged = parser.parse(

@@ -73,6 +73,15 @@ second line the plain log message with no `Warning: ` prefix. The process
 name and cell name are those of the 0.70 capture above, except the
 `proc_dlatch.cc` line number, 432 in 0.52 as in the issue's transcript.
 
+`latch_loop_logger_0_52.stderr.txt` (exit status 1) is typed the same way
+for `latch_loop.v`: the logger's two lines for the latch, as above, then
+the logic-loop warning, its indented continuation lines and the
+`check -assert` summary exactly as in `latch_loop.stderr.txt`, `check`
+reporting the loop as a warning on 0.52 as on 0.70 (lintcrux#81). The
+latch cell in the loop listing carries 0.52's `proc_dlatch.cc:432` like
+the logged message. The loop lines and the summary come after the latch
+because `proc` runs before `check`.
+
 ## `windows_drive.stderr.txt`
 
 Typed by hand, not captured: the `latch_incomplete` latch line followed by

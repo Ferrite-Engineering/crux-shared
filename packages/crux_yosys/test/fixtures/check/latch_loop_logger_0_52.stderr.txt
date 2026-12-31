@@ -1,0 +1,9 @@
+Warning: Found log message matching -W regex:
+Latch inferred for signal `\latch_loop.\q' from process `\latch_loop.$proc$latch_loop.v:9$2': $auto$proc_dlatch.cc:432:proc_dlatch$16
+Warning: found logic loop in module latch_loop:
+    cell $xor$latch_loop.v:8$1 ($xor) source: latch_loop.v:8.14-8.19
+      B[0] --> Y[0]
+    cell $auto$proc_dlatch.cc:432:proc_dlatch$16 ($dlatch) source: latch_loop.v:9.3-11.6
+      D[0] --> Q[0]
+    wire \q source: latch_loop.v:5.15-5.16
+ERROR: Found 1 problems in 'check -assert'.
