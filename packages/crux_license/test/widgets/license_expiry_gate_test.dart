@@ -8,9 +8,13 @@
 //
 // MUTATION: announcing from build() without the identity check turns
 // "announced once" red; returning widget.child bare when nothing shows
-// (instead of the stable Column) turns "the app keeps its state" red.
+// (instead of the stable Column) turns "the app keeps its state" red;
+// dropping the actions' foregroundColor or minTargetHeight, or the dismiss
+// button's size, turns both desktop-theme tests red.
 
 import 'package:crux_a11y/crux_a11y_testing.dart';
+import 'package:crux_ide_layout/crux_ide_layout.dart'
+    show CruxButton, CruxDesktopTokens, CruxIconButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_license/src/license_panel_providers.dart';
 import 'package:crux_material/crux_material.dart';
@@ -484,5 +488,89 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.byKey(CruxLicenseExpiryBanner.buyButtonKey), findsOneWidget);
+  });
+
+  group('on a desktop theme, above the Navigator', () {
+    // Where the products mount it: in `MaterialApp.builder`, beside the
+    // Navigator, so no Overlay is above it, under a Crux Desktop theme. The
+    // 44 dp floor is the suite's accessibility minimum; the 28 px face is
+    // the desktop theme's compact control height.
+    final theme = ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5C6BC0)),
+      extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],
+    );
+    Widget host({required bool urgent}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(size: Size(1000, 600)),
+        child: Theme(
+          data: theme,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: CruxLicenseExpiryBanner(
+              message: strings.endedMessage('Pro', _date(_expiry)),
+              urgent: urgent,
+              openSettingsLabel: strings.openSettingsAction,
+              onOpenSettings: () {},
+              buyLabel: strings.buyAction,
+              onBuy: () {},
+              dismissLabel: strings.dismissLabel,
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final urgent in <bool>[true, false]) {
+      final expected = urgent
+          ? theme.colorScheme.onErrorContainer
+          : theme.colorScheme.onTertiaryContainer;
+      testWidgets(
+        '${urgent ? 'urgent' : 'before expiry'}: the actions take the strip '
+        'foreground and keep the 44 dp target around a 28 px face',
+        (tester) async {
+          await tester.pumpWidget(host(urgent: urgent));
+          expect(tester.takeException(), isNull);
+          expect(find.byType(Overlay), findsNothing);
+          for (final (key, label) in <(Key, String)>[
+            (
+              CruxLicenseExpiryBanner.openSettingsButtonKey,
+              strings.openSettingsAction,
+            ),
+            (CruxLicenseExpiryBanner.buyButtonKey, strings.buyAction),
+          ]) {
+            final action = find.byKey(key);
+            expect(tester.widget(action), isA<CruxButton>());
+            final text = tester.widget<Text>(
+              find.descendant(of: action, matching: find.text(label)),
+            );
+            expect(text.style!.color, expected, reason: label);
+            expect(
+              tester.getSize(action).height,
+              greaterThanOrEqualTo(44),
+              reason: label,
+            );
+            expect(
+              tester
+                  .getSize(
+                    find.descendant(
+                      of: action,
+                      matching: find.byType(Container),
+                    ),
+                  )
+                  .height,
+              28,
+              reason: label,
+            );
+          }
+          final dismiss = find.byKey(CruxLicenseExpiryBanner.dismissButtonKey);
+          expect(tester.widget(dismiss), isA<CruxIconButton>());
+          final size = tester.getSize(dismiss);
+          expect(size.width, greaterThanOrEqualTo(44));
+          expect(size.height, greaterThanOrEqualTo(44));
+        },
+      );
+    }
   });
 }

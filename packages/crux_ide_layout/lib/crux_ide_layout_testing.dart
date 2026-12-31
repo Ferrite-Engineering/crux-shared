@@ -21,7 +21,9 @@
 /// Import it from tests only: it depends on `flutter_test`.
 library;
 
-import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+// Imported as well as exported so the library comment's [findCruxButton]
+// references resolve (an export alone does not put names in scope).
+import 'package:crux_ide_layout/src/testing/crux_control_finders.dart'
     show
         findCruxButton,
         findCruxChip,
