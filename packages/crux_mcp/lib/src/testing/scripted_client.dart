@@ -104,7 +104,9 @@ class McpScriptedClient {
   /// The next line the server writes, or null when its output ended first.
   /// Throws a [TimeoutException] after [timeout].
   Future<String?> next({Duration timeout = const Duration(seconds: 30)}) {
-    if (_lines.isNotEmpty) return Future<String?>.value(_lines.removeFirst());
+    if (_lines.isNotEmpty) {
+      return Future<String?>.syncValue(_lines.removeFirst());
+    }
     if (_ended) return Future<String?>.value();
     final waiter = Completer<String?>();
     _waiters.add(waiter);

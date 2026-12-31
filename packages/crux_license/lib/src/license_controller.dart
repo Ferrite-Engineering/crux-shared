@@ -677,7 +677,7 @@ class CruxLicenseController implements CruxLicenseActions {
   Future<CruxLicenseActionResult> openManagePage() {
     final url = _manageUrl;
     if (url == null) {
-      return Future<CruxLicenseActionResult>.value(
+      return Future<CruxLicenseActionResult>.syncValue(
         const LicenseActionFailed(CruxLicenseActionFailure.notSupported),
       );
     }

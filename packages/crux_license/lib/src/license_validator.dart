@@ -89,7 +89,7 @@ class NoopLicenseValidator implements LicenseValidator {
     String? rawCredential, {
     DateTime? now,
     String? fingerprint,
-  }) => Future<LicenseValidation>.value(const LicenseAbsent());
+  }) => Future<LicenseValidation>.syncValue(const LicenseAbsent());
 }
 
 /// The real validator: Ed25519 signature verification against a **set** of

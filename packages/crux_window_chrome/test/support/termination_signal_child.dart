@@ -21,7 +21,7 @@ void main(List<String> args) {
       stdout.writeln('request');
       if (hang) return Completer<bool>().future;
       marker.deleteSync();
-      return Future<bool>.value(false);
+      return Future<bool>.syncValue(false);
     },
     deadline: const Duration(milliseconds: 500),
   ).watch();

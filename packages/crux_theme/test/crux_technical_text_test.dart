@@ -68,7 +68,7 @@ void main() {
       final loader = FontLoader(kCruxMonoFontFamily);
       for (final face in _faces) {
         final bytes = File(face).readAsBytesSync();
-        loader.addFont(Future.value(ByteData.sublistView(bytes)));
+        loader.addFont(Future.syncValue(ByteData.sublistView(bytes)));
       }
       await loader.load();
 

@@ -4,7 +4,7 @@
 import 'package:crux_material/crux_material.dart' as crux;
 import 'package:crux_material/crux_material_localizations.dart';
 // The test compares against the deprecated libraries on purpose.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' as sdk;
 import 'package:flutter_localizations/flutter_localizations.dart' as sdk_l10n;
 import 'package:flutter_test/flutter_test.dart';

@@ -30,10 +30,10 @@
 library;
 
 // The deprecated libraries are imported for their types only.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/cupertino.dart' show CupertinoLocalizations;
 // The in-SDK type the delegates below produce; see crux_material.dart.
-// ignore: deprecated_member_use
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' show MaterialLocalizations;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
