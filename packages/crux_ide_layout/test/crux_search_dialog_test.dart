@@ -145,6 +145,41 @@ void main() {
     expect(find.text('q-two'), findsOneWidget);
   });
 
+  testWidgets('a header control keeps its own node, not the title', (
+    tester,
+  ) async {
+    // A help link: a focusable glyph named only by its tooltip, with no
+    // sibling in the header to keep it apart. The query field is a merged
+    // node of its own, so without explicit child nodes the link merged into
+    // the dialog's node and took the title as its name.
+    final handle = tester.ensureSemantics();
+    await _pumpDialog(
+      tester,
+      search: (_) => [],
+      onActivate: (_) {},
+      headerBuilder: (context, refresh) => Tooltip(
+        message: 'Learn more',
+        child: InkWell(
+          key: const ValueKey('helpLink'),
+          onTap: () {},
+          child: const Icon(Icons.help_outline),
+        ),
+      ),
+    );
+    final link = tester.getSemantics(find.byKey(const ValueKey('helpLink')));
+    expect(link.label, isNot(contains('Search')));
+    expect(link.tooltip, 'Learn more');
+    final field = tester.getSemantics(
+      find.descendant(
+        of: find.byKey(const ValueKey('searchField')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.label, isNot(contains('Search')));
+    expect(field.tooltip, isEmpty);
+    handle.dispose();
+  });
+
   testWidgets('tapping a row activates it and pops', (tester) async {
     String? activated;
     await _pumpDialog(

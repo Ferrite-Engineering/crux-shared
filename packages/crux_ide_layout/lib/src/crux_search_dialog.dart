@@ -227,43 +227,50 @@ class _CruxSearchDialogState<T> extends State<CruxSearchDialog<T>> {
               const SingleActivator(LogicalKeyboardKey.numpadEnter):
                   _activateHighlighted,
             },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(widget.title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                if (widget.headerBuilder != null) ...<Widget>[
-                  widget.headerBuilder!(context, _refresh),
+            // Each part keeps its own node: the query field is a merged node
+            // of its own, so without this a header control with no sibling to
+            // conflict with (a help link) would merge into the dialog's node
+            // with the title and take the title as its name.
+            child: Semantics(
+              explicitChildNodes: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(widget.title, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
-                ],
-                CruxTextField(
-                  key: widget.fieldKey,
-                  controller: _controller,
-                  autofocus: true,
-                  leading: const Icon(Icons.search),
-                  placeholder: widget.hintText,
-                  onChanged: _onQueryChanged,
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: _results.isEmpty
-                      ? _NoResultsView(
-                          query: _lastQuery,
-                          emptyLabel: widget.emptyLabel,
-                        )
-                      : ListView.builder(
-                          controller: _scrollController,
-                          itemCount: _results.length,
-                          itemExtent: kCruxSearchDialogRowExtent,
-                          itemBuilder: (rowContext, i) => widget.rowBuilder(
-                            rowContext,
-                            _results[i],
-                            highlighted: i == _highlighted,
-                            onActivate: () => _activate(_results[i]),
+                  if (widget.headerBuilder != null) ...<Widget>[
+                    widget.headerBuilder!(context, _refresh),
+                    const SizedBox(height: 8),
+                  ],
+                  CruxTextField(
+                    key: widget.fieldKey,
+                    controller: _controller,
+                    autofocus: true,
+                    leading: const Icon(Icons.search),
+                    placeholder: widget.hintText,
+                    onChanged: _onQueryChanged,
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: _results.isEmpty
+                        ? _NoResultsView(
+                            query: _lastQuery,
+                            emptyLabel: widget.emptyLabel,
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            itemCount: _results.length,
+                            itemExtent: kCruxSearchDialogRowExtent,
+                            itemBuilder: (rowContext, i) => widget.rowBuilder(
+                              rowContext,
+                              _results[i],
+                              highlighted: i == _highlighted,
+                              onActivate: () => _activate(_results[i]),
+                            ),
                           ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
