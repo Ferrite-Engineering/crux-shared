@@ -5,14 +5,19 @@ import 'package:flutter/widgets.dart';
 
 /// Styling for the `CruxIdeLayout` pane resizers.
 ///
-/// Defaults match the suite-wide resizer convention: a 6dp
-/// visible bar with a 12dp hit-test zone, the bar tinted `outlineVariant` at
-/// rest and `primary` on hover/focus. Null colors resolve at build time
-/// against the active theme: its `splitter` chrome token at rest and its
-/// `splitter.hover` token on hover, drag and focus (both read from
-/// `CruxChromeColors`), then the ambient `ColorScheme`. That way the default
-/// adapts to light/dark and to a theme's own splitter colours without each
-/// app passing colors, and an app that passes one opts out of the theme's.
+/// Defaults match the suite-wide resizer convention: a 6dp visible bar,
+/// tinted `outlineVariant` at rest and `primary` on hover/focus. Null colors
+/// resolve at build time against the active theme: its `splitter` chrome token
+/// at rest and its `splitter.hover` token on hover, drag and focus (both read
+/// from `CruxChromeColors`), then the ambient `ColorScheme`. That way the
+/// default adapts to light/dark and to a theme's own splitter colours without
+/// each app passing colors, and an app that passes one opts out of the
+/// theme's.
+///
+/// The visible bar is also the whole hit area. `panes` hit-tests a resizer
+/// before the panes on both sides of it, so a hit area wider than the bar
+/// would take clicks meant for the content beside every divider; a layout
+/// that wants a larger grab target widens [resizerThickness].
 @immutable
 class CruxIdeLayoutTheme {
   /// Creates a resizer theme. Null colors fall back to the theme's
@@ -20,18 +25,14 @@ class CruxIdeLayoutTheme {
   /// `ColorScheme` (`outlineVariant` at rest, `primary` on hover/focus).
   const CruxIdeLayoutTheme({
     this.resizerThickness = 6,
-    this.resizerHitTestThickness = 12,
     this.resizerColor,
     this.resizerHoverColor,
     this.resizerFocusedColor,
   });
 
-  /// Visible thickness of the resizer bar, in logical pixels.
+  /// Thickness of the resizer bar, in logical pixels: what is drawn and,
+  /// exactly, what takes a click or a drag.
   final double resizerThickness;
-
-  /// Hit-test thickness of the resizer (the draggable zone), in logical
-  /// pixels. Wider than [resizerThickness] so the thin bar is easy to grab.
-  final double resizerHitTestThickness;
 
   /// Resizer bar color at rest. Null → the theme's `splitter` token, then
   /// `ColorScheme.outlineVariant`.

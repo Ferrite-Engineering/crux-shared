@@ -233,10 +233,9 @@ class CruxIdeLayout extends StatefulWidget
   final sink: IdePanelLayoutSink
   final theme: CruxIdeLayoutTheme
 class CruxIdeLayoutTheme
-  const CruxIdeLayoutTheme({Color? resizerColor, Color? resizerFocusedColor, Color? resizerHoverColor, double resizerHitTestThickness, double resizerThickness})
+  const CruxIdeLayoutTheme({Color? resizerColor, Color? resizerFocusedColor, Color? resizerHoverColor, double resizerThickness})
   final resizerColor: Color?
   final resizerFocusedColor: Color?
-  final resizerHitTestThickness: double
   final resizerHoverColor: Color?
   final resizerThickness: double
 class CruxListRow extends StatefulWidget

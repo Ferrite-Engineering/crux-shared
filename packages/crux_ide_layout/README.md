@@ -31,6 +31,11 @@ The resizers follow the active theme's `splitter` (at rest) and
 `primary`. A colour passed in `CruxIdeLayoutTheme` outranks the theme, so
 leave those null unless the product means to opt out of the user's choice.
 
+A resizer takes clicks and drags on its visible bar (`resizerThickness`, 6 px
+by default) and nowhere else. `panes` hit-tests a resizer before the panes on
+both sides of it, so a wider hit area would take clicks meant for the content
+beside every divider; a layout that wants a larger grab target widens the bar.
+
 On each rebuild the widget diffs the new visibility against what it last applied
 and pushes only the deltas onto the controller, so a View-menu toggle, a
 drag-to-collapse, and a device-class force-hide all converge through one path.

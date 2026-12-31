@@ -12,14 +12,6 @@ import 'package:crux_material/crux_material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:panes/panes.dart';
-// `Resizer` is not exported, and the traversal policy below has to recognise
-// it. The guard test pins the behaviour, so a `panes` upgrade that moves the
-// class fails there rather than silently restoring the bare "text" stops.
-// `panes` 1.6.0 exports it from panes.dart, but the pubspec holds panes below
-// 1.6.0; lifting that cap makes this import unnecessary (add
-// `unnecessary_import` here, or drop the line, in the same change).
-// ignore: implementation_imports
-import 'package:panes/src/resizer.dart' show Resizer;
 
 /// `panes`' own show/hide + resize animation duration, re-declared here so a
 /// fit clamp can suppress it for the frame that applies one.
@@ -459,7 +451,12 @@ class _CruxIdeLayoutState extends State<CruxIdeLayout> {
     return PaneTheme(
       data: PaneThemeData(
         resizerThickness: theme.resizerThickness,
-        resizerHitTestThickness: theme.resizerHitTestThickness,
+        // The hit area is the bar and no wider. `panes` hit-tests a resizer
+        // before the panes beside it, so any extra width would take clicks
+        // meant for their content (test/resizer_hit_area_test.dart). Passed
+        // explicitly: left null, `panes` makes it 4 px wider than the bar
+        // and at least 8 px.
+        resizerHitTestThickness: theme.resizerThickness,
         resizerColor:
             theme.resizerColor ??
             chrome?.splitter ??

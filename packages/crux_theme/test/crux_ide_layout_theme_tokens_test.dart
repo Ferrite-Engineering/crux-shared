@@ -16,11 +16,8 @@ import 'package:crux_theme/crux_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+// The resizer is what paints; `Resizer` comes from here since panes 1.6.0.
 import 'package:panes/panes.dart';
-// The resizer is what paints; `panes` does not export it.
-// Resizer is exported from panes.dart only from 1.6.0, and crux_ide_layout
-// holds panes below 1.6.0; lifting that cap makes this import unnecessary.
-import 'package:panes/src/resizer.dart' show Resizer;
 
 const _rest = Color(0xFF7A3E1D);
 const _active = Color(0xFF1DD3B0);
