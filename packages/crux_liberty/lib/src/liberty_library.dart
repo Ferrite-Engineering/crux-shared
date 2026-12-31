@@ -507,6 +507,7 @@ class LibertyCell {
     Map<String, String?> pgPins = const <String, String?>{},
     this.storage,
     this.hasOtherStorage = false,
+    List<String> stateNames = const <String>[],
     this.line,
     Map<String, String> attributes = const <String, String>{},
     Map<String, int> attributeLines = const <String, int>{},
@@ -519,6 +520,7 @@ class LibertyCell {
        clockPins = List<String>.unmodifiable(clockPins),
        threeStatePins = List<String>.unmodifiable(threeStatePins),
        pgPins = Map<String, String?>.unmodifiable(pgPins),
+       stateNames = List<String>.unmodifiable(stateNames),
        attributes = Map<String, String>.unmodifiable(attributes),
        attributeLines = Map<String, int>.unmodifiable(attributeLines),
        pins = List<LibertyPin>.unmodifiable(pins),
@@ -561,6 +563,7 @@ class LibertyCell {
           ? null
           : LibertyStorage.fromJson(storage as Map<String, Object?>),
       hasOtherStorage: json['other_storage'] == true,
+      stateNames: _stringList(json['state_names']),
       line: json['line'] as int?,
       attributes: _stringMap(json['attrs']),
       attributeLines: _intMap(json['attr_lines']),
@@ -620,6 +623,13 @@ class LibertyCell {
   /// storage group, an `ff_bank` or `latch_bank`, or a `statetable`.
   final bool hasOtherStorage;
 
+  /// The state variables of every `ff` and `latch` group of the cell, in
+  /// declaration order, whether the cell has one such group ([storage]) or
+  /// several (then [storage] is `null`). The arguments of an `ff_bank`,
+  /// `latch_bank` or `statetable` are in [groups], not here. Empty for a
+  /// cell read from a cache written before this field existed.
+  final List<String> stateNames;
+
   /// The 1-based line of the `cell` group, or `null` when it was not
   /// recorded.
   final int? line;
@@ -671,8 +681,8 @@ class LibertyCell {
   /// This cell with only its interface and the data-sheet fields a
   /// schematic draws ([name], [ports], [area], [functions], [clockPins],
   /// [threeStatePins], [pgPins], [pgPinDirections], [storage] without its
-  /// details and [hasOtherStorage]): no [line], [attributes], [pins],
-  /// [pgPinDetails] or [groups]. See [LibertyLibrary.withoutDetails].
+  /// details, [hasOtherStorage] and [stateNames]): no [line], [attributes],
+  /// [pins], [pgPinDetails] or [groups]. See [LibertyLibrary.withoutDetails].
   LibertyCell withoutDetails() => LibertyCell(
     name: name,
     ports: ports,
@@ -684,6 +694,7 @@ class LibertyCell {
     pgPinDirections: pgPinDirections,
     storage: storage?.withoutDetails(),
     hasOtherStorage: hasOtherStorage,
+    stateNames: stateNames,
   );
 
   /// The cache's JSON form.
@@ -702,6 +713,7 @@ class LibertyCell {
       },
     if (storage != null) 'storage': storage!.toJson(),
     if (hasOtherStorage) 'other_storage': true,
+    if (stateNames.isNotEmpty) 'state_names': stateNames,
     if (line != null) 'line': line,
     if (attributes.isNotEmpty) 'attrs': attributes,
     if (attributeLines.isNotEmpty) 'attr_lines': attributeLines,

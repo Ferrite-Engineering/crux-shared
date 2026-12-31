@@ -24,7 +24,7 @@ print(library.leakagePowerUnitWatts); // 1e-9 for "1nW"
 |---|---|
 | `LibertyParser` | `parseFile` (plain or gzip, decided by the content) and `parseString`. Throws `LibertyParseException` with the file and line. |
 | `LibertyLibrary` | Name and line, every library attribute (`attributes`, `complexAttributes`) with lines, the corner (`nomVoltage`, `nomTemperature`, `defaultOperatingConditions`, `operatingConditions`), units as written and in SI base units, `isGzip`, `cells`, `duplicateCells`, `warnings`. |
-| `LibertyCell` | The interface as a stub declares it (`ports`, `functions`, `clockPins`, `threeStatePins`, `pgPins`, `storage`), and the data sheet: `line`, `attributes` with lines (`area`, `dontUse`, `cellLeakagePower`), `pins`, `pgPinDetails` and `groups` (`leakage_power`, `statetable`, `ff_bank`, `latch_bank`, `test_cell`). |
+| `LibertyCell` | The interface as a stub declares it (`ports`, `functions`, `clockPins`, `threeStatePins`, `pgPins`, `storage`, `stateNames` over every `ff` and `latch` group), and the data sheet: `line`, `attributes` with lines (`area`, `dontUse`, `cellLeakagePower`), `pins`, `pgPinDetails` and `groups` (`leakage_power`, `statetable`, `ff_bank`, `latch_bank`, `test_cell`). |
 | `LibertyPort`, `LibertyPortDirection` | One stub port: scalar, power pin or bus. Internal pins are not ports. |
 | `LibertyPin`, `LibertyPinDirection` | One `pin`, `bus` or `bundle` group as declared, internal pins included: direction, bus range, every simple attribute and its line (`function` and its parse, `three_state`, `clock`, `related_power_pin`, `related_ground_pin`, `capacitance`, `max_capacitance`, `max_fanout`), and member pins. |
 | `LibertyPgPin` | One `pg_pin` with its `pg_type`, `voltage_name`, `direction`, every other attribute, and lines. |
@@ -52,7 +52,7 @@ JSON and several times the memory of the interfaces alone.
 `LibertyLibrary.withoutDetails()` (and the same on `LibertyCell` and
 `LibertyStorage`) keeps the path, name, warnings and each cell's `ports`,
 `area`, `functions`, `clockPins`, `threeStatePins`, `pgPins`, `storage`
-expressions and `hasOtherStorage`, and drops the rest. A reader that keeps
+expressions, `stateNames` and `hasOtherStorage`, and drops the rest. A reader that keeps
 libraries for a long time, caches them, or copies them between isolates,
 and cites nothing, keeps that form: NetCrux's gate-level reader does.
 

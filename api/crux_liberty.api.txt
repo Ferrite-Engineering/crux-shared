@@ -14,7 +14,7 @@ final class LibertyBinary extends LibertyExpression
   final operator: LibertyOperator
   final right: LibertyExpression
 class LibertyCell
-  LibertyCell({LibertyStorage? storage, List<LibertyGroup> groups, List<LibertyPgPin> pgPinDetails, List<LibertyPin> pins, List<String> clockPins, List<String> threeStatePins, Map<String, LibertyPortDirection>? pgPinDirections, Map<String, String> attributes, Map<String, String> functions, Map<String, String?> pgPins, Map<String, int> attributeLines, bool hasOtherStorage, double? area, int? line, required List<LibertyPort> ports, required String name})
+  LibertyCell({LibertyStorage? storage, List<LibertyGroup> groups, List<LibertyPgPin> pgPinDetails, List<LibertyPin> pins, List<String> clockPins, List<String> stateNames, List<String> threeStatePins, Map<String, LibertyPortDirection>? pgPinDirections, Map<String, String> attributes, Map<String, String> functions, Map<String, String?> pgPins, Map<String, int> attributeLines, bool hasOtherStorage, double? area, int? line, required List<LibertyPort> ports, required String name})
   factory LibertyCell.fromJson(Map<String, Object?> json)
   final area: double?
   final attributeLines: Map<String, int>
@@ -30,6 +30,7 @@ class LibertyCell
   final pgPins: Map<String, String?>
   final pins: List<LibertyPin>
   final ports: List<LibertyPort>
+  final stateNames: List<String>
   final storage: LibertyStorage?
   final threeStatePins: List<String>
   get cellLeakagePower -> double?

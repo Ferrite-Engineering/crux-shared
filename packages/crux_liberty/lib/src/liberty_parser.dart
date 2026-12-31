@@ -295,6 +295,7 @@ class LibertyParser {
             final storage = _storage(child);
             cell.storageGroups++;
             cell.storage ??= storage;
+            cell.stateNames.addAll(storage.stateNames);
           case 'ff_bank' || 'latch_bank' || 'statetable':
             cell.groups.add(_group(child));
             cell.storageGroups += 2;
@@ -668,6 +669,7 @@ class LibertyParser {
       pgPins: raw.pgPins,
       storage: raw.storageGroups == 1 ? raw.storage : null,
       hasOtherStorage: raw.storageGroups > 1,
+      stateNames: raw.stateNames,
       line: raw.line,
       attributes: raw.attributes,
       attributeLines: raw.attributeLines,
@@ -920,6 +922,10 @@ class _RawCell {
   final List<LibertyGroup> groups = <LibertyGroup>[];
   double? area;
   LibertyStorage? storage;
+
+  /// The state variables of every `ff` and `latch` group, in declaration
+  /// order.
+  final List<String> stateNames = <String>[];
 
   /// How many storage groups the cell declares; a bank or state table
   /// counts as more than one.

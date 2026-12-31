@@ -337,6 +337,46 @@ library (l) {
       expect(icg.pin('GCLK')!.attributes['state_function'], 'CLK IQ');
     });
 
+    // Expected names are the arguments as written in the text below.
+    test('stateNames lists every ff and latch group, banks excluded', () {
+      final cells = LibertyParser.parseString('''
+library (s) {
+  cell (ONE) { ff (A, AN) { next_state : "D" ; } }
+  cell (TWO) {
+    ff (B0, BN0) { next_state : "D" ; }
+    latch (B1, BN1) { enable : "G" ; data_in : "D" ; }
+  }
+  cell (MIX) {
+    ff_bank (IQ, IQN, 4) { next_state : "D" ; }
+    ff (X, XN) { next_state : "D" ; }
+  }
+  cell (BANK) { ff_bank (IQ, IQN, 4) { next_state : "D" ; } }
+  cell (NONE) { }
+}
+''').cells;
+      List<String> names(String cell) =>
+          cells.singleWhere((c) => c.name == cell).stateNames;
+      expect(names('ONE'), <String>['A', 'AN']);
+      expect(names('TWO'), <String>['B0', 'BN0', 'B1', 'BN1']);
+      expect(names('MIX'), <String>['X', 'XN']);
+      expect(names('BANK'), isEmpty);
+      expect(names('NONE'), isEmpty);
+      final two = cells.singleWhere((c) => c.name == 'TWO');
+      expect(two.storage, isNull, reason: 'storage stays the single group');
+      expect(two.hasOtherStorage, isTrue);
+      final back = LibertyCell.fromJson(two.toJson());
+      expect(back.stateNames, two.stateNames);
+      expect(
+        LibertyCell.fromJson(const <String, Object?>{
+          'name': 'OLD',
+          'ports': <Object?>[],
+          'other_storage': true,
+        }).stateNames,
+        isEmpty,
+        reason: 'a cache without the field',
+      );
+    });
+
     test('the ff group keeps its line and each expression line', () {
       final storage = cell('DFF').storage!;
       expect(storage.line, _lineOf('ff (IQ, IQN)'));
@@ -509,6 +549,7 @@ library (s) {
               'clocked_on': 'CK',
               'next_state': 'D',
             },
+            'state_names': <Object?>['IQ', 'IQN'],
           },
         ],
         'warnings': <Object?>[],
@@ -542,6 +583,7 @@ library (s) {
         expect(cell.threeStatePins, full.threeStatePins);
         expect(cell.pgPins, full.pgPins);
         expect(cell.hasOtherStorage, full.hasOtherStorage);
+        expect(cell.stateNames, full.stateNames);
         expect(cell.storage?.nextState, full.storage?.nextState);
         expect(cell.storage?.clockedOn, full.storage?.clockedOn);
       }
