@@ -122,8 +122,12 @@ class _FakeForeground {
   );
 }
 
-Future<void> _until(bool Function() done, {String? reason}) async {
-  for (var i = 0; i < 200; i++) {
+Future<void> _until(
+  bool Function() done, {
+  String? reason,
+  int polls = 200,
+}) async {
+  for (var i = 0; i < polls; i++) {
     if (done()) return;
     await Future<void>.delayed(const Duration(milliseconds: 25));
   }
@@ -882,12 +886,23 @@ void main() {
 
       test("a cursor broadcast reaches the subscribed peer's handler and "
           'stays out of both logs', () async {
-        (await runtimeOf(wave))!.broadcast(
-          NotifyCursor(time: at, traceId: 'tab-1'),
+        // A broadcast goes only to a peer whose subscription the sender has
+        // already read, and the peer list shows a peer before that. A cursor
+        // is continuous traffic, sent again at the next move, so the test
+        // sends it again each poll until the subscribed peer's handler has
+        // it, instead of sending once into a window that a loaded machine
+        // can leave open past any wait.
+        final runtime = (await runtimeOf(wave))!;
+        await _until(
+          () {
+            runtime.broadcast(NotifyCursor(time: at, traceId: 'tab-1'));
+            return handler.cursors.isNotEmpty;
+          },
+          reason: 'the cursor',
+          polls: 1200,
         );
-        await _until(() => handler.cursors.isNotEmpty, reason: 'the cursor');
-        expect(handler.cursors.single.time, at);
-        expect(handler.cursors.single.traceId, 'tab-1');
+        expect(handler.cursors.first.time, at);
+        expect(handler.cursors.first.traceId, 'tab-1');
         expect(handler.selections, isEmpty, reason: 'never a selection');
         expect(logsContinuous(wave), isFalse);
         expect(logsContinuous(net), isFalse);

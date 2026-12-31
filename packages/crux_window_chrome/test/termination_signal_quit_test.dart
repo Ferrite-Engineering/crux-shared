@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:crux_window_chrome/src/exit_on_termination_signal.dart';
 import 'package:crux_window_chrome/src/termination_signal_quit.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -40,10 +41,19 @@ void main() {
       expect(exits, isEmpty);
     });
 
-    test('ends the process at the deadline if the engine never does', () async {
-      quitWith(() async => true).onSignal(ProcessSignal.sigterm);
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(exits, [0]);
+    // The deadline tests run on a fake clock: the "not yet" assertions sit
+    // inside the deadline, and on wall time a loaded machine can outlast any
+    // deadline before the assertion runs.
+    test('ends the process at the deadline if the engine never does', () {
+      fakeAsync((async) {
+        quitWith(() async => true).onSignal(ProcessSignal.sigterm);
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(milliseconds: 49));
+        expect(exits, isEmpty, reason: 'not before the deadline');
+        async.elapse(const Duration(milliseconds: 1));
+        expect(exits, [0]);
+      });
     });
 
     test('ends the process at once when a listener declines', () async {
@@ -56,29 +66,53 @@ void main() {
       expect(exits, [0]);
     });
 
-    test('a failed request is left to the deadline', () async {
-      final quit = quitWith(() async => throw StateError('in progress'))
-        ..onSignal(ProcessSignal.sigterm);
-      await pumpEventQueue();
-      expect(exits, isEmpty, reason: 'a quit in flight gets its time');
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(exits, [0]);
-      expect(quit.quitting, isTrue);
+    test('a failed request is left to the deadline', () {
+      fakeAsync((async) {
+        final quit = quitWith(() async => throw StateError('in progress'))
+          ..onSignal(ProcessSignal.sigterm);
+        async.flushMicrotasks();
+        expect(exits, isEmpty, reason: 'a quit in flight gets its time');
+        async.elapse(const Duration(milliseconds: 49));
+        expect(exits, isEmpty, reason: 'not before the deadline');
+        async.elapse(const Duration(milliseconds: 1));
+        expect(exits, [0]);
+        expect(quit.quitting, isTrue);
+      });
+    });
+
+    test('a request that takes longer than the deadline to fail is still '
+        'left to the deadline, however slow the machine', () {
+      // Burns real time before throwing, as a loaded machine does between
+      // the signal and the assertion. The deadline is on a fake clock, so
+      // the elapsed wall time cannot fire it early.
+      fakeAsync((async) {
+        quitWith(() async {
+          final clock = Stopwatch()..start();
+          while (clock.elapsedMilliseconds < 120) {}
+          throw StateError('in progress');
+        }).onSignal(ProcessSignal.sigterm);
+        async.flushMicrotasks();
+        expect(exits, isEmpty, reason: 'a quit in flight gets its time');
+        async.elapse(const Duration(milliseconds: 50));
+        expect(exits, [0]);
+      });
     });
 
     test('a hung request ends at the deadline, and a second signal starts '
-        'nothing', () async {
-      final quit = quitWith(() => Completer<bool>().future)
-        ..onSignal(ProcessSignal.sigterm)
-        ..onSignal(ProcessSignal.sigterm)
-        ..onSignal(ProcessSignal.sighup);
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(requests, 1);
-      expect(exits, [0]);
-      quit.onSignal(ProcessSignal.sigterm);
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-      expect(requests, 1);
-      expect(exits, [0], reason: 'the process is ended once');
+        'nothing', () {
+      fakeAsync((async) {
+        final quit = quitWith(() => Completer<bool>().future)
+          ..onSignal(ProcessSignal.sigterm)
+          ..onSignal(ProcessSignal.sigterm)
+          ..onSignal(ProcessSignal.sighup);
+        async.elapse(const Duration(milliseconds: 50));
+        expect(requests, 1);
+        expect(exits, [0]);
+        quit.onSignal(ProcessSignal.sigterm);
+        async.elapse(const Duration(milliseconds: 50));
+        expect(requests, 1);
+        expect(exits, [0], reason: 'the process is ended once');
+      });
     });
 
     test('watches SIGTERM and SIGHUP', () {
