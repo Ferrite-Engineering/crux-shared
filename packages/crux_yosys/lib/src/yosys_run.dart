@@ -136,6 +136,7 @@ class YosysRunRequest {
     this.allowUndefinedModules = false,
     this.libertyFiles = const <String>[],
     this.warnOnLatchInference = false,
+    this.blackboxVerilogFiles = const <String>[],
   });
 
   /// Convenience constructor that takes a list of Verilog file paths.
@@ -224,11 +225,15 @@ class YosysRunRequest {
   /// Whether elaboration may leave instances of modules that no source
   /// defines. `false` (the default) runs `hierarchy -check`, which fails with
   /// ``Module `\X' referenced in module ... is not part of the design``.
-  /// `true` drops `-check`: Yosys keeps each such instance as a cell of the
-  /// undefined type, with the connections its instance makes (a positional
-  /// connection is named `$1`, `$2`, ...), no `port_directions`, and no
-  /// module entry for the type in the `write_json` output. For viewers that
-  /// draw the missing modules as black boxes.
+  /// `true` drops `-check`: with the built-in reader Yosys keeps each such
+  /// instance as a cell of the undefined type, with the connections its
+  /// instance makes (a positional connection is named `$1`, `$2`, ...), no
+  /// `port_directions`, and no module entry for the type in the `write_json`
+  /// output. For viewers that draw the missing modules as black boxes.
+  ///
+  /// **Not for [YosysFrontend.slang]**: yosys-slang refuses an instance of an
+  /// unknown module whatever this says, so it needs [blackboxVerilogFiles] to
+  /// define them.
   final bool allowUndefinedModules;
 
   /// Liberty files read before the sources, each with
@@ -260,6 +265,23 @@ class YosysRunRequest {
   /// `false` (the default) leaves the script as it was.
   final bool warnOnLatchInference;
 
+  /// Verilog files read as black boxes before the sources, each with
+  /// `read_verilog -lib "<path>"`, after the [libertyFiles] and in order. A
+  /// path starting `+/` is relative to Yosys's own share directory, so
+  /// `+/xilinx/cells_xtra.v` is the Xilinx primitive library Yosys ships.
+  ///
+  /// For a design that instantiates modules no source defines. The built-in
+  /// reader keeps such an instance as a cell of its own type when
+  /// [allowUndefinedModules] is set, but yosys-slang refuses every unknown
+  /// module (its `--ignore-unknown-modules` option is removed, and still
+  /// listed in its help), so a black box has to be defined where it reads:
+  /// modules loaded into Yosys before `read_slang` are visible to it, and
+  /// the instance then comes out as a cell of the module's own type with its
+  /// named connections. A module a source defines with a black box's name
+  /// replaces it. Empty (the default) leaves the script as it was. A path
+  /// holding a double quote, `;` or a newline is an invalid request.
+  final List<String> blackboxVerilogFiles;
+
   /// A copy with [includePaths] replaced; every other field, [frontend],
   /// [allowUndefinedModules], [libertyFiles] and [warnOnLatchInference]
   /// included, is carried over.
@@ -277,6 +299,7 @@ class YosysRunRequest {
     allowUndefinedModules: allowUndefinedModules,
     libertyFiles: libertyFiles,
     warnOnLatchInference: warnOnLatchInference,
+    blackboxVerilogFiles: blackboxVerilogFiles,
   );
 
   /// Returns true if any source in [sources] is VHDL.
@@ -312,6 +335,9 @@ class YosysRunRequest {
     if (!_listEq(other.extraCommands, extraCommands)) return false;
     if (!_listEq(other.slangOptions, slangOptions)) return false;
     if (!_listEq(other.libertyFiles, libertyFiles)) return false;
+    if (!_listEq(other.blackboxVerilogFiles, blackboxVerilogFiles)) {
+      return false;
+    }
     if (other.parameters.length != parameters.length) return false;
     for (final entry in parameters.entries) {
       if (other.parameters[entry.key] != entry.value) return false;
@@ -333,6 +359,7 @@ class YosysRunRequest {
     Object.hashAll(extraCommands),
     Object.hashAll(slangOptions),
     Object.hashAll(libertyFiles),
+    Object.hashAll(blackboxVerilogFiles),
     Object.hashAllUnordered(
       parameters.entries.map((e) => Object.hash(e.key, e.value)),
     ),

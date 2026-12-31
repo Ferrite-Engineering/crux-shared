@@ -391,6 +391,105 @@ void main() {
       );
     });
 
+    test('blackboxVerilogFiles are read with -lib after the Liberty files', () {
+      const sources = <YosysSourceFile>[
+        YosysSourceFile.systemVerilog('/tmp/top.sv'),
+      ];
+      final script = YosysRunner.buildScript(
+        const YosysRunRequest(
+          sources: sources,
+          topModule: 'top',
+          libertyFiles: <String>['/lib/cells.lib'],
+          blackboxVerilogFiles: <String>[
+            '+/xilinx/cells_xtra.v',
+            '/my libs/extra.v',
+          ],
+        ),
+        jsonOutputPath: '/tmp/out.json',
+      );
+      expect(script.split('; ').take(4).toList(), <String>[
+        'read_liberty -lib "/lib/cells.lib"',
+        'read_verilog -lib "+/xilinx/cells_xtra.v"',
+        'read_verilog -lib "/my libs/extra.v"',
+        'read_verilog -sv "/tmp/top.sv"',
+      ]);
+      expect(
+        () => YosysRunner.buildScript(
+          const YosysRunRequest(
+            sources: sources,
+            blackboxVerilogFiles: <String>['/a";shell.v'],
+          ),
+          jsonOutputPath: '/tmp/out.json',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('blackboxVerilogFiles come before read_slang', () async {
+      final fake = _FakeRunner(exitCode: 0, jsonToWrite: '{}');
+      final runner = YosysRunner(
+        processRunner: fake,
+        executable: 'yosys',
+        tempDirectory: tempDir,
+      );
+      await runner.run(
+        const YosysRunRequest(
+          sources: <YosysSourceFile>[
+            YosysSourceFile.systemVerilog('/tmp/top.sv'),
+          ],
+          topModule: 'top',
+          frontend: YosysFrontend.slang,
+          blackboxVerilogFiles: <String>['+/xilinx/cells_xtra.v'],
+        ),
+      );
+      expect(
+        fake.capturedScript,
+        startsWith('read_verilog -lib "+/xilinx/cells_xtra.v"; read_slang -f '),
+      );
+    });
+
+    test('blackboxVerilogFiles survive copyWith, equality and the VHDL '
+        'lowering step', () async {
+      const request = YosysRunRequest(
+        sources: <YosysSourceFile>[YosysSourceFile('/tmp/top.v')],
+        blackboxVerilogFiles: <String>['/a.v'],
+      );
+      expect(request.copyWith(includePaths: ['/i']).blackboxVerilogFiles, [
+        '/a.v',
+      ]);
+      expect(
+        request,
+        isNot(
+          const YosysRunRequest(
+            sources: <YosysSourceFile>[YosysSourceFile('/tmp/top.v')],
+          ),
+        ),
+      );
+      final fake = _FakeRunner(
+        exitCode: 0,
+        jsonToWrite: '{}',
+        ghdlVerilog: 'module sub(); endmodule\n',
+      );
+      final runner = YosysRunner(
+        processRunner: fake,
+        executable: 'yosys',
+        ghdlExecutable: 'ghdl',
+        tempDirectory: tempDir,
+      );
+      await runner.run(
+        const YosysRunRequest(
+          sources: <YosysSourceFile>[
+            YosysSourceFile('/tmp/top.v'),
+            YosysSourceFile.vhdl('/tmp/sub.vhd'),
+          ],
+          topModule: 'top',
+          vhdlTopUnit: 'sub',
+          blackboxVerilogFiles: <String>['/a.v'],
+        ),
+      );
+      expect(fake.capturedScript, startsWith('read_verilog -lib "/a.v";'));
+    });
+
     test('a Liberty path that would break the script is refused', () {
       expect(
         () => YosysRunner.buildScript(
@@ -730,6 +829,49 @@ void main() {
           expect(
             (result as YosysRunFailure).kind,
             YosysFailureKind.invalidRequest,
+          );
+        });
+      }
+
+      test('a quoted write_json snapshot keeps white space in its path', () {
+        final script = YosysRunner.buildScript(
+          withExtra(YosysScriptCommands.writeJson('/Users/A B/tmp/s.json')),
+          jsonOutputPath: '/tmp/out.json',
+        );
+        expect(
+          script,
+          contains('proc; write_json "/Users/A B/tmp/s.json"; write_json'),
+        );
+      });
+
+      test('writeJson refuses a path that would break the script', () {
+        for (final path in <String>['/t/a"b.json', '/t/a;b.json', '/t/a\nb']) {
+          expect(
+            () => YosysScriptCommands.writeJson(path),
+            throwsArgumentError,
+          );
+        }
+      });
+
+      // The quoted form is the one exception: anything else that carries a
+      // quote, however it starts, is still refused.
+      const stillHostile = <String>[
+        'write_json "/t/x.json"; exec -- id',
+        'write_json "/t/x.json" "y"',
+        'write_json "/t/x"y.json"',
+        'exec "write_json \'x\'"',
+        'write_json "/t/x.json"\nexec -- id',
+        'write_json "',
+      ];
+      for (final command in stillHostile) {
+        test('a quoted extra command is still refused: '
+            '${jsonEncode(command)}', () {
+          expect(
+            () => YosysRunner.buildScript(
+              withExtra(command),
+              jsonOutputPath: '/tmp/out.json',
+            ),
+            throwsArgumentError,
           );
         });
       }

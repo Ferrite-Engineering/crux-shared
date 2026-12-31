@@ -808,6 +808,8 @@ class YosysRunner {
     final commands = <String>[
       for (final path in request.libertyFiles)
         YosysScriptCommands.readLiberty(path),
+      for (final path in request.blackboxVerilogFiles)
+        YosysScriptCommands.readVerilogBlackboxes(path),
     ];
 
     switch (request.frontend) {
@@ -1041,6 +1043,7 @@ class YosysRunner {
       allowUndefinedModules: request.allowUndefinedModules,
       libertyFiles: request.libertyFiles,
       warnOnLatchInference: request.warnOnLatchInference,
+      blackboxVerilogFiles: request.blackboxVerilogFiles,
     );
   }
 
@@ -1078,6 +1081,14 @@ class YosysRunner {
   /// still filters them against its own allow-list, because `exec` and
   /// `shell` are single statements too.
   static String _singleStatement(String command) {
+    // The one statement allowed a quote: the quoted-filename `write_json` of
+    // [YosysScriptCommands.writeJson], whose path was checked when it was
+    // built. Rebuilt from its own path here, so nothing but that exact shape
+    // passes.
+    final snapshot = _writeJsonStatement.firstMatch(command);
+    if (snapshot != null) {
+      return YosysScriptCommands.writeJson(snapshot.group(1)!);
+    }
     const forbidden = ['"', ';', '\n', '\r'];
     for (final ch in forbidden) {
       if (command.contains(ch)) {
@@ -1091,6 +1102,10 @@ class YosysRunner {
     }
     return command;
   }
+
+  static final RegExp _writeJsonStatement = RegExp(
+    r'^write_json "([^"\n\r;]+)"$',
+  );
 
   /// Validates an option value emitted BARE (unquoted) into the `-p` script:
   /// `read_verilog -I <dir>` and `-D <NAME[=VALUE]>`. Yosys's tokenizer keeps
@@ -1186,6 +1201,24 @@ abstract final class YosysScriptCommands {
   /// functions are read as logic.
   static String readLiberty(String path, {bool lib = true}) =>
       'read_liberty${lib ? ' -lib' : ''} "${YosysRunner._escape(path)}"';
+
+  /// `read_verilog -lib "<path>"`: the file's modules read as black boxes
+  /// (`-lib` keeps only each module's interface). [path] may start `+/` for
+  /// Yosys's share directory.
+  static String readVerilogBlackboxes(String path) =>
+      'read_verilog -lib "${YosysRunner._escape(path)}"';
+
+  /// `write_json "<path>"`: a snapshot of the design at this point of the
+  /// script, for [YosysRunRequest.extraCommands]. The path is quoted like
+  /// every other file name the runner emits, so white space in it (a temp
+  /// directory under a user name with a space) is kept, and a path holding a
+  /// double quote, `;` or a newline throws [ArgumentError], which the runner
+  /// reports as [YosysFailureKind.invalidRequest].
+  ///
+  /// An entry of exactly this form is the one extra command that may carry
+  /// a double quote; every other entry is checked as before.
+  static String writeJson(String path) =>
+      'write_json "${YosysRunner._escape(path)}"';
 
   /// `read_verilog [-formal] [-sv] [-I dir]... [-D def]... "<file>"...`.
   ///

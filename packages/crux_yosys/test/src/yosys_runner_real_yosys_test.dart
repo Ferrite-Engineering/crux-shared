@@ -341,4 +341,109 @@ library (fx) {
     },
     skip: skip,
   );
+
+  test(
+    'a write_json snapshot under a path with white space is written, beside '
+    'the final one',
+    () async {
+      final spaced = Directory('${tempDir.path}/Jane Doe/tmp')
+        ..createSync(recursive: true);
+      final source = File('${tempDir.path}/top.v')
+        ..writeAsStringSync(
+          'module top(input clk, input d, output reg q);\n'
+          '  always @(posedge clk) q <= d;\n'
+          'endmodule\n',
+        );
+      final snapshot = '${spaced.path}/snapshot.json';
+      final result = await YosysRunner(tempDirectory: spaced).run(
+        YosysRunRequest(
+          sources: <YosysSourceFile>[YosysSourceFile(source.path)],
+          topModule: 'top',
+          extraCommands: <String>[
+            YosysScriptCommands.writeJson(snapshot),
+            'flatten',
+          ],
+        ),
+      );
+      expect(
+        result,
+        isA<YosysRunSuccess>(),
+        reason: result is YosysRunFailure ? result.stderr : '',
+      );
+      final written = File(snapshot);
+      expect(written.existsSync(), isTrue);
+      final json =
+          jsonDecode(written.readAsStringSync()) as Map<String, Object?>;
+      expect((json['modules']! as Map<String, Object?>).keys, contains('top'));
+    },
+    skip: skip,
+  );
+
+  final slang = skip == false && _yosysHasSlang()
+      ? false
+      : 'this yosys has no yosys-slang';
+
+  test(
+    'blackboxVerilogFiles let yosys-slang read an instance of a module no '
+    'source defines, as a cell of its own type with named connections',
+    () async {
+      final stubs = File('${tempDir.path}/prims.v')
+        ..writeAsStringSync(
+          '(* blackbox *) module VENDOR_BUF(input I, output O);\n'
+          'endmodule\n',
+        );
+      final source = File('${tempDir.path}/top.sv')
+        ..writeAsStringSync(
+          'module top(input a, output y);\n'
+          '  VENDOR_BUF u0 (.I(a), .O(y));\n'
+          'endmodule\n',
+        );
+      YosysRunRequest request({List<String> stubFiles = const <String>[]}) =>
+          YosysRunRequest(
+            sources: <YosysSourceFile>[
+              YosysSourceFile.systemVerilog(source.path),
+            ],
+            topModule: 'top',
+            frontend: YosysFrontend.slang,
+            allowUndefinedModules: true,
+            blackboxVerilogFiles: stubFiles,
+          );
+      final runner = YosysRunner(tempDirectory: tempDir);
+
+      // The unknown module is refused without a definition.
+      expect(await runner.run(request()), isA<YosysRunFailure>());
+
+      final result = await runner.run(request(stubFiles: [stubs.path]));
+      expect(
+        result,
+        isA<YosysRunSuccess>(),
+        reason: result is YosysRunFailure ? result.stderr : '',
+      );
+      final json =
+          jsonDecode((result as YosysRunSuccess).rawJson)
+              as Map<String, Object?>;
+      final top =
+          (json['modules']! as Map<String, Object?>)['top']!
+              as Map<String, Object?>;
+      final cell =
+          (top['cells']! as Map<String, Object?>)['u0']!
+              as Map<String, Object?>;
+      expect(cell['type'], 'VENDOR_BUF');
+      expect(
+        (cell['connections']! as Map<String, Object?>).keys,
+        unorderedEquals(<String>['I', 'O']),
+      );
+    },
+    skip: slang,
+  );
+}
+
+bool _yosysHasSlang() {
+  try {
+    final probe = Process.runSync('yosys', <String>['-p', 'help read_slang']);
+    return probe.exitCode == 0 &&
+        probe.stdout.toString().contains('read_slang [options]');
+  } on ProcessException {
+    return false;
+  }
 }

@@ -36,6 +36,25 @@
 
 ### Added
 
+- **`YosysRunRequest.blackboxVerilogFiles`: black boxes for yosys-slang.**
+  Each file is read with `read_verilog -lib "<path>"` before the sources
+  (after `libertyFiles`), in order; a path starting `+/` is relative to
+  Yosys's share directory (`+/xilinx/cells_xtra.v`). yosys-slang refuses
+  an instance of a module no source defines, and its
+  `--ignore-unknown-modules` option is removed (the option is still in
+  `help read_slang`, and exits with "no longer supported"); modules loaded
+  into Yosys before `read_slang` are visible to it, so a vendor primitive
+  comes out as a cell of its own type with its named connections. Checked
+  on a real yosys-slang (OSS CAD Suite Yosys 0.69). Carried through
+  `copyWith`, equality and the VHDL lowering step.
+- **`YosysScriptCommands.writeJson(path)`: a `write_json` snapshot as an
+  extra command.** `write_json "<path>"`, quoted like every file name the
+  runner emits, so white space in the path (a temporary directory under a
+  user name with a space) is kept. It is the one `extraCommands` entry
+  that may carry a double quote, and only in exactly this form; every
+  other entry is checked as before. A path with a double quote, `;` or a
+  newline throws `ArgumentError`, an invalid request from `run`.
+
 - **`YosysRunRequest.libertyFiles`: Liberty cells read before the sources.**
   Each file is read with `read_liberty -lib "<path>"`, in order, ahead of
   the source reads, so a gate-level netlist that instantiates the cells
