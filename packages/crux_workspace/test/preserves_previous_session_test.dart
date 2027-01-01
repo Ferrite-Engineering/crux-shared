@@ -77,7 +77,11 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     await container.read(provider.future);
-    return (container, container.read(provider.notifier));
+    final notifier = container.read(provider.notifier);
+    // Teardowns run last-registered first: the save is awaited, then the
+    // container disposed, then `tearDown` deletes the directory.
+    addTearDown(notifier.flushPendingSave);
+    return (container, notifier);
   }
 
   test('a launch that restored never preserves a previous session', () async {
@@ -123,6 +127,7 @@ void main() {
       addTearDown(container.dispose);
       await container.read(provider.future);
       final notifier = container.read(provider.notifier);
+      addTearDown(notifier.flushPendingSave);
       return notifier;
     }
 
