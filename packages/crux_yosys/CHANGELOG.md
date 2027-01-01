@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- **A yosys-slang run with white space in the temp directory's path.**
+  `read_slang -f` takes no quoted name, so under a Windows user name with a
+  space every slang run was refused as an invalid request. The command file
+  now goes in a directory of its own under `/tmp` (`%ProgramData%` on
+  Windows) when the temp directory's path cannot be named bare.
+  `YosysScriptCommands.isBarePath`, `bareDirectoryRoot` and
+  `createBareDirectory` offer the same to a caller that writes its own
+  command file.
+
 - **A latch keeps its location on newer Yosys builds.** From 0.70+186 a
   process is named `<module>.$file.v:7$proc$1` rather than
   `<module>.$proc$file.v:7$1`, so the latch warning came back with no file or

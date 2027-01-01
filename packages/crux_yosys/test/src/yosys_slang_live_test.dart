@@ -87,4 +87,43 @@ void main() {
       expect(work.listSync(), isEmpty);
     },
   );
+
+  test(
+    'a real yosys-slang run whose temp directory path has a space',
+    () async {
+      final available = await YosysAvailabilityService(
+        executableNameOverride: _yosys,
+      ).probeSlang();
+      if (!available) {
+        markTestSkipped('$_yosys has no read_slang (set CRUX_SLANG_YOSYS)');
+        return;
+      }
+      // As under C:\Users\First Last\AppData\Local\Temp on Windows.
+      final spaced = Directory('${temp.path}/First Last')..createSync();
+      final top = File('${temp.path}/top.sv')
+        ..writeAsStringSync(
+          'module top(input logic a, output logic q);\n'
+          '  assign q = ~a;\n'
+          'endmodule\n',
+        );
+      final result =
+          await YosysRunner(
+            executable: _yosys,
+            tempDirectory: spaced,
+          ).run(
+            YosysRunRequest(
+              sources: [YosysSourceFile.systemVerilog(top.path)],
+              topModule: 'top',
+              frontend: YosysFrontend.slang,
+            ),
+          );
+      expect(
+        result,
+        isA<YosysRunSuccess>(),
+        reason: result is YosysRunFailure ? result.stderr : '',
+      );
+      expect((result as YosysRunSuccess).rawJson, contains('"top"'));
+      expect(spaced.listSync(), isEmpty);
+    },
+  );
 }

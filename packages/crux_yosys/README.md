@@ -17,7 +17,9 @@ shelling out to a Yosys binary and shaping the captured output. It owns
   `read_verilog`, `read_verilog -formal` for a formal elaboration, or one
   `read_slang -f <command file>` (yosys-slang, with `--single-unit`,
   `--top`, allow-listed `slangOptions`, and quoted paths in the command
-  file; check `YosysAvailabilityService.probeSlang` first). yosys-slang
+  file; check `YosysAvailabilityService.probeSlang` first). The command
+  file itself is named bare, so under a temp directory whose path has white
+  space it is written under `/tmp` or `%ProgramData%` instead. yosys-slang
   writes `src` files relative to Yosys's working directory and async-reset
   flip-flops as `$aldff`, port connections as `$buf`: callers resolve and
   read them accordingly. VHDL is always lowered first by a standalone

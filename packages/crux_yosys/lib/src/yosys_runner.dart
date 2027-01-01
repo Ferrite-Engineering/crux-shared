@@ -232,6 +232,9 @@ class YosysRunner {
     // Holds a slang request's `read_slang -f` command file; removed in the
     // finally. Null for the other frontends.
     File? slangCommandFile;
+    // Holds that command file when the temp directory's path cannot be named
+    // bare; removed in the finally. Null otherwise.
+    Directory? slangDirectory;
     try {
       // Refuse an unacceptable slang option before anything is spawned.
       _checkSlangOptions(request);
@@ -280,7 +283,18 @@ class YosysRunner {
       if (effectiveRequest.frontend == YosysFrontend.slang) {
         // The command file quotes every path, so include directories need
         // no whitespace-free links.
-        final commandFile = _allocateTempFile('f');
+        var commandFile = _allocateTempFile('f');
+        // The script names this one file bare, unlike every file in it.
+        if (!YosysScriptCommands.isBarePath(commandFile.path)) {
+          slangDirectory = YosysScriptCommands.createBareDirectory(
+            'crux_yosys_',
+          );
+          if (slangDirectory != null) {
+            commandFile = File(
+              p.join(slangDirectory.path, p.basename(commandFile.path)),
+            );
+          }
+        }
         slangCommandFile = commandFile;
         commandFile.writeAsStringSync(
           YosysScriptCommands.slangCommandFile(
@@ -342,6 +356,13 @@ class YosysRunner {
           } on FileSystemException {
             // Ignore — leftover temp files are not fatal.
           }
+        }
+      }
+      if (slangDirectory != null) {
+        try {
+          slangDirectory.deleteSync();
+        } on FileSystemException {
+          // Ignore — a leftover temp directory is not fatal.
         }
       }
       final linkDirectory = includeLinkDirectory;
@@ -1254,13 +1275,63 @@ abstract final class YosysScriptCommands {
   ///
   /// `read_slang` keeps the quotes of a quoted name on its own command line,
   /// so [commandFile] is emitted bare and a path with white space throws:
-  /// write the command file in a directory whose path has none.
+  /// write the command file in a directory whose path has none (see
+  /// [isBarePath] and [createBareDirectory]).
   static String readSlangCommandFile(String commandFile) {
     final path = YosysRunner._bareOption(
       commandFile,
       'A read_slang command file',
     );
     return 'read_slang -f $path';
+  }
+
+  /// Whether a script can name [path] bare, as `read_slang -f` needs: no
+  /// white space, double quote, `;` or newline.
+  static bool isBarePath(String path) =>
+      !path.contains('"') &&
+      !path.contains(';') &&
+      !YosysRunner._hasWhitespace(path);
+
+  /// The system directory [createBareDirectory] creates in: `/tmp`, or on
+  /// Windows `%ProgramData%`, where another user can read but not change a
+  /// file this one created. Null when no such path can be named bare.
+  ///
+  /// Neither is under the user's profile, whose name can hold a space.
+  static String? bareDirectoryRoot({
+    required bool isWindows,
+    required Map<String, String> environment,
+  }) {
+    final drive = environment['SystemDrive'];
+    final candidates = <String?>[
+      if (isWindows) ...[
+        environment['ProgramData'],
+        if (drive != null) '$drive\\ProgramData',
+      ] else
+        '/tmp',
+    ];
+    for (final candidate in candidates) {
+      if (candidate != null && candidate.isNotEmpty && isBarePath(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  /// A new directory under [bareDirectoryRoot] whose path a script can name
+  /// bare, for a run whose temp directory's path cannot be. The caller
+  /// removes it. Null when none can be made; the caller then keeps its own
+  /// path, which [readSlangCommandFile] refuses.
+  static Directory? createBareDirectory(String prefix) {
+    final root = bareDirectoryRoot(
+      isWindows: Platform.isWindows,
+      environment: Platform.environment,
+    );
+    if (root == null) return null;
+    try {
+      return Directory(root).createTempSync(prefix);
+    } on FileSystemException {
+      return null;
+    }
   }
 
   /// The options a request may add to a slang read: each entry one of

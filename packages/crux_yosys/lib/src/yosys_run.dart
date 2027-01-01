@@ -58,7 +58,9 @@ enum YosysFrontend {
   ///   run: paths there are quoted, so a path with spaces works (a quoted
   ///   name on `read_slang`'s own command line keeps its quotes), and a
   ///   list of hundreds of files stays out of the process argument limit.
-  ///   The temp directory's own path must not contain white space.
+  ///   `-f` takes the command file's own path bare, so when the temp
+  ///   directory's path has white space the file goes in a directory of its
+  ///   own instead (`YosysScriptCommands.createBareDirectory`).
   ///
   /// What a caller must know about the result: yosys-slang writes each `src`
   /// file **relative to Yosys's working directory** (`../../rtl/x.sv`), with

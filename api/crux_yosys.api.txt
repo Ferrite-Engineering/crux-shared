@@ -153,10 +153,13 @@ class YosysRunner
   static const maxInMemoryJsonBytes: int
   static readSourcePaths(YosysRunRequest request) -> List<String>
 final abstract class YosysScriptCommands
+  static bareDirectoryRoot({required Map<String, String> environment, required bool isWindows}) -> String?
   static checkSlangOption(String option) -> void
   static const latchInferenceWarning: String
   static const slangOptions: List<String>
+  static createBareDirectory(String prefix) -> Directory?
   static hierarchy(String top) -> String
+  static isBarePath(String path) -> bool
   static parameterValue(String value) -> String
   static readLiberty(String path, {bool lib}) -> String
   static readSlangCommandFile(String commandFile) -> String

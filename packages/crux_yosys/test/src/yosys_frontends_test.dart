@@ -208,6 +208,62 @@ void main() {
     if (temp.existsSync()) temp.deleteSync(recursive: true);
   });
 
+  group('a slang run whose temp directory path has white space', () {
+    // A Windows user name with a space puts the temp directory under
+    // `C:\Users\First Last\`, and `read_slang -f` takes no quoted name.
+    const request = YosysRunRequest(
+      sources: [YosysSourceFile.systemVerilog('/r/a.sv')],
+      topModule: 'a',
+      frontend: YosysFrontend.slang,
+    );
+
+    Future<void> expectBareCommandFile(Directory spaced) async {
+      final runner = _Recorder();
+      final result = await YosysRunner(
+        processRunner: runner,
+        tempDirectory: spaced,
+      ).run(request);
+      expect(
+        runner.slangCommandPath,
+        isNotNull,
+        reason: result is YosysRunFailure ? result.stderr : '',
+      );
+      expect(runner.slangCommandPath, isNot(contains(RegExp(r'\s'))));
+      expect(runner.slangCommandFile, contains('"/r/a.sv"'));
+      // The command file and the directory made for it went with the run.
+      final command = File(runner.slangCommandPath!);
+      expect(command.existsSync(), isFalse);
+      expect(command.parent.existsSync(), isFalse);
+    }
+
+    test('a POSIX path', () async {
+      final spaced = Directory('${temp.path}/Jane Doe/tmp')
+        ..createSync(recursive: true);
+      await expectBareCommandFile(spaced);
+      expect(spaced.listSync(), isEmpty);
+    });
+
+    test('a Windows-style path', () async {
+      // Nothing is created there: the run never writes under it when the
+      // command file has to go elsewhere and the fake Yosys writes no JSON.
+      await expectBareCommandFile(
+        Directory(r'C:\Users\First Last\AppData\Local\Temp'),
+      );
+    });
+
+    test(
+      'a temp directory without white space keeps its command file',
+      () async {
+        final runner = _Recorder(json: '{"modules": {}}');
+        await YosysRunner(
+          processRunner: runner,
+          tempDirectory: temp,
+        ).run(request);
+        expect(runner.slangCommandPath, startsWith(temp.path));
+      },
+    );
+  });
+
   group('frontend in the fixed script', () {
     String script(YosysRunRequest request) =>
         YosysRunner.buildScript(request, jsonOutputPath: '/t/out.json');
@@ -629,6 +685,41 @@ void main() {
         'read_slang -f /t/read.f',
       );
       expect(YosysScriptCommands.hierarchy('top'), 'hierarchy -check -top top');
+    });
+
+    test('a bare directory is outside a profile with a space', () {
+      const profile = <String, String>{
+        'TEMP': r'C:\Users\First Last\AppData\Local\Temp',
+        'ProgramData': r'C:\ProgramData',
+        'SystemDrive': 'C:',
+      };
+      String? windows(Map<String, String> environment) =>
+          YosysScriptCommands.bareDirectoryRoot(
+            isWindows: true,
+            environment: environment,
+          );
+      expect(windows(profile), r'C:\ProgramData');
+      expect(windows(const {'SystemDrive': 'D:'}), r'D:\ProgramData');
+      expect(
+        windows(const {
+          'ProgramData': r'D:\Program Data',
+          'SystemDrive': 'C:',
+        }),
+        r'C:\ProgramData',
+      );
+      expect(windows(const {'ProgramData': r'D:\Program Data'}), isNull);
+      expect(windows(const {}), isNull);
+      expect(
+        YosysScriptCommands.bareDirectoryRoot(
+          isWindows: false,
+          environment: const {'TMPDIR': '/Users/First Last/tmp'},
+        ),
+        '/tmp',
+      );
+      expect(YosysScriptCommands.isBarePath(r'C:\ProgramData\x.f'), isTrue);
+      for (final path in ['/a b/x.f', '/a"/x.f', '/a;/x.f', '/a\n/x.f']) {
+        expect(YosysScriptCommands.isBarePath(path), isFalse, reason: path);
+      }
     });
 
     test('unsafe values throw', () {
