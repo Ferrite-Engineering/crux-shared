@@ -38,7 +38,7 @@ shelling out to a Yosys binary and shaping the captured output. It owns
   `filePath:line:column` + `relatedLocations`). The location comes from a
   `file:line:` prefix, else from the `source:` spans on the indented lines
   after a warning (a logic loop's cells), else from a `$proc$file:line$n`
-  process name (a latch). A `logger -warn` copy
+  or `$file:line$proc$n` process name (a latch). A `logger -warn` copy
   (`Warning: Found log message matching -W regex:` and the message on the
   next line) is one warning, and is dropped when Yosys printed the same
   warning itself. A request with `warnOnLatchInference` adds

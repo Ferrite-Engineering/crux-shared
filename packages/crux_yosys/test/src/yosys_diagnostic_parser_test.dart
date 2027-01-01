@@ -506,5 +506,26 @@ random log line
       expect(result.single.filePath, '/x/core.v');
       expect(result.single.line, 251);
     });
+
+    // Yosys 0.70+385's wording; 0.70+186 already writes names this way.
+    test('a process name with the proc marker last parses file and line', () {
+      final result = parser.parse(
+        r"Warning: Latch inferred for signal `\latch.\q' from process "
+        r"`\latch.$/x/latch.v:3$proc$1': "
+        r'$auto$proc_dlatch.cc:649:proc_dlatch$15',
+      );
+      expect(result.single.filePath, '/x/latch.v');
+      expect(result.single.line, 3);
+    });
+
+    test('a parameterised module name stays out of the file', () {
+      final result = parser.parse(
+        r"Warning: Latch inferred for signal `$paramod\latch\W=2.\q' from "
+        r"process `$paramod\latch\W=2.$C:\rtl\latch.v:3$proc$4': "
+        r'$auto$proc_dlatch.cc:649:proc_dlatch$15',
+      );
+      expect(result.single.filePath, r'C:\rtl\latch.v');
+      expect(result.single.line, 3);
+    });
   });
 }

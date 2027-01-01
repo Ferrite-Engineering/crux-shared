@@ -36,7 +36,8 @@ import 'package:crux_yosys/src/yosys_diagnostic.dart';
 ///   spans, split on `|`, become the diagnostic's location (the first span)
 ///   and [YosysDiagnostic.relatedLocations] (the rest).
 /// * **Process names.** `Latch inferred for signal ... from process
-///   `\top.$proc$file.v:7$1'` names the file and line of the process.
+///   `\top.$proc$file.v:7$1'` names the file and line of the process. Newer
+///   builds (0.70+186 on) write it `\top.$file.v:7$proc$1`.
 ///
 /// An explicit location prefix always wins; continuation spans then all
 /// become related locations. Without one, a continuation span wins over a
@@ -203,7 +204,9 @@ class YosysDiagnosticParser {
         relatedLocations: List.unmodifiable(spans.skip(1)),
       );
     }
-    final process = _processPattern.firstMatch(d.message);
+    final process =
+        _processPattern.firstMatch(d.message) ??
+        _suffixedProcessPattern.firstMatch(d.message);
     if (process != null) {
       final line = int.tryParse(process.group(2)!);
       if (line != null) {
@@ -242,6 +245,13 @@ class YosysDiagnosticParser {
   /// `` `name' ``); the trailing `$<n>` anchors the line.
   static final RegExp _processPattern = RegExp(
     r"\$proc\$([^'`]+?):(\d+)(?:[.:]\d+)?(?:-\d+[.:]\d+)?\$\d+",
+  );
+
+  /// The newer process name, `<module>.$<file>:<line>$proc$<n>`. It starts
+  /// at the `.$` after the module name, so a `$paramod` module name is not
+  /// read as part of the file.
+  static final RegExp _suffixedProcessPattern = RegExp(
+    r"\.\$([^'`]+?):(\d+)(?:[.:]\d+)?(?:-\d+[.:]\d+)?\$proc\$\d+",
   );
 
   YosysDiagnostic? _parseLine(String raw) {

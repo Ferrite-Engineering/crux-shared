@@ -4,6 +4,11 @@
 
 ### Fixed
 
+- **A latch keeps its location on newer Yosys builds.** From 0.70+186 a
+  process is named `<module>.$file.v:7$proc$1` rather than
+  `<module>.$proc$file.v:7$1`, so the latch warning came back with no file or
+  line. `YosysDiagnosticParser` reads both.
+
 - **Logic-loop and latch warnings carry their source location.**
   `YosysDiagnosticParser` read stderr one line at a time, so two kinds of
   findings reached consumers with no file or line. A logic loop
