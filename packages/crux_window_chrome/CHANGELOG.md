@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A minimized window is never saved.** `readCurrentWindowBounds()` returns
+  null while the window is minimized. Windows parks a minimized window off
+  screen at (-32000, -32000), about 160 x 28, and reports it as not
+  maximized, so closing the app while minimized (or a debounced save that
+  fired after a minimize) stored that rectangle, and the next launch opened
+  at 800 x 500, centred and not maximized. The last good geometry now stays
+  stored, including its maximized flag.
 - **window_manager 0.7, on its native API.** window_manager 0.6 rebuilt the
   plugin on nativeapi (one C++ core, `cnativeapi`, compiled by a build hook
   and driven through FFI) and moved the 0.5 API to a deprecated

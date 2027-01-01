@@ -84,10 +84,17 @@ Future<void> initWindowChrome({WindowBounds? restore}) async {
 /// When maximized, [WindowBounds.maximized] is true and the returned rect is
 /// the maximized (full-work-area) rect; the restorer re-maximizes and ignores
 /// the rect, so an un-maximize after restore uses the OS default restore size.
+///
+/// A minimized window reads as null. Windows parks a minimized window off
+/// screen at (-32000, -32000), about 160 x 28, and reports it as not
+/// maximized, so its bounds would replace the geometry it is restored to.
+/// A null read writes nothing, so the last good geometry stays stored,
+/// including its maximized flag.
 Future<WindowBounds?> readCurrentWindowBounds() async {
   final window = chromeWindow();
   if (window == null) return null;
   try {
+    if (window.isMinimized) return null;
     final maximized = window.isMaximized;
     final rect = window.bounds.toRect();
     return WindowBounds(

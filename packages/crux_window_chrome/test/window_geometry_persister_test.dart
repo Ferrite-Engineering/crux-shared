@@ -62,8 +62,9 @@ void main() {
   group('changesSavedGeometry', () {
     // From nativeapi's event contract: a move, a resize, a maximize and a
     // restore (un-maximize or un-minimize) change the saved geometry;
-    // focus, blur and minimize do not (a minimized window keeps the bounds
-    // it is restored to).
+    // focus, blur and minimize do not. A minimize is not a geometry event,
+    // and a minimized window is never read (see the readCurrentWindowBounds
+    // group): Windows parks it off screen.
     for (final name in ['resized', 'moved', 'maximized', 'restored']) {
       test('$name changes it', () {
         expect(changesSavedGeometry(_events[name]!), isTrue);
@@ -368,6 +369,106 @@ void main() {
       expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit);
       expect(writes, isEmpty);
       await saveWindowGeometryBeforeQuit();
+      expect(writes, isEmpty);
+    });
+  });
+
+  group('readCurrentWindowBounds', () {
+    // Windows parks a minimized (iconic) window at (-32000, -32000), about
+    // 160 x 28, and reports it as not maximized: GetWindowRect and
+    // GetWindowPlacement's showCmd for an iconic window (Win32 documentation
+    // of WINDOWPLACEMENT and of minimized windows). nativeapi's Windows
+    // geometry tracker drops events for the same reason.
+    const parked = native.Rectangle(
+      x: -32000,
+      y: -32000,
+      width: 160,
+      height: 28,
+    );
+
+    void parkMinimized() {
+      _native
+        ..minimized = true
+        ..maximized = false
+        ..currentBounds = parked;
+    }
+
+    test('reads the normal window', () async {
+      _native
+        ..currentBounds = const native.Rectangle(
+          x: 10,
+          y: 20,
+          width: 900,
+          height: 600,
+        )
+        ..maximized = true;
+      expect(
+        await readCurrentWindowBounds(),
+        const WindowBounds(
+          left: 10,
+          top: 20,
+          width: 900,
+          height: 600,
+          maximized: true,
+        ),
+      );
+    });
+
+    test(
+      'a minimized window reads as null, never its parked rectangle',
+      () async {
+        parkMinimized();
+        expect(await readCurrentWindowBounds(), isNull);
+      },
+    );
+
+    testWidgets('an exit request while minimized writes nothing and still '
+        'runs onClose', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          onChanged: (b) async => log.add('write $b'),
+          onClose: () async => log.add('close'),
+          child: const SizedBox.shrink(),
+        ),
+      );
+      parkMinimized();
+
+      final response = await tester.binding.handleRequestAppExit();
+      expect(response, AppExitResponse.exit);
+      expect(log, ['close']);
+    });
+
+    testWidgets('a Quit while minimized writes nothing and still runs '
+        'onClose', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          onChanged: (b) async => log.add('write $b'),
+          onClose: () async => log.add('close'),
+          child: const SizedBox.shrink(),
+        ),
+      );
+      parkMinimized();
+
+      await saveWindowGeometryBeforeQuit();
+      expect(log, ['close']);
+    });
+
+    testWidgets('a move, then a minimize inside the debounce, writes nothing '
+        'when the debounce elapses', (tester) async {
+      final writes = <WindowBounds>[];
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          onChanged: (b) async => writes.add(b),
+          child: const SizedBox.shrink(),
+        ),
+      );
+      await _windowEvent(tester, 'moved');
+      await tester.pump(const Duration(milliseconds: 100));
+      parkMinimized();
+      await _windowEvent(tester, 'minimized');
+      await tester.pump(kWindowGeometryDebounce * 2);
       expect(writes, isEmpty);
     });
   });
