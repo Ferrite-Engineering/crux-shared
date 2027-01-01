@@ -12,12 +12,6 @@ import 'package:flutter/services.dart';
 /// Maximum size of a [CruxSearchDialog] (the suite-standard search modal).
 const Size kCruxSearchDialogSize = Size(560, 480);
 
-/// Uniform result-row height inside a [CruxSearchDialog]. A fixed extent
-/// lets arrow-key navigation scroll the highlighted row into view with
-/// exact arithmetic instead of a per-row key lookup; a dense two-line
-/// [CruxSearchResultTile], a two-line [CruxListRow], fills it.
-const double kCruxSearchDialogRowExtent = 40;
-
 /// Per-keystroke debounce for [CruxSearchDialog]. Host searches typically
 /// walk a whole model synchronously, so running one on every keystroke
 /// janks the UI on large inputs; bursts of typing coalesce into a single
@@ -38,8 +32,10 @@ typedef CruxSearchRowBuilder<T> =
 
 /// The suite-standard search modal (Cmd/Ctrl+F): a query field with
 /// debounced synchronous search, an optional host header (e.g. search-mode
-/// chips), and a fixed-extent result list navigated with ↑/↓ and activated
-/// with Enter while focus stays in the field.
+/// chips), and a result list navigated with ↑/↓ and activated with Enter
+/// while focus stays in the field. Every row takes one measured height, a
+/// two-line row's under the current theme and text scale, so arrow-key
+/// navigation scrolls the highlighted row into view with exact arithmetic.
 ///
 /// The shell owns the query field, debounce, highlight tracking, keyboard
 /// bindings, scroll-into-view math, and the empty state; the host supplies
@@ -164,10 +160,17 @@ class _CruxSearchDialogState<T> extends State<CruxSearchDialog<T>> {
   }
 
   void _revealHighlighted() {
-    if (!_scrollController.hasClients) return;
+    if (!_scrollController.hasClients || _results.isEmpty) return;
     final position = _scrollController.position;
-    final top = _highlighted * kCruxSearchDialogRowExtent;
-    final bottom = top + kCruxSearchDialogRowExtent;
+    // Every row takes the prototype's height, so the list's whole extent
+    // is that height times the row count. The quotient is exact whenever
+    // the list scrolls; when it does not, the clamp below pins the target
+    // to 0 whatever the extent.
+    final extent =
+        (position.maxScrollExtent + position.viewportDimension) /
+        _results.length;
+    final top = _highlighted * extent;
+    final bottom = top + extent;
     final double target;
     if (top < position.pixels) {
       target = top;
@@ -199,6 +202,40 @@ class _CruxSearchDialogState<T> extends State<CruxSearchDialog<T>> {
     widget.onActivateResult(result);
     Navigator.of(context).pop();
   }
+
+  /// The row every result row takes the height of: the taller of a full
+  /// two-line [CruxSearchResultTile] (leading glyph, subtitle, kind chip)
+  /// and the host's own row for the first result. It is measured, never
+  /// painted, so the extent follows the theme (40 px on a Crux Desktop
+  /// theme, the 64 px touch height off one) and the platform's text scale,
+  /// and a list whose first row is one line still fits its two-line rows.
+  /// It takes no focus, pointer or semantics: it is not a row anyone uses.
+  Widget _prototypeRow(BuildContext context) => ExcludeFocus(
+    child: ExcludeSemantics(
+      child: IgnorePointer(
+        child: Stack(
+          children: <Widget>[
+            const CruxSearchResultTile(
+              title: ' ',
+              subtitle: ' ',
+              leading: Icon(Icons.search),
+              trailingChipLabel: ' ',
+              highlighted: false,
+              onTap: _noop,
+            ),
+            widget.rowBuilder(
+              context,
+              _results.first,
+              highlighted: false,
+              onActivate: _noop,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  static void _noop() {}
 
   @override
   Widget build(BuildContext context) {
@@ -259,8 +296,11 @@ class _CruxSearchDialogState<T> extends State<CruxSearchDialog<T>> {
                           )
                         : ListView.builder(
                             controller: _scrollController,
+                            // The dialog sits inside the safe area already;
+                            // no padding keeps the reveal arithmetic exact.
+                            padding: EdgeInsets.zero,
                             itemCount: _results.length,
-                            itemExtent: kCruxSearchDialogRowExtent,
+                            prototypeItem: _prototypeRow(context),
                             itemBuilder: (rowContext, i) => widget.rowBuilder(
                               rowContext,
                               _results[i],

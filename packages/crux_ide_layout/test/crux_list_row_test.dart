@@ -325,6 +325,31 @@ void main() {
       expect(title.overflow, TextOverflow.ellipsis);
     });
 
+    testWidgets('a two-line row grows with the text scale and never '
+        'overflows', (tester) async {
+      // At 1.5x the 13 px title and the 12 px subtitle need more than the
+      // 40 px two-line height; the row takes the room instead of clipping.
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        _host(
+          child: CruxListRow(
+            title: const Text('Two lines'),
+            subtitle: const Text('the second'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {},
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_row).height, greaterThan(40));
+      final row = tester.getRect(_row);
+      expect(
+        tester.getRect(find.text('the second')).bottom,
+        lessThanOrEqualTo(row.bottom),
+      );
+    });
+
     testWidgets('a bounded parent does not stretch the row', (tester) async {
       // Loose constraints up to the window's height: the row keeps 24 px.
       await tester.pumpWidget(

@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- **Fix: `CruxSearchDialog` rows take the height their text needs.** The list forced every row to 40 px, so at a larger system text size (about 1.12x and up, Windows text size 115 %) the subtitle was clipped, and off a desktop theme the rows sat below the 48 px touch target. Each row now takes the height of a measured prototype, the taller of a full two-line `CruxSearchResultTile` and the host's row for the first result: 40 px on a Crux Desktop theme at the normal text size, the 64 px touch height off one, taller as the text scales. Arrow-key navigation still brings the highlighted row fully into view. The internal `kCruxSearchDialogRowExtent` is gone.
+
 - **New test finder `findCruxButtonWithVariant(variant)`** in `crux_ide_layout_testing.dart`: every `CruxButton` drawn as that variant, for a test that means a dialog's primary button whatever its label says.
 
 - **New: `CruxLabelledRadio<T>`**, one labelled choice of a `RadioGroup<T>` where Material's `RadioListTile` was: a `CruxRadio` with a title and an optional subtitle after it, the whole row choosing the value on a click (choosing the value already chosen does nothing), the radio the only Tab stop with the group's arrow keys, one radio node named by the title then the subtitle, and `enabled: false` greying the text and skipping the radio. Off a desktop theme the radio sits in its 48 px target and the text lines up with its middle. It replaces the labelled radios the products each wrote.

@@ -130,8 +130,7 @@ export 'src/crux_list_row.dart'
         kCruxListRowLeadingWidth;
 export 'src/crux_overflow_menu.dart';
 export 'src/crux_pop_up_button.dart';
-export 'src/crux_search_dialog.dart'
-    hide kCruxSearchDialogRowExtent, kCruxSearchDialogSize;
+export 'src/crux_search_dialog.dart' hide kCruxSearchDialogSize;
 export 'src/crux_segmented_control.dart';
 export 'src/crux_text_field.dart'
     show CruxTextField, CruxTextFieldVariant, CruxTextFormField;

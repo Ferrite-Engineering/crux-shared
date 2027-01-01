@@ -11,9 +11,12 @@ Future<void> _pumpDialog(
   required List<String> Function(String query) search,
   required ValueChanged<String> onActivate,
   Widget Function(BuildContext, VoidCallback refresh)? headerBuilder,
+  ThemeData? theme,
+  bool twoLine = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
+      theme: theme,
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -35,6 +38,8 @@ Future<void> _pumpDialog(
                         required onActivate,
                       }) => CruxSearchResultTile(
                         title: result,
+                        subtitle: twoLine ? 'in $result' : null,
+                        trailingChipLabel: twoLine ? 'Net' : null,
                         highlighted: highlighted,
                         onTap: onActivate,
                       ),
@@ -178,6 +183,109 @@ void main() {
     expect(field.label, isNot(contains('Search')));
     expect(field.tooltip, isEmpty);
     handle.dispose();
+  });
+
+  group('row height', () {
+    final desktop = ThemeData(
+      extensions: const <ThemeExtension<dynamic>>[CruxDesktopTokens()],
+    );
+    final results = List<String>.generate(30, (i) => 'result $i');
+    Finder rowOf(String result) => find.ancestor(
+      of: find.text(result),
+      matching: find.byType(CruxListRow),
+    );
+
+    testWidgets('40 px on a desktop theme at the normal text size', (
+      tester,
+    ) async {
+      await _pumpDialog(
+        tester,
+        search: (_) => results,
+        onActivate: (_) {},
+        theme: desktop,
+        twoLine: true,
+      );
+      await _type(tester, 'r');
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(rowOf('result 0')).height, 40);
+    });
+
+    testWidgets('rows grow with the text scale; nothing is clipped and the '
+        'highlight stays in view', (tester) async {
+      // At 1.5x a two-line row needs more than 40 px: a fixed 40 px extent
+      // clipped the subtitle (Windows text size 115 % and up did).
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpDialog(
+        tester,
+        search: (_) => results,
+        onActivate: (_) {},
+        theme: desktop,
+        twoLine: true,
+      );
+      await _type(tester, 'r');
+      expect(tester.takeException(), isNull);
+      final first = tester.getRect(rowOf('result 0'));
+      expect(first.height, greaterThan(40));
+      expect(
+        tester.getRect(find.text('in result 0')).bottom,
+        lessThanOrEqualTo(first.bottom),
+      );
+
+      // Walk the highlight well past the first screenful.
+      for (var i = 0; i < 20; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+      }
+      final list = tester.getRect(find.byType(ListView));
+      final highlighted = tester.getRect(rowOf('result 20'));
+      expect(
+        tester.widget<CruxListRow>(rowOf('result 20')).selected,
+        isTrue,
+      );
+      expect(highlighted.top, greaterThanOrEqualTo(list.top - 0.01));
+      expect(highlighted.bottom, lessThanOrEqualTo(list.bottom + 0.01));
+
+      // And back up past the top of the viewport.
+      for (var i = 0; i < 18; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+        await tester.pump();
+      }
+      final back = tester.getRect(rowOf('result 2'));
+      expect(back.top, greaterThanOrEqualTo(list.top - 0.01));
+      expect(back.bottom, lessThanOrEqualTo(list.bottom + 0.01));
+    });
+
+    testWidgets('off a desktop theme: a one-line row keeps the 48 px touch '
+        'height', (tester) async {
+      await _pumpDialog(
+        tester,
+        search: (_) => ['alpha', 'beta'],
+        onActivate: (_) {},
+      );
+      await _type(tester, 'a');
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(rowOf('alpha')).height,
+        greaterThanOrEqualTo(kCruxListRowTouchHeight),
+      );
+    });
+
+    testWidgets('off a desktop theme: a two-line row keeps the 64 px touch '
+        'height', (tester) async {
+      await _pumpDialog(
+        tester,
+        search: (_) => ['alpha', 'beta'],
+        onActivate: (_) {},
+        twoLine: true,
+      );
+      await _type(tester, 'a');
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(rowOf('alpha')).height,
+        greaterThanOrEqualTo(kCruxListRowTouchTwoLineHeight),
+      );
+    });
   });
 
   testWidgets('tapping a row activates it and pops', (tester) async {
