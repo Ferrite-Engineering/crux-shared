@@ -107,6 +107,13 @@ jobs:
       # The crux_cxp semver guard reads which commit last passed CI.
       actions: read
       contents: read
+    # The OSS CAD Suite the real-Yosys tests run against (see "Install OSS
+    # CAD Suite" below): a dated release, checked against its SHA-256. Bump
+    # the three together.
+    env:
+      OSS_CAD_SUITE_TAG: '2026-10-21'
+      OSS_CAD_SUITE_FILE: 'oss-cad-suite-linux-x64-20261021.tgz'
+      OSS_CAD_SUITE_SHA256: 'dde9f1700dece195a98a9b15845a4f4043b2aab1dacf9be498bbad0c3be1f247'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -127,7 +134,7 @@ jobs:
       # A Dart-only SDK makes bootstrap fail with "flutter: command not found".
       # Flutter bundles Dart, so `dart`/`melos` commands still work.
       - name: Install Flutter (pinned)
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           # Flutter is PINNED, not tracked. `channel: stable` alone re-resolves on
@@ -157,8 +164,42 @@ jobs:
       - name: Analyze
         run: melos run analyze
 
+      # The real-Yosys tests in crux_yosys and crux_flow skip when no yosys is
+      # on PATH, and with none installed here every one of them skipped: the
+      # tests that notice a script, a quoting rule or a committed elaboration
+      # going wrong against the engine itself. The OSS CAD Suite brings Yosys
+      # with the yosys-slang plugin, so the slang reads run too. Its bin/ goes
+      # on PATH for the Test step only, so no other step sees its tools.
+      # Same release and digest as the SimCrux flow-live workflow.
+      - name: Cache OSS CAD Suite
+        id: oss-cad-suite-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/oss-cad-suite
+          key: oss-cad-suite-${{ env.OSS_CAD_SUITE_TAG }}-linux-x64
+
+      - name: Install OSS CAD Suite
+        if: steps.oss-cad-suite-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          url="https://github.com/YosysHQ/oss-cad-suite-build/releases/download/${OSS_CAD_SUITE_TAG}/${OSS_CAD_SUITE_FILE}"
+          curl --fail --location --retry 3 --output "${RUNNER_TEMP}/suite.tgz" "$url"
+          echo "${OSS_CAD_SUITE_SHA256}  ${RUNNER_TEMP}/suite.tgz" | sha256sum --check -
+          mkdir -p "${RUNNER_TEMP}/oss-cad-suite"
+          tar -xzf "${RUNNER_TEMP}/suite.tgz" -C "${RUNNER_TEMP}/oss-cad-suite"
+          rm "${RUNNER_TEMP}/suite.tgz"
+
       - name: Test
-        run: melos run test
+        run: |
+          set -euo pipefail
+          export PATH="${RUNNER_TEMP}/oss-cad-suite/oss-cad-suite/bin:$PATH"
+          # Prove the engine starts, with yosys-slang, before the suite relies
+          # on it: a missing one would only show as skips. The probe is the
+          # one crux_yosys runs (a Yosys without the frontend exits 0 and
+          # says "No such command").
+          yosys -V
+          yosys -Q -T -p 'help read_slang' | grep -F 'read_slang [' > /dev/null
+          melos run test
 
       # A narrowed glob, a lost test directory or a mass skip leaves every
       # remaining test green, so only the count notices. Read from the JSON
@@ -173,35 +214,26 @@ jobs:
       # Raise MIN_TESTS as tests land; lower it only in the commit that
       # deletes tests on purpose, and say why there.
       #
-      # Measured on this runner across the 38 packages: 3754 ran, none
-      # skipped. The floor is that less 0.5%; the ceiling allows two skips.
-      # crux_flow's 189 tests raised it by 188 (its count less 0.5%). The
-      # mapping, SARIF, containment, signature, foreign-SQLite and Yosys
-      # frontend tests added 147, of which 142 run here: raised by 141. The
-      # other five drive a real Yosys (formal and Liberty reads and a
-      # yosys-slang read in crux_yosys, two live re-elaborations in crux_flow)
-      # and skip on this runner, which installs none, beside the existing
-      # one, so the ceiling rose from two to seven. The runKeepingJson test
-      # that drives a real Yosys over awkward temp-directory names is one more
-      # skip here: eight. The allowUndefinedModules test that keeps an
-      # instance of a module no source defines drives a real Yosys too: nine.
-      # crux_flow's LibreLane readers, OpenSTA reader,
-      # checks, ASIC mapping, compare parity and their fuzz tests added 98:
-      # raised by 97. Re-measured: 5483 ran on this runner, plus five
-      # crux_flow tests for runs holding named pipes and links to devices,
-      # 5488; the floor is that less 0.5%. Re-measured after the MCP server,
-      # headless license resolver and telemetry core tests: 6375 ran on this
-      # runner (run 46291544524), and the floor is that less 0.5%, 6343. The
-      # nine skips are the nine real-Yosys tests named above, so the ceiling
-      # stays nine: one new skip is a test that stopped running. The
-      # libertyFiles test that reads Liberty cells as black boxes before a
-      # gate-level netlist drives a real Yosys too: ten. The
-      # warnOnLatchInference test that counts the latch warnings a real Yosys
-      # prints under the latch logger is one more: eleven.
+      # The floor is the count measured on this runner less 0.5%. Last
+      # re-measured in run 53105466529: 7970 ran, with 13 skipped, all but
+      # one of them the twelve real-Yosys tests (in crux_yosys, eight in
+      # yosys_runner_real_yosys_test.dart and one each in
+      # yosys_slang_live_test.dart and yosys_keep_json_test.dart; the two live
+      # re-elaborations in crux_flow's elaboration_live_test.dart), which
+      # skipped because this job installed no Yosys. It installs the OSS CAD
+      # Suite now, so those twelve run here (7982) and the floor, 7930, is
+      # 7970 less 0.5%.
+      #
+      # The ceiling is the one test that is meant to skip here: crux_license's
+      # "FeatureGate.isAvailable returns true for every input in a beta
+      # build" needs --dart-define=BETA_PERIOD=true, and the headless probe
+      # in crux_license_core_test.dart runs it that way on every run. A
+      # second skip is a test that stopped running: a real-Yosys test
+      # skipping again means the OSS CAD Suite step stopped delivering.
       - name: Test count did not shrink
         env:
-          MIN_TESTS: '6343'
-          MAX_SKIPPED: '11'
+          MIN_TESTS: '7930'
+          MAX_SKIPPED: '1'
         run: |
           python3 - <<'PY'
           import glob, json, os, sys
@@ -374,7 +406,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Flutter (pinned)
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           # Same pin as every other job in the suite — see `ci`.
@@ -428,7 +460,7 @@ jobs:
         run: sudo apt-get update -y && sudo apt-get install -y lcov
 
       - name: Install Flutter (pinned)
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           # Same pin as every other job in the suite — see `ci`.
