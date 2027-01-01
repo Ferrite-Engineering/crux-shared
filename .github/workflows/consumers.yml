@@ -133,6 +133,15 @@ jobs:
         working-directory: consumer
         run: flutter pub get
 
+      # window_manager's native core (cnativeapi) is compiled from source by a
+      # build hook whenever `flutter test`, `dart run`, `dart test` or `dart
+      # build` runs; on Linux it reads GTK, X11 and Xi through pkg-config.
+      # The consumer is the root package here, so its own settings decide
+      # whether the hook builds, not this workspace's.
+      - name: Native window library build dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+
       # Codegen is conditional on the consumer actually declaring build_runner:
       # not every product uses Riverpod code generation (simcrux does not), and
       # `dart run build_runner` in a package without the dev-dep fails hard

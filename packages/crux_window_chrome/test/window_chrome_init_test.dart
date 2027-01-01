@@ -1,6 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io' show Platform;
+
 import 'package:crux_window_chrome/crux_window_chrome.dart';
 import 'package:crux_window_chrome/src/chrome_window.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,8 +15,10 @@ import 'support/fake_window.dart';
 /// The expected sequences come from the restore contract in
 /// `initWindowChrome`'s documentation and the design: sized before shown,
 /// placed before maximized, centred without a position, shown then focused.
-/// The fitted rectangles are derived by hand from the display geometry in
-/// each test.
+/// On Linux the close listener is installed first (`initWindowChrome` routes
+/// the window close through the exit request before the chrome is applied),
+/// so each Linux sequence starts with `addListener`. The fitted rectangles
+/// are derived by hand from the display geometry in each test.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -58,6 +62,7 @@ void main() {
       () async {
         await initWindowChrome();
         expect(window.calls, [
+          if (Platform.isLinux) 'addListener',
           'titleBarStyle=hidden',
           'minimumSize=800x500',
           'center',
@@ -79,6 +84,7 @@ void main() {
           ),
         );
         expect(window.calls, [
+          if (Platform.isLinux) 'addListener',
           'titleBarStyle=hidden',
           'minimumSize=800x500',
           'setSize=1400x900',
@@ -101,6 +107,7 @@ void main() {
         ),
       );
       expect(window.calls, [
+        if (Platform.isLinux) 'addListener',
         'titleBarStyle=hidden',
         'minimumSize=800x500',
         'setSize=1400x900',
@@ -142,6 +149,7 @@ void main() {
         restore: const WindowBounds(width: 1000, height: 700),
       );
       expect(window.calls, [
+        if (Platform.isLinux) 'addListener',
         'titleBarStyle=hidden',
         'minimumSize=800x500',
         'setSize=1000x700',
@@ -158,6 +166,7 @@ void main() {
         restore: const WindowBounds(width: 1000, height: 700),
       );
       expect(window.calls, [
+        if (Platform.isLinux) 'addListener',
         'titleBarStyle=hidden',
         'minimumSize=800x500',
         'setSize=1000x700',
@@ -209,6 +218,32 @@ void main() {
     test('a chrome applied reports no fault', () async {
       await initWindowChrome();
       expect(faults, isEmpty);
+    });
+
+    // The test binding answers a cancelable exit request with "cancel" and
+    // throws on a required one (flutter_test's `exitApplication`). A thrown
+    // request makes the listener remove itself and close the window, so a
+    // listener still installed and no `close` show the request was the
+    // cancelable one and the app kept the window.
+    test(
+      'on Linux a window close is held and becomes a cancelable exit request',
+      () async {
+        await initWindowChrome();
+        expect(window.listenerCount, 1);
+
+        final request = FakeCloseRequest();
+        window.emit(closeRequested(request));
+        await pumpEventQueue();
+        expect(request.cancels, 1, reason: 'the window is held open');
+        expect(window.listenerCount, 1, reason: 'the request did not fail');
+        expect(window.calls, isNot(contains('close')));
+      },
+      skip: !Platform.isLinux,
+    );
+
+    test('the close listener is installed on Linux only', () async {
+      await initWindowChrome();
+      expect(window.listenerCount, Platform.isLinux ? 1 : 0);
     });
   });
 
