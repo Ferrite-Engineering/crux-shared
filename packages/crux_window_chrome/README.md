@@ -14,10 +14,29 @@ native **Alt access-key** mnemonics, then min/maximize/close caption buttons.
 top-of-screen system menu — and web/mobile have no window frame.
 
 There is **no native runner trick**: the Linux/Windows runners install *no* GTK
-header bar (only `gtk_window_set_title`), and `window_manager`'s
-`TitleBarStyle.hidden` removes the OS decorations at runtime. A
-`VirtualWindowFrame` re-adds the drop shadow and drag-to-resize edges a
-frameless window loses.
+header bar (only `gtk_window_set_title`) and no window setup code, and
+`window_manager`'s native API (`window.titleBarStyle = TitleBarStyle.hidden`)
+removes the OS decorations at runtime. A `VirtualWindowFrame` re-adds the drop
+shadow and drag-to-resize edges a frameless window loses.
+
+### The native window library
+
+`window_manager` 0.7 runs on nativeapi: one C++ core library, `cnativeapi`,
+compiled from source by a Dart build hook for every target an app builds,
+driven through FFI. This package reaches it only through
+`lib/src/chrome_window.dart`: `chromeWindow()` finds the application window
+(nativeapi's `WindowManager.getCurrent()`, which also finds a runner window
+that is still hidden, as it is when `initWindowChrome` runs) and keeps the
+first one found; `readDisplayWorkAreas()` reads the displays'
+work areas from `DisplayManager`. Windows and displays are in one logical
+desktop space on every platform, so the restore fits with every scale at 1.
+Every call is guarded: where there is no library or no window, the chrome does
+nothing and never throws.
+
+Tests set `debugChromeWindowOverride` (and `debugDisplayWorkAreasOverride`) to
+a fake `Window` built on a borrowed handle (`test/support/fake_window.dart`),
+so they never reach native code. The workspace root's pubspec skips the
+library on every platform (`hooks.user_defines.cnativeapi.skip_platforms`).
 
 ## Public surface
 
@@ -41,18 +60,27 @@ frameless window loses.
 | `requestUserAttention({kind})` | Portable request-attention primitive: dock bounce / taskbar flash / Wayland urgency, **never** a focus-steal. Call from the CXP inbound hook on an actionable message. Gracefully no-ops where unavailable. |
 | `WindowAttentionRequester` / `NoopWindowAttentionRequester` | The swappable attention backend behind the settable `windowAttentionRequester` global — assign `NoopWindowAttentionRequester` to gate the feature behind a user setting. |
 | `windowForegroundHandoff` / `WindowForegroundHandoff` / `NoopWindowForegroundHandoff` | The directed cross-probe's foreground hand-off: the sending app yields the foreground to the target's process, and the target takes it with the token the sender passed. On macOS this package's plugin answers it; on Windows and Linux the host's runner does. Makes no hand-off where nothing answers. |
-| `bringWindowForward()` | Raises the window (restored if minimised, shown, focused) on Windows and Linux, where `useCustomWindowChrome` holds and `window_manager` runs; a no-op on macOS, web and mobile. For a running instance that a later launch handed files or a link. Never throws. |
+| `bringWindowForward()` | Raises the window (restored if minimised, shown, focused) on Windows and Linux, where `useCustomWindowChrome` holds and the chrome drives the window; a no-op on macOS, web and mobile. For a running instance that a later launch handed files or a link. Never throws. |
 
 All of `init*` / `build*` / `read*` are web-safe: they route through a
 conditional-import facade whose web stub is a no-op passthrough, so neither
-`window_manager` nor `dart:io` reaches a web compilation.
+`window_manager`, nativeapi nor `dart:io` reaches a web compilation.
+
+### Closing the window on Linux
+
+`initWindowChrome` adds a close-request listener to the window on Linux: each
+close (the title-bar close, the desktop's close, Alt+F4) is cancelled and
+becomes one cancelable exit request through `ServicesBinding.exitApplication`,
+so every `AppLifecycleListener` (the unclean-shutdown detector, a product's
+veto) runs before the process ends. A second close while one is answered is
+held but not asked again; if the request fails, the listener removes itself and
+closes the window. A close the system requires cannot be held and goes ahead.
 
 ### Request-attention
 
 `requestUserAttention()` nudges the OS attention affordance without stealing
 focus — a cross-probe must never pull a window in front of the one the user is
-typing in. `window_manager` exposes no
-attention API, so it forwards over a minimal `crux_window_chrome/attention`
+typing in. It forwards over a minimal `crux_window_chrome/attention`
 method channel (method `requestUserAttention`, argument `{'kind': ...}`); the
 native side is:
 
@@ -113,7 +141,7 @@ names it as the macOS `pluginClass`.
 
 `bringWindowForward()` is for a running instance that a later launch handed
 files or a link (`crux_single_instance` on Windows and Linux): it restores a
-minimised window, shows it and focuses it through `window_manager`. It does
+minimised window, shows it and focuses it through the chrome's window. It does
 nothing where `useCustomWindowChrome` is false (macOS, web, mobile), and a
 window system that refuses to raise the window (a Wayland compositor's
 focus-stealing prevention) leaves what was handed over opened in the window as
@@ -186,8 +214,21 @@ a window whose display is gone is centred on the primary display, and the
 size is never below 800 x 500. macOS is untouched: each runner's frame
 autosave keeps the window's place there.
 
-Add `window_manager: ^0.5.0` to the host's `pubspec.yaml`, and make its Linux
-runner install no GTK header bar (mirror WaveCrux's `my_application.cc`).
+Add `window_manager: ^0.7.2` to the host's `pubspec.yaml`, and make its Linux
+runner install no GTK header bar (mirror WaveCrux's `my_application.cc`). In
+the host's own pubspec, skip the native library where the chrome never calls
+it:
+
+```yaml
+hooks:
+  user_defines:
+    cnativeapi:
+      skip_platforms: [android, ios, macos]
+```
+
+Linux builds, `flutter test` and `dart build cli` on Linux then need the GTK,
+X11 and Xi development packages (`libgtk-3-dev libx11-dev libxi-dev` on
+Debian and Ubuntu), which the hook reads through `pkg-config`.
 
 ## Exported on purpose
 

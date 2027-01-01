@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:crux_material/crux_material.dart';
+import 'package:crux_window_chrome/src/chrome_window.dart';
 import 'package:crux_window_chrome/src/widgets/window_caption_buttons.dart';
 import 'package:crux_window_chrome/src/widgets/window_title_bar.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:window_manager/window_manager.dart';
+
+import '../support/fake_window.dart';
 
 void main() {
   group('WindowTitleBar', () {
@@ -198,26 +200,16 @@ void main() {
     });
 
     group('the empty region between menus and buttons', () {
-      late List<MethodCall> calls;
+      late FakeWindow window;
+      late List<String> calls;
 
       setUp(() {
-        calls = <MethodCall>[];
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(const MethodChannel('window_manager'), (
-              call,
-            ) async {
-              calls.add(call);
-              return call.method == 'isMaximized' ? false : null;
-            });
+        window = FakeWindow();
+        calls = window.calls;
+        debugChromeWindowOverride = () => window;
       });
 
-      tearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(
-              const MethodChannel('window_manager'),
-              null,
-            );
-      });
+      tearDown(() => debugChromeWindowOverride = null);
 
       testWidgets('is one DragToMoveArea spanning menus to buttons', (
         tester,
@@ -264,7 +256,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(calls.map((c) => c.method), contains('startDragging'));
+        expect(calls, contains('startDragging'));
       });
 
       testWidgets('drags the window from right after the menu titles', (
@@ -285,7 +277,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(calls.map((c) => c.method), contains('startDragging'));
+        expect(calls, contains('startDragging'));
       });
 
       testWidgets('drags the window from the logo', (tester) async {
@@ -300,7 +292,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(calls.map((c) => c.method), contains('startDragging'));
+        expect(calls, contains('startDragging'));
       });
     });
 

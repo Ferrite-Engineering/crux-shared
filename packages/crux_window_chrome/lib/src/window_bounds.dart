@@ -135,11 +135,13 @@ class WindowBounds {
   /// **Coordinates.** Each work area is in its own display's logical pixels,
   /// which [DisplayWorkArea.scaleFactor] turns into the physical pixels all
   /// displays share; [windowScale] does the same for this window's
-  /// coordinates. That is how Windows reports both: each display in its own
-  /// scale, and the window in the scale of the display it currently sits on.
-  /// Where the desktop is already one logical space (GTK on Linux), every
-  /// scale is 1. The fitted size stays in the target display's logical
-  /// pixels, which is the size the window keeps once it has moved there.
+  /// coordinates. Where the desktop is one logical space, every scale is 1,
+  /// which is how `initWindowChrome` calls it on every platform: the native
+  /// window library it runs on reports windows and displays in one logical
+  /// desktop space on Windows, Linux and macOS alike. The scales remain for
+  /// a caller whose platform reports each display in its own scale. The
+  /// fitted size stays in the target display's logical pixels, which is the
+  /// size the window keeps once it has moved there.
   ///
   /// [maximized] is kept. The rectangle is still fitted, so a maximized
   /// window maximizes on the display it was saved on and un-maximizes on

@@ -118,11 +118,11 @@ void main() {
     );
 
     test(
-      'readCurrentWindowBounds returns null without a live window channel',
+      'readCurrentWindowBounds returns null with no native window library',
       () async {
-        // No window_manager platform handler is registered under flutter_test,
-        // so the underlying method-channel call fails; the facade swallows it
-        // and returns null so the quit-time capture simply skips this session.
+        // A test process loads no native window library, so the window
+        // lookup fails; the facade swallows it and returns null so the
+        // quit-time capture simply skips this session.
         TestWidgetsFlutterBinding.ensureInitialized();
         expect(await readCurrentWindowBounds(), isNull);
       },

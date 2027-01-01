@@ -1,9 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:async';
-
 import 'package:crux_material/crux_material.dart';
+import 'package:crux_window_chrome/src/chrome_window.dart';
 import 'package:window_manager/window_manager.dart';
 
 /// The minimize / maximize-restore / close buttons drawn at the right edge of
@@ -12,13 +11,13 @@ import 'package:window_manager/window_manager.dart';
 ///
 /// Uses `window_manager`'s themed [WindowCaptionButton]s (which already match
 /// the Windows caption-button hover/press feedback and pick light/dark glyphs
-/// from [Brightness]) and tracks the maximized state via [WindowListener] so
-/// the middle button swaps between the maximize and restore glyphs as the user
-/// maximizes / restores by any means (button, double-click, OS shortcut).
+/// from [Brightness]) and follows the window's maximized and restored events
+/// so the middle button swaps between the maximize and restore glyphs as the
+/// user maximizes / restores by any means (button, double-click, OS shortcut).
 ///
-/// All `window_manager` calls are guarded so the widget builds without a live
-/// platform channel (widget tests, unsupported hosts): the listener simply
-/// never fires and the button actions are no-ops there.
+/// Every window call is guarded so the widget builds with no window to drive
+/// (widget tests, unsupported hosts): the glyph then stays at maximize and
+/// the button actions do nothing.
 class WindowCaptionButtons extends StatefulWidget {
   /// Creates the min/maximize/close caption buttons.
   const WindowCaptionButtons({super.key});
@@ -36,38 +35,68 @@ class WindowCaptionButtons extends StatefulWidget {
   State<WindowCaptionButtons> createState() => _WindowCaptionButtonsState();
 }
 
-class _WindowCaptionButtonsState extends State<WindowCaptionButtons>
-    with WindowListener {
+class _WindowCaptionButtonsState extends State<WindowCaptionButtons> {
   bool _isMaximized = false;
+  Window? _window;
+  ListenerId? _listener;
 
   @override
   void initState() {
     super.initState();
-    windowManager.addListener(this);
-    unawaited(_syncMaximized());
-  }
-
-  @override
-  void dispose() {
-    windowManager.removeListener(this);
-    super.dispose();
-  }
-
-  Future<void> _syncMaximized() async {
+    final window = _window = chromeWindow();
+    if (window == null) return;
     try {
-      final maximized = await windowManager.isMaximized();
-      if (mounted) setState(() => _isMaximized = maximized);
+      _listener = window.addListener(_onWindowEvent);
+      _isMaximized = window.isMaximized;
     } on Object {
-      // No window_manager platform channel available (tests / unsupported
-      // host): keep the default (restore-glyph-hidden) state.
+      // A window system that refuses: keep the maximize glyph.
     }
   }
 
   @override
-  void onWindowMaximize() => unawaited(_syncMaximized());
+  void dispose() {
+    final listener = _listener;
+    if (listener != null) {
+      try {
+        _window?.removeListener(listener);
+      } on Object {
+        // The window is already gone.
+      }
+    }
+    super.dispose();
+  }
 
-  @override
-  void onWindowUnmaximize() => unawaited(_syncMaximized());
+  void _onWindowEvent(WindowEvent event) {
+    switch (event) {
+      case WindowMaximizedEvent() || WindowRestoredEvent():
+        _syncMaximized();
+      default:
+        break;
+    }
+  }
+
+  void _syncMaximized() {
+    try {
+      final maximized = _window?.isMaximized ?? false;
+      if (mounted && maximized != _isMaximized) {
+        setState(() => _isMaximized = maximized);
+      }
+    } on Object {
+      // Keep the current glyph.
+    }
+  }
+
+  /// Runs [action] on the window, if there is one; never throws into the
+  /// gesture.
+  void _act(void Function(Window window) action) {
+    final window = _window;
+    if (window == null) return;
+    try {
+      action(window);
+    } on Object {
+      // A window system that refuses the action leaves the window as it is.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,24 +107,26 @@ class _WindowCaptionButtonsState extends State<WindowCaptionButtons>
         _fixedWidth(
           WindowCaptionButton.minimize(
             brightness: brightness,
-            onPressed: () => unawaited(windowManager.minimize()),
+            onPressed: () => _act((w) => w.minimize()),
           ),
         ),
         _fixedWidth(
           _isMaximized
               ? WindowCaptionButton.unmaximize(
                   brightness: brightness,
-                  onPressed: () => unawaited(windowManager.unmaximize()),
+                  onPressed: () => _act((w) => w.unmaximize()),
                 )
               : WindowCaptionButton.maximize(
                   brightness: brightness,
-                  onPressed: () => unawaited(windowManager.maximize()),
+                  onPressed: () => _act((w) => w.maximize()),
                 ),
         ),
         _fixedWidth(
           WindowCaptionButton.close(
             brightness: brightness,
-            onPressed: () => unawaited(windowManager.close()),
+            // A close request: on Linux the chrome's close listener turns it
+            // into the app's exit request, as the desktop's own close is.
+            onPressed: () => _act((w) => w.close()),
           ),
         ),
       ],

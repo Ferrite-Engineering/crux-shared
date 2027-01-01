@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 
 import 'package:crux_material/crux_material.dart';
+import 'package:crux_window_chrome/src/chrome_window.dart';
 import 'package:crux_window_chrome/src/widgets/window_caption_buttons.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -58,6 +59,9 @@ class WindowTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // The window the drag regions move: the chrome's own, so a drag never
+    // moves another window of the process that happens to be active.
+    final window = chromeWindow();
     return ColoredBox(
       color: colorScheme.surface,
       child: SizedBox(
@@ -74,6 +78,7 @@ class WindowTitleBar extends StatelessWidget {
               children: [
                 // App logo, far left. Draggable + double-click-to-maximize.
                 DragToMoveArea(
+                  window: window,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: logoPadding,
@@ -111,8 +116,11 @@ class WindowTitleBar extends StatelessWidget {
                 // and the caption buttons are always flush right. It is a
                 // drag region right up to the buttons; collapsing it to zero
                 // is what makes the menus start scrolling.
-                const Expanded(
-                  child: DragToMoveArea(child: SizedBox.expand()),
+                Expanded(
+                  child: DragToMoveArea(
+                    window: window,
+                    child: const SizedBox.expand(),
+                  ),
                 ),
                 const WindowCaptionButtons(),
               ],

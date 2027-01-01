@@ -6,8 +6,11 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_window_chrome/crux_window_chrome.dart';
-import 'package:flutter/services.dart';
+import 'package:crux_window_chrome/src/chrome_window.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nativeapi/nativeapi.dart' as native;
+
+import 'support/fake_window.dart';
 
 /// A window whose geometry the test sets, read the way the persister reads
 /// the real one.
@@ -24,17 +27,55 @@ class _FakeWindow {
   }
 }
 
-/// Sends a `window_manager` event the way its native side does.
+/// The native window the persister listens to.
+late FakeWindow _native;
+
+/// The window events nativeapi sends, by the names the tests use.
+final Map<String, native.WindowEvent> _events = {
+  'resized': const native.WindowResizedEvent(
+    windowId: 1,
+    newSize: native.Size(width: 1500, height: 950),
+  ),
+  'moved': const native.WindowMovedEvent(
+    windowId: 1,
+    newPosition: native.Point(x: 10, y: 20),
+  ),
+  'maximized': const native.WindowMaximizedEvent(windowId: 1),
+  'restored': const native.WindowRestoredEvent(windowId: 1),
+  'focused': const native.WindowFocusedEvent(windowId: 1),
+  'blurred': const native.WindowBlurredEvent(windowId: 1),
+  'minimized': const native.WindowMinimizedEvent(windowId: 1),
+};
+
+/// Sends a window event the way nativeapi's native side does.
 Future<void> _windowEvent(WidgetTester tester, String eventName) async {
-  const codec = StandardMethodCodec();
-  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-    'window_manager',
-    codec.encodeMethodCall(MethodCall('onEvent', {'eventName': eventName})),
-    (_) {},
-  );
+  _native.emit(_events[eventName]!);
 }
 
 void main() {
+  setUp(() {
+    _native = FakeWindow();
+    debugChromeWindowOverride = () => _native;
+  });
+  tearDown(() => debugChromeWindowOverride = null);
+
+  group('changesSavedGeometry', () {
+    // From nativeapi's event contract: a move, a resize, a maximize and a
+    // restore (un-maximize or un-minimize) change the saved geometry;
+    // focus, blur and minimize do not (a minimized window keeps the bounds
+    // it is restored to).
+    for (final name in ['resized', 'moved', 'maximized', 'restored']) {
+      test('$name changes it', () {
+        expect(changesSavedGeometry(_events[name]!), isTrue);
+      });
+    }
+    for (final name in ['focused', 'blurred', 'minimized']) {
+      test('$name does not', () {
+        expect(changesSavedGeometry(_events[name]!), isFalse);
+      });
+    }
+  });
+
   group('WindowGeometryRecorder', () {
     testWidgets('a burst of events inside the debounce writes once, after '
         'the window has been still for the debounce', (tester) async {
@@ -208,7 +249,7 @@ void main() {
         ),
       );
 
-      for (final event in ['resize', 'resized', 'move', 'moved', 'maximize']) {
+      for (final event in ['resized', 'moved', 'resized', 'maximized']) {
         await _windowEvent(tester, event);
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -217,10 +258,44 @@ void main() {
       expect(writes, [window.bounds]);
 
       window.bounds = const WindowBounds(width: 1400, height: 900);
-      await _windowEvent(tester, 'unmaximize');
+      await _windowEvent(tester, 'restored');
       await tester.pump(kWindowGeometryDebounce);
       expect(writes, hasLength(2));
       expect(writes.last, const WindowBounds(width: 1400, height: 900));
+    });
+
+    testWidgets('focus, blur and minimize write nothing', (tester) async {
+      final window = _FakeWindow();
+      final writes = <WindowBounds>[];
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          readBounds: window.read,
+          onChanged: (b) async => writes.add(b),
+          child: const SizedBox.shrink(),
+        ),
+      );
+      for (final event in ['focused', 'blurred', 'minimized']) {
+        await _windowEvent(tester, event);
+      }
+      await tester.pump(kWindowGeometryDebounce * 2);
+      expect(writes, isEmpty);
+    });
+
+    testWidgets('with no window to listen to it still saves on close', (
+      tester,
+    ) async {
+      debugChromeWindowOverride = () => null;
+      final window = _FakeWindow();
+      final writes = <WindowBounds>[];
+      await tester.pumpWidget(
+        buildWindowGeometryPersister(
+          readBounds: window.read,
+          onChanged: (b) async => writes.add(b),
+          child: const SizedBox.shrink(),
+        ),
+      );
+      await saveWindowGeometryBeforeQuit();
+      expect(writes, [window.bounds]);
     });
 
     testWidgets('an exit request (a window close on Windows and Linux) writes '
@@ -240,7 +315,7 @@ void main() {
 
       // A resize less than the debounce before the close.
       window.bounds = const WindowBounds(width: 1500, height: 950);
-      await _windowEvent(tester, 'resize');
+      await _windowEvent(tester, 'resized');
       await tester.pump(const Duration(milliseconds: 10));
 
       final response = await tester.binding.handleRequestAppExit();
@@ -284,8 +359,10 @@ void main() {
           child: const SizedBox.shrink(),
         ),
       );
-      await _windowEvent(tester, 'resize');
+      await _windowEvent(tester, 'resized');
+      expect(_native.listenerCount, 1);
       await tester.pumpWidget(const SizedBox.shrink());
+      expect(_native.listenerCount, 0, reason: 'the listener is removed');
       await tester.pump(kWindowGeometryDebounce * 2);
       expect(writes, isEmpty);
       expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit);
@@ -311,7 +388,7 @@ void main() {
 
       // A resize less than the debounce before Ctrl+Q.
       window.bounds = const WindowBounds(width: 1100, height: 700);
-      await _windowEvent(tester, 'resize');
+      await _windowEvent(tester, 'resized');
       await tester.pump(const Duration(milliseconds: 10));
 
       await saveWindowGeometryBeforeQuit();

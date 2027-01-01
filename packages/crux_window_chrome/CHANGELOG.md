@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- **window_manager 0.7, on its native API.** window_manager 0.6 rebuilt the
+  plugin on nativeapi (one C++ core, `cnativeapi`, compiled by a build hook
+  and driven through FFI) and moved the 0.5 API to a deprecated
+  `legacy.dart`. The chrome now calls the native `Window` API directly, and
+  reads the displays from nativeapi's `DisplayManager`: `screen_retriever` is
+  no longer a dependency, `nativeapi ^0.6.4` is. The public API is unchanged.
+  - Windows and displays are in one logical desktop space on every platform,
+    so the restore fits with every scale at 1 (0.5 compared in physical
+    pixels on Windows). A geometry saved by 0.5 on a secondary display at a
+    different scale can come back shifted, still wholly on a display.
+  - The window is found once (nativeapi's `getCurrent()`, which finds the
+    runner's still-hidden window) and kept, so a native dialog that becomes
+    the active window never becomes the chrome's target.
+  - The Linux close routing is a close-request listener: each close is
+    cancelled and becomes one cancelable exit request, as before.
+  - Tests drive a fake `Window` through `debugChromeWindowOverride`; the
+    workspace skips the native library on every platform.
+  - A host app skips the library where the chrome never calls it
+    (`hooks.user_defines.cnativeapi.skip_platforms: [android, ios, macos]`);
+    Linux builds, tests and CLI builds need the GTK, X11 and Xi development
+    packages.
+  - When `initWindowChrome` finds no window (the native window library did
+    not load) or the window system refuses the chrome, it says so on stderr
+    (`reportWindowChromeFault`) instead of leaving the system frame under the
+    drawn title bar without a word.
+
 - **The macOS request-attention handler is this package's plugin too.**
   `CruxWindowChromePlugin` answers `crux_window_chrome/attention`
   (`requestUserAttention({kind})`, `informational` or `critical`) beside the

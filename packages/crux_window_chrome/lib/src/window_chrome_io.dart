@@ -6,12 +6,12 @@ import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:crux_material/crux_material.dart';
+import 'package:crux_window_chrome/src/chrome_window.dart';
 import 'package:crux_window_chrome/src/exit_on_termination_signal.dart';
 import 'package:crux_window_chrome/src/exit_on_window_close.dart';
 import 'package:crux_window_chrome/src/widgets/window_title_bar.dart';
 import 'package:crux_window_chrome/src/window_bounds.dart';
 import 'package:crux_window_chrome/src/window_geometry_recorder.dart';
-import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 
 export 'package:crux_window_chrome/src/exit_on_termination_signal.dart'
@@ -42,81 +42,39 @@ export 'package:crux_window_chrome/src/exit_on_termination_signal.dart'
 /// On Linux, a window close and a SIGTERM or SIGHUP both become the app's
 /// exit request ([routeWindowCloseThroughExitRequest],
 /// [routeTerminationSignalsThroughExitRequest]).
+///
+/// The window is the runner's own, found while it is still hidden (the
+/// runner shows it after the first frame). When no window can be found, or
+/// the window system refuses a call, the window keeps the runner's own frame
+/// and size for this launch, the reason goes to stderr
+/// ([reportWindowChromeFault]), and the call never throws.
 Future<void> initWindowChrome({WindowBounds? restore}) async {
-  await windowManager.ensureInitialized();
   if (Platform.isLinux) {
-    await routeWindowCloseThroughExitRequest();
     routeTerminationSignalsThroughExitRequest();
   }
-  final bounds = restore == null ? null : await _fitToDisplays(restore);
-  final windowOptions = WindowOptions(
-    titleBarStyle: TitleBarStyle.hidden,
-    // Keep the same minimum the native runners requested (800x500) so the
-    // chrome never collapses.
-    minimumSize: const Size(800, 500),
-    // Size before show to avoid a default-then-resize flash. Position can't be
-    // set via WindowOptions, so it is applied via setBounds in the callback.
-    size: bounds == null ? null : Size(bounds.width, bounds.height),
-    center: bounds == null || !bounds.hasPosition,
-  );
-  unawaited(
-    windowManager.waitUntilReadyToShow(windowOptions, () async {
-      if (bounds != null) {
-        // Placed first even when maximized, so the window maximizes on the
-        // display it was saved on and un-maximizes on screen.
-        if (bounds.hasPosition) {
-          await windowManager.setBounds(
-            Rect.fromLTWH(
-              bounds.left!,
-              bounds.top!,
-              bounds.width,
-              bounds.height,
-            ),
-          );
-        }
-        if (bounds.maximized) await windowManager.maximize();
-      }
-      await windowManager.show();
-      await windowManager.focus();
-    }),
-  );
-}
-
-/// [restore] fitted to the connected displays' work areas, in the
-/// coordinates `window_manager` takes.
-///
-/// Windows reports each display's work area in that display's own scale and
-/// takes window coordinates in the scale of the display the window is on, so
-/// both are compared in physical pixels. GTK on Linux reports and takes
-/// everything in one logical desktop space, so every scale there is 1.
-Future<WindowBounds?> _fitToDisplays(WindowBounds restore) async {
-  final List<DisplayWorkArea> areas;
-  try {
-    final perDisplayScale = Platform.isWindows;
-    final primary = await screenRetriever.getPrimaryDisplay();
-    final displays = await screenRetriever.getAllDisplays();
-    areas = [
-      for (final display in displays)
-        if (display.visiblePosition case final origin?)
-          if (display.visibleSize case final size?)
-            DisplayWorkArea(
-              left: origin.dx,
-              top: origin.dy,
-              width: size.width,
-              height: size.height,
-              scaleFactor: perDisplayScale
-                  ? (display.scaleFactor?.toDouble() ?? 1)
-                  : 1,
-              primary: display.id == primary.id,
-            ),
-    ];
-  } on Object {
-    return restore.sanitizedForRestore();
+  final window = chromeWindow();
+  if (window == null) {
+    final error = chromeWindowLookupError;
+    reportWindowChromeFault(
+      'crux_window_chrome: no application window to draw the title bar on'
+      '${error == null ? '' : ' (the native window library failed: $error)'}'
+      '; the window keeps its system frame for this launch.',
+    );
+    return;
   }
-  return restore.fittedToDisplays(
-    areas,
-    windowScale: Platform.isWindows ? windowManager.getDevicePixelRatio() : 1,
-  );
+  if (Platform.isLinux) {
+    routeWindowCloseThroughExitRequest(window: window);
+  }
+  final bounds = restore == null ? null : fitToDisplays(restore);
+  try {
+    applyWindowChrome(window, bounds);
+  } on Object catch (error) {
+    // A window system that refuses leaves the runner's frame in place.
+    reportWindowChromeFault(
+      'crux_window_chrome: the window system refused the window chrome '
+      '($error); the window keeps its system frame for this launch.',
+    );
+  }
 }
 
 /// Reads the current OS window geometry (position, size, maximized) for
@@ -127,9 +85,11 @@ Future<WindowBounds?> _fitToDisplays(WindowBounds restore) async {
 /// the maximized (full-work-area) rect; the restorer re-maximizes and ignores
 /// the rect, so an un-maximize after restore uses the OS default restore size.
 Future<WindowBounds?> readCurrentWindowBounds() async {
+  final window = chromeWindow();
+  if (window == null) return null;
   try {
-    final maximized = await windowManager.isMaximized();
-    final rect = await windowManager.getBounds();
+    final maximized = window.isMaximized;
+    final rect = window.bounds.toRect();
     return WindowBounds(
       left: rect.left,
       top: rect.top,
@@ -229,8 +189,7 @@ class _WindowGeometryPersister extends StatefulWidget {
       _WindowGeometryPersisterState();
 }
 
-class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
-    with WindowListener {
+class _WindowGeometryPersisterState extends State<_WindowGeometryPersister> {
   late final WindowGeometryRecorder _recorder = WindowGeometryRecorder(
     // Through `widget`, so a rebuilt persister writes with the newest callback.
     read: () => widget.readBounds(),
@@ -238,11 +197,19 @@ class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
     debounce: widget.debounce,
   );
   late final AppLifecycleListener _lifecycle;
+  Window? _window;
+  ListenerId? _listener;
 
   @override
   void initState() {
     super.initState();
-    windowManager.addListener(this);
+    final window = _window = chromeWindow();
+    try {
+      _listener = window?.addListener(_onWindowEvent);
+    } on Object {
+      // No events from a window system that refuses: geometry is still
+      // saved on close and before Quit.
+    }
     _lifecycle = AppLifecycleListener(onExitRequested: _onExitRequested);
     _mountedPersisters.add(this);
   }
@@ -252,8 +219,19 @@ class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
     _mountedPersisters.remove(this);
     _recorder.dispose();
     _lifecycle.dispose();
-    windowManager.removeListener(this);
+    final listener = _listener;
+    if (listener != null) {
+      try {
+        _window?.removeListener(listener);
+      } on Object {
+        // The window is already gone.
+      }
+    }
     super.dispose();
+  }
+
+  void _onWindowEvent(WindowEvent event) {
+    if (changesSavedGeometry(event)) _recorder.schedule();
   }
 
   Future<AppExitResponse> _onExitRequested() async {
@@ -275,29 +253,15 @@ class _WindowGeometryPersisterState extends State<_WindowGeometryPersister>
     }
   }
 
-  // Both the continuous (`onWindowResize`) and completed (`onWindowResized`)
-  // variants are observed because platforms differ in which they emit; the
-  // debounce collapses a burst into one save either way.
-  @override
-  void onWindowResize() => _recorder.schedule();
-  @override
-  void onWindowResized() => _recorder.schedule();
-  @override
-  void onWindowMove() => _recorder.schedule();
-  @override
-  void onWindowMoved() => _recorder.schedule();
-  @override
-  void onWindowMaximize() => _recorder.schedule();
-  @override
-  void onWindowUnmaximize() => _recorder.schedule();
-
   @override
   Widget build(BuildContext context) => widget.child;
 }
 
 /// Wraps the whole app in a [VirtualWindowFrame] so the frameless window keeps
-/// a drop shadow and drag-to-resize edges.
-Widget buildWindowFrame(Widget child) => VirtualWindowFrame(child: child);
+/// a drop shadow and drag-to-resize edges. The frame acts on the chrome's
+/// window; with none found it follows the current window itself.
+Widget buildWindowFrame(Widget child) =>
+    VirtualWindowFrame(window: chromeWindow(), child: child);
 
 /// Builds the VS Code-style custom title bar hosting [menuBar] inline with the
 /// app [logo] and the min/maximize/close caption buttons.

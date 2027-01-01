@@ -162,7 +162,7 @@ void main() {
     test('fits the window that opened 2894 px wide on a 2880 px work area '
         'at 175%', () {
       // The physical geometry seen on Windows, (-29, 85) to (2865, 1582),
-      // as window_manager reports it: logical pixels at the window's 1.75.
+      // as window_manager 0.5 reported it, logical at the window's 1.75.
       const scale = 1.75;
       const saved = WindowBounds(
         left: -29 / scale,
@@ -170,7 +170,7 @@ void main() {
         width: 2894 / scale,
         height: 1497 / scale,
       );
-      // 2880 x 1800 display, 84 px taskbar, as screen_retriever reports it.
+      // 2880 x 1800 display, 84 px taskbar, as screen_retriever 0.2 had it.
       const area = DisplayWorkArea(
         left: 0,
         top: 0,

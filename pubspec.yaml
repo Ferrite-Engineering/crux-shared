@@ -61,6 +61,17 @@ workspace:
 dev_dependencies:
   melos: ^8.6.0
 
+# window_manager runs on nativeapi, whose C++ core (cnativeapi) a build hook
+# compiles for every target `flutter test` and `dart build` run, the host
+# included. No app is built in this workspace and crux_window_chrome's tests
+# drive a fake window, so the library is never needed here: skipping it keeps
+# the Linux CI free of the GTK, X11 and Xi development packages the hook
+# wants. Each product app's own pubspec decides where it builds the library.
+hooks:
+  user_defines:
+    cnativeapi:
+      skip_platforms: [android, ios, linux, macos, windows]
+
 melos:
   name: crux_shared
 

@@ -10,9 +10,11 @@
 /// keeps its native title bar + top-of-screen system menu; web and mobile have
 /// no window frame.
 ///
-/// The mechanism is entirely runtime `window_manager` (`TitleBarStyle.hidden`
-/// removes the OS decorations) plus Flutter-drawn widgets — the native runners
-/// install **no** GTK header bar. This package owns the reusable half:
+/// The mechanism is entirely runtime `window_manager` 0.7 on its native API
+/// (`window.titleBarStyle = TitleBarStyle.hidden` removes the OS
+/// decorations) plus Flutter-drawn widgets — the native runners install
+/// **no** GTK header bar and no window_manager setup. This package owns the
+/// reusable half:
 ///
 /// - `useCustomWindowChrome` / `windowChromeLeftResizeEdge` — the platform
 ///   predicate every host branches on, and the left resize-edge inset.
