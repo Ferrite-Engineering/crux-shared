@@ -216,13 +216,13 @@ jobs:
       #
       # The floor is the count measured on this runner less 0.5%. Last
       # re-measured in run 53105466529: 7970 ran, with 13 skipped, all but
-      # one of them the twelve real-Yosys tests (in crux_yosys, eight in
-      # yosys_runner_real_yosys_test.dart and one each in
-      # yosys_slang_live_test.dart and yosys_keep_json_test.dart; the two live
-      # re-elaborations in crux_flow's elaboration_live_test.dart), which
-      # skipped because this job installed no Yosys. It installs the OSS CAD
-      # Suite now, so those twelve run here (7982) and the floor, 7930, is
-      # 7970 less 0.5%.
+      # one of them real-Yosys tests, which skipped because this job installed
+      # no Yosys. It installs the OSS CAD Suite now, so the real-Yosys tests,
+      # thirteen since a second slang test landed, run here (in crux_yosys,
+      # eight in yosys_runner_real_yosys_test.dart, two in
+      # yosys_slang_live_test.dart and one in yosys_keep_json_test.dart; the
+      # two live re-elaborations in crux_flow's elaboration_live_test.dart),
+      # and the floor, 7930, is 7970 less 0.5%.
       #
       # The ceiling is the one test that is meant to skip here: crux_license's
       # "FeatureGate.isAvailable returns true for every input in a beta

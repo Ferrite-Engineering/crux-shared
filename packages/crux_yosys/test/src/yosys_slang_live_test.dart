@@ -21,7 +21,8 @@ void main() {
     if (temp.existsSync()) temp.deleteSync(recursive: true);
   });
 
-  // One test, so a machine without yosys-slang adds one skip, not several.
+  // Each test probes for read_slang and skips on its own, so a machine
+  // without yosys-slang adds two skips.
   test(
     'a real yosys-slang reads a multi-file design through the command file',
     () async {
