@@ -4,8 +4,8 @@
 
 # Regenerates the MCP definition snapshots of the suite's servers, which
 # packages/crux_mcp/test/suite/suite_budget_test.dart holds to their ceilings:
-# 2,000 characters a tool, 4,000 a server with its instructions, and 16,000
-# for every server together.
+# 2,000 characters a tool, 4,000 a server with its instructions (NetCrux
+# 5,500), and 16,000 for every server together.
 #
 #   tool/mcp-suite-snapshot.sh [--out DIR] [--args NAME "ARGS"]...
 #                              [--redact NAME WORD]... NAME=BINARY...

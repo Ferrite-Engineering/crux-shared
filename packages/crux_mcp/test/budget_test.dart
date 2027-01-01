@@ -73,6 +73,45 @@ void main() {
     );
   });
 
+  test('NetCrux alone has 5,500 a server; the default stays 4,000', () {
+    expect(kMcpServerDefinitionCeiling, 4000);
+    expect(kNetCruxMcpServerDefinitionCeiling, 5500);
+
+    final a = _tool('a', 1800);
+    final b = _tool('b', 1800);
+    final rest =
+        5500 -
+        a.definitionLength -
+        b.definitionLength -
+        fixtureInstructions.length;
+    final atNetCrux = fixtureServer(
+      root: '.',
+      tools: <McpTool>[a, b, _tool('c', rest - _length('c', 0))],
+    );
+    expect(mcpServerDefinitionLength(atNetCrux), 5500);
+    expectDefinitionBudget(
+      atNetCrux,
+      perServer: kNetCruxMcpServerDefinitionCeiling,
+    );
+    expect(
+      () => expectDefinitionBudget(atNetCrux),
+      throwsA(isA<McpBudgetExceeded>()),
+    );
+
+    final past = fixtureServer(
+      root: '.',
+      tools: <McpTool>[a, b, _tool('c', rest + 1 - _length('c', 0))],
+    );
+    const tail = 'characters with its instructions, past 5500';
+    expect(
+      mcpDefinitionBudgetProblems(
+        past,
+        perServer: kNetCruxMcpServerDefinitionCeiling,
+      ),
+      <String>['server `fixture` takes 5501 $tail'],
+    );
+  });
+
   test('the fixture server is within the shipped ceilings', () {
     expectDefinitionBudget(fixtureServer(root: '.'));
   });

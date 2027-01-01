@@ -12,6 +12,12 @@ import 'package:path/path.dart' as p;
 /// the set an agent host carries when every server is registered.
 const int kMcpSuiteDefinitionCeiling = 16000;
 
+/// The servers whose own ceiling replaces [kMcpServerDefinitionCeiling], by
+/// server name.
+const Map<String, int> kMcpSuiteServerCeilings = <String, int>{
+  'netcrux': kNetCruxMcpServerDefinitionCeiling,
+};
+
 /// What one server sends an agent host before any tool runs, as
 /// `snapshot_main.dart` captured it from the server's binary.
 class SuiteSnapshot {
@@ -90,12 +96,14 @@ class SuiteSnapshot {
 }
 
 /// The ways [snapshots] pass their ceilings: [perTool] characters for any one
-/// tool, [perServer] for one server with its instructions, [suite] for every
-/// server together. Empty when they keep them.
+/// tool, [perServer] for one server with its instructions (or the server's
+/// own ceiling in [serverCeilings]), [suite] for every server together.
+/// Empty when they keep them.
 List<String> suiteBudgetProblems(
   List<SuiteSnapshot> snapshots, {
   int perTool = kMcpToolDefinitionCeiling,
   int perServer = kMcpServerDefinitionCeiling,
+  Map<String, int> serverCeilings = kMcpSuiteServerCeilings,
   int suite = kMcpSuiteDefinitionCeiling,
 }) {
   final problems = <String>[];
@@ -110,10 +118,11 @@ List<String> suiteBudgetProblems(
         );
       }
     }
-    if (snapshot.length > perServer) {
+    final ceiling = serverCeilings[snapshot.server] ?? perServer;
+    if (snapshot.length > ceiling) {
       problems.add(
         '${snapshot.server} takes ${snapshot.length} characters with its '
-        'instructions, past $perServer',
+        'instructions, past $ceiling',
       );
     }
     total += snapshot.length;

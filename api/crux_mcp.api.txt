@@ -294,6 +294,7 @@ get kMcpToolCallOutcomes -> Set<String>
 get kMcpToolDefinitionCeiling -> int
 get kMcpWithheldCode -> String
 get kNetCruxLinkPrefix -> String
+get kNetCruxMcpServerDefinitionCeiling -> int
 get kWaveCruxLinkPrefix -> String
 mcpDefinitionBudgetProblems(McpServer server, {int perServer, int perTool}) -> List<String>
 mcpDocumentOutcome(String text) -> McpOutcome?

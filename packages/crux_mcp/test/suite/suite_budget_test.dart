@@ -116,6 +116,21 @@ void main() {
         <String>['s takes 4001 characters with its instructions, past 4000'],
       );
 
+      expect(
+        suiteBudgetProblems(<SuiteSnapshot>[
+          SuiteSnapshot('netcrux', 'i' * 3500, <Map<String, Object?>>[atTool]),
+        ]),
+        isEmpty,
+      );
+      expect(
+        suiteBudgetProblems(<SuiteSnapshot>[
+          SuiteSnapshot('netcrux', 'i' * 3501, <Map<String, Object?>>[atTool]),
+        ]),
+        <String>[
+          'netcrux takes 5501 characters with its instructions, past 5500',
+        ],
+      );
+
       final four = List<SuiteSnapshot>.filled(4, fullServer);
       expect(suiteBudgetProblems(four), isEmpty);
       expect(
@@ -157,7 +172,7 @@ void main() {
       }
     });
 
-    test('2,000 a tool, 4,000 a server, 16,000 together', () {
+    test('2,000 a tool, 4,000 a server (NetCrux 5,500), 16,000 together', () {
       expect(
         suiteBudgetProblems(snapshots),
         isEmpty,
