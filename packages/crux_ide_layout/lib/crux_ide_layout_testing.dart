@@ -8,7 +8,7 @@
 /// `find.text(label)` and `find.widgetWithText(..., label)` find nothing.
 /// [findCruxButton], [findCruxChip], [findCruxIconButton] and
 /// [findCruxIconButtonWithIcon] match the control by the label, name or glyph
-/// it was built with:
+/// it was built with, and [findCruxButtonWithVariant] by its variant:
 ///
 /// ```dart
 /// import 'package:crux_ide_layout/crux_ide_layout_testing.dart';
@@ -26,6 +26,7 @@ library;
 import 'package:crux_ide_layout/src/testing/crux_control_finders.dart'
     show
         findCruxButton,
+        findCruxButtonWithVariant,
         findCruxChip,
         findCruxIconButton,
         findCruxIconButtonWithIcon;

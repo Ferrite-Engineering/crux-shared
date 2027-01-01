@@ -6,6 +6,8 @@ increments that built it. Changes from here on get their own entries.
 
 ## Unreleased
 
+- **New test finder `findCruxButtonWithVariant(variant)`** in `crux_ide_layout_testing.dart`: every `CruxButton` drawn as that variant, for a test that means a dialog's primary button whatever its label says.
+
 - **New: `CruxLabelledRadio<T>`**, one labelled choice of a `RadioGroup<T>` where Material's `RadioListTile` was: a `CruxRadio` with a title and an optional subtitle after it, the whole row choosing the value on a click (choosing the value already chosen does nothing), the radio the only Tab stop with the group's arrow keys, one radio node named by the title then the subtitle, and `enabled: false` greying the text and skipping the radio. Off a desktop theme the radio sits in its 48 px target and the text lines up with its middle. It replaces the labelled radios the products each wrote.
 
 - `CruxListRow` and `CruxChip` take the touch layout under a theme without `CruxDesktopTokens` (phone and tablet), as `CruxButton`, `CruxIconButton`, `CruxTextField` and `CruxCheckbox` do: a row is 48 px for one line (`kCruxListRowTouchHeight`) and 64 px with a subtitle (`kCruxListRowTouchTwoLineHeight`), the whole height its tap target; a chip's face is 32 px (`kCruxChipTouchHeight`), an interactive chip lays out in a 48 px target, and a tag's delete button takes a 32 px square hit area around its 16 px face. Desktop sizes are unchanged.

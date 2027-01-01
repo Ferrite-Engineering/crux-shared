@@ -3,7 +3,8 @@
 
 import 'dart:async';
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_projects/crux_projects.dart';
 import 'package:crux_projects_ui/crux_projects_ui.dart';
@@ -153,11 +154,6 @@ ProviderContainer _container(
   );
 }
 
-/// A [CruxButton] by its label: one with a glyph draws glyph and label as
-/// one run, which `find.text` does not match.
-Finder _cruxButton(String label) =>
-    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
-
 void main() {
   late _FakeRegistry registry;
 
@@ -261,11 +257,11 @@ void main() {
     await tester.pumpWidget(_harness(container));
     await tester.pumpAndSettle();
 
-    await tester.tap(_cruxButton('Close'));
+    await tester.tap(findCruxButton('Close'));
     await tester.pumpAndSettle();
     expect(registry.closedId, 'id-alpha');
 
-    await tester.tap(_cruxButton('Forget'));
+    await tester.tap(findCruxButton('Forget'));
     await tester.pumpAndSettle();
     expect(registry.clearedRecentId, 'id-bravo');
   });
@@ -317,7 +313,7 @@ void main() {
     await tester.pumpWidget(_harness(container));
     await tester.pumpAndSettle();
 
-    expect(_cruxButton('Search across projects'), findsNothing);
+    expect(findCruxButton('Search across projects'), findsNothing);
   });
 
   testWidgets('the footer appears and fires when an opener is installed', (
@@ -336,8 +332,8 @@ void main() {
     await tester.pumpWidget(_harness(container));
     await tester.pumpAndSettle();
 
-    expect(_cruxButton('Search across projects'), findsOneWidget);
-    await tester.tap(_cruxButton('Search across projects'));
+    expect(findCruxButton('Search across projects'), findsOneWidget);
+    await tester.tap(findCruxButton('Search across projects'));
     await tester.pumpAndSettle();
     expect(opened, 1);
   });

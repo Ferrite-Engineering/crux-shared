@@ -1,7 +1,8 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_license/src/license_panel_providers.dart';
 import 'package:crux_material/crux_material.dart';
@@ -13,11 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// Hiding it would be tidier and is wrong. Support needs the engineer on the
 /// phone to read their own tier, expiry and seat state, and a hidden panel
 /// turns every licence question into a blind ticket.
-/// A [CruxButton] by its label: one with a glyph draws glyph and label as
-/// one run, which `find.text` does not match.
-Finder _cruxButton(String label) =>
-    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
-
 void main() {
   const strings = CruxLicensePanelStringsEn();
 
@@ -92,7 +88,7 @@ void main() {
       );
       expect(find.text('lab-01'), findsOneWidget);
       // Refresh stays: it is read-only and it is what support asks for.
-      expect(_cruxButton(strings.licenseRefreshButton), findsOneWidget);
+      expect(findCruxButton(strings.licenseRefreshButton), findsOneWidget);
     });
 
     testWidgets('an expired policy licence names the grace window and points '

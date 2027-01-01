@@ -5,7 +5,9 @@ import 'dart:convert';
 
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxButton, CruxButtonVariant, CruxCheckbox, CruxDesktopTokens;
+    show CruxButtonVariant, CruxCheckbox, CruxDesktopTokens;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButton, findCruxButtonWithVariant;
 import 'package:crux_issue_reporter/crux_issue_reporter.dart';
 import 'package:crux_issue_reporter/src/widgets/crux_issue_reporter_dialog.dart';
 import 'package:crux_material/crux_material.dart';
@@ -145,8 +147,8 @@ Future<void> _expandPreview(WidgetTester tester) async {
 }
 
 /// The dialog's Submit button, the one primary button in it.
-final Finder _submitButton = find.byWidgetPredicate(
-  (w) => w is CruxButton && w.variant == CruxButtonVariant.primary,
+final Finder _submitButton = findCruxButtonWithVariant(
+  CruxButtonVariant.primary,
 );
 
 void main() {
@@ -216,9 +218,7 @@ void main() {
     expect(find.text(strings.privacyNotice), findsOneWidget);
     expect(find.text(strings.categorySession), findsOneWidget);
     expect(
-      find.byWidgetPredicate(
-        (w) => w is CruxButton && w.label == strings.submitButton,
-      ),
+      findCruxButton(strings.submitButton),
       findsOneWidget,
     );
     // No English default leaked through where the bundle overrode it.

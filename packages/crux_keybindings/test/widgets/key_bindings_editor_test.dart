@@ -4,6 +4,8 @@
 import 'dart:io';
 
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButton;
 import 'package:crux_keybindings/crux_keybindings.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_shortcut_action/crux_shortcut_action.dart';
@@ -12,13 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The editor's own Reset all button. It draws its glyph and label as one
 /// run, so `find.text` does not see it; the confirm dialog's button does.
-/// A [CruxButton] by its label: one with a glyph draws glyph and label as
-/// one run, which `find.text` does not match.
-Finder _cruxButton(String label) =>
-    find.byWidgetPredicate((w) => w is CruxButton && w.label == label);
-
-final Finder _resetAllButton = find.byWidgetPredicate(
-  (w) => w is CruxButton && w.label == 'Reset all' && w.icon != null,
+final Finder _resetAllButton = findCruxButton(
+  'Reset all',
+  icon: Icons.settings_backup_restore,
 );
 
 enum _Action implements CruxAction {
@@ -144,8 +142,8 @@ void main() {
   ) async {
     await tester.pumpWidget(wrap(const SizedBox()));
     expect(find.byType(KeyBindingRow), findsNWidgets(3));
-    expect(_cruxButton('Import…'), findsOneWidget);
-    expect(_cruxButton('Export…'), findsOneWidget);
+    expect(findCruxButton('Import…'), findsOneWidget);
+    expect(findCruxButton('Export…'), findsOneWidget);
     expect(_resetAllButton, findsOneWidget);
     // Category headers (view + file).
     expect(find.text('view'), findsOneWidget);
@@ -162,8 +160,8 @@ void main() {
         onExport: () => exported = true,
       ),
     );
-    await tester.tap(_cruxButton('Import…'));
-    await tester.tap(_cruxButton('Export…'));
+    await tester.tap(findCruxButton('Import…'));
+    await tester.tap(findCruxButton('Export…'));
     expect(imported, isTrue);
     expect(exported, isTrue);
   });

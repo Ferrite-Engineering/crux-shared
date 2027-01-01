@@ -1,8 +1,9 @@
 // Copyright 2026 Ferrite Engineering LLC
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:crux_ide_layout/crux_ide_layout.dart'
-    show CruxButton, CruxButtonVariant;
+import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButtonVariant;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButtonWithVariant;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_settings_ui/crux_settings_ui.dart' show CruxFormRow;
 import 'package:crux_telemetry/crux_telemetry.dart';
@@ -193,9 +194,7 @@ void main() {
       // declining is flip-then-Continue, accepting is Continue.
       expect(_switch, findsOneWidget);
       expect(
-        find.byWidgetPredicate(
-          (w) => w is CruxButton && w.variant == CruxButtonVariant.primary,
-        ),
+        findCruxButtonWithVariant(CruxButtonVariant.primary),
         findsOneWidget,
       );
       expect(

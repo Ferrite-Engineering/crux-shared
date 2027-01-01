@@ -8,6 +8,7 @@
 # products; a line that appears is new public surface to justify.
 
 findCruxButton(String label, {IconData? icon}) -> Finder
+findCruxButtonWithVariant(CruxButtonVariant variant) -> Finder
 findCruxChip(String label) -> Finder
 findCruxIconButton(String tooltip) -> Finder
 findCruxIconButtonWithIcon(IconData icon) -> Finder

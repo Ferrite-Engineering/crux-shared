@@ -150,6 +150,7 @@ A `CruxButton` with an icon (or a busy one) and a selected `CruxChip` draw
 their label as one `Text.rich` run with a `WidgetSpan`, so `find.text(label)`
 finds nothing. `package:crux_ide_layout/crux_ide_layout_testing.dart` exports
 the finders every product's tests use instead: `findCruxButton(label, {icon})`,
+`findCruxButtonWithVariant(variant)`,
 `findCruxChip(label)`, `findCruxIconButton(tooltip)` and
 `findCruxIconButtonWithIcon(icon)`. Import it from tests only; it depends on
 `flutter_test`.

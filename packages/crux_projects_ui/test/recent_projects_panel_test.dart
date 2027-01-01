@@ -3,7 +3,8 @@
 
 import 'dart:async';
 
-import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButton;
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_projects/crux_projects.dart';
 import 'package:crux_projects_ui/crux_projects_ui.dart';
@@ -57,9 +58,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: row.first,
-        matching: find.byWidgetPredicate(
-          (w) => w is CruxButton && w.label == 'Reopen',
-        ),
+        matching: findCruxButton('Reopen'),
       ),
     );
     await tester.pumpAndSettle();

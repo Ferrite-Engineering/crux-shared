@@ -63,11 +63,27 @@ void main() {
       await tester.pumpWidget(
         _host(<Widget>[
           CruxButton(label: 'Save', onPressed: () {}),
-          CruxButton(label: 'Save as', onPressed: () {}),
+          CruxButton(
+            label: 'Save as',
+            variant: CruxButtonVariant.primary,
+            onPressed: () {},
+          ),
         ]),
       );
       expect(findCruxButton('Save'), findsOneWidget);
       expect(findCruxButton('Sav'), findsNothing);
+      expect(
+        tester
+            .widget<CruxButton>(
+              findCruxButtonWithVariant(CruxButtonVariant.primary),
+            )
+            .label,
+        'Save as',
+      );
+      expect(
+        findCruxButtonWithVariant(CruxButtonVariant.destructive),
+        findsNothing,
+      );
     });
 
     testWidgets('icon tells two buttons with one label apart', (tester) async {

@@ -23,6 +23,14 @@ Finder findCruxButton(String label, {IconData? icon}) => find.byWidgetPredicate(
       : 'CruxButton "$label" with $icon',
 );
 
+/// Every [CruxButton] drawn as [variant], for a test that means "the dialog's
+/// primary button" whatever its label says.
+Finder findCruxButtonWithVariant(CruxButtonVariant variant) =>
+    find.byWidgetPredicate(
+      (widget) => widget is CruxButton && widget.variant == variant,
+      description: 'CruxButton of $variant',
+    );
+
 /// The [CruxChip] whose label is [label], of any kind.
 ///
 /// A selected chip draws its check mark and label as one `Text.rich` run, so

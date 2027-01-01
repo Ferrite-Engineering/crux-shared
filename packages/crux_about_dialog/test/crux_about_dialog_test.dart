@@ -7,6 +7,8 @@ import 'dart:math' as math;
 import 'package:crux_about_dialog/crux_about_dialog.dart';
 import 'package:crux_app_info/crux_app_info.dart';
 import 'package:crux_ide_layout/crux_ide_layout.dart' show CruxButton;
+import 'package:crux_ide_layout/crux_ide_layout_testing.dart'
+    show findCruxButton;
 import 'package:crux_license/crux_license.dart';
 import 'package:crux_material/crux_material.dart';
 import 'package:crux_material/crux_material_localizations.dart';
@@ -386,15 +388,11 @@ void main() {
           ],
         );
         expect(
-          find.byWidgetPredicate(
-            (w) => w is CruxButton && w.label == 'Do Thing',
-          ),
+          findCruxButton('Do Thing'),
           findsOneWidget,
         );
         await tester.tap(
-          find.byWidgetPredicate(
-            (w) => w is CruxButton && w.label == 'Do Thing',
-          ),
+          findCruxButton('Do Thing'),
         );
         expect(tappedContext, isNotNull);
       },
@@ -408,9 +406,7 @@ void main() {
         ],
       );
       final button = tester.widget<CruxButton>(
-        find.byWidgetPredicate(
-          (w) => w is CruxButton && w.label == 'Disabled',
-        ),
+        findCruxButton('Disabled'),
       );
       expect(button.onPressed, isNull);
     });
