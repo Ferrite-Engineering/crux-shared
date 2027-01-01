@@ -1,6 +1,6 @@
 {
   "server": "netcrux",
-  "instructions": "NetCrux reads a hardware design as Yosys elaborates it: Verilog, SystemVerilog or VHDL sources, a Yosys JSON netlist, or a .crux-project. Call info first, search for the full name of a cell, net, port or module, connections for one step of wiring, cone (Pro) for what drives or is driven to a depth, trace_x (Pro) for a structural candidate source of X, never a proven cause. Names are dot-separated paths from the top module. Cite each finding with the link in its location, which opens it in NetCrux for a person to check, or with its source line.",
+  "instructions": "NetCrux reads a hardware design as Yosys elaborates it: Verilog, SystemVerilog or VHDL sources, a Yosys JSON netlist, or a .crux-project. Call info first, search for the full name of a cell, net, port or module, connections for one step of wiring, cone (Pro) for what drives or is driven to a depth, trace_x (Pro) for a structural candidate source of X, never a proven cause. notes lists review notes; add_note leaves one. Names are dot-separated paths from the top module. Cite each finding with the link in its location, which opens it in NetCrux for a person to check, or with its source line.",
   "tools": [
     {
       "name": "info",
@@ -212,6 +212,72 @@
         "required": [
           "design",
           "name"
+        ]
+      }
+    },
+    {
+      "name": "notes",
+      "description": "List the review notes kept beside a design, with replies, and whether each note's element is still in the design.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Source files, one Yosys JSON netlist, or one .crux-project."
+          },
+          "top": {
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
+          },
+          "open": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "design"
+        ]
+      }
+    },
+    {
+      "name": "add_note",
+      "description": "Write a review note on a cell or net (target), or a reply to a note (reply_to), for a person to read. Writes only the design's notes folder and names the file.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "design": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Source files, one Yosys JSON netlist, or one .crux-project."
+          },
+          "top": {
+            "type": "string",
+            "description": "The top module. Omit it to use the one the design marks or Yosys picks."
+          },
+          "target": {
+            "type": "string",
+            "description": "Hierarchical cell or net name; a bus needs a bit."
+          },
+          "reply_to": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "design",
+          "text"
         ]
       }
     }
