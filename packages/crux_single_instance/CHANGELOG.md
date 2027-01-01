@@ -6,8 +6,10 @@
   `activateIfRunning`): whether a launch that becomes the running instance
   agrees to activation requests, apart from whether it asks for one itself.
   A launch carrying options asks for nothing but, once running, can still
-  come forward for a later bare launch. Additive; omitting it behaves as
-  before.
+  come forward for a later bare launch. Additive for callers; omitting it
+  behaves as before. A subclass of `SingleInstance` that overrides `claim`
+  must add the `bool? acceptActivation` named parameter (and pass it to
+  `super.claim`), or it no longer compiles.
 
 ## 0.2.0
 

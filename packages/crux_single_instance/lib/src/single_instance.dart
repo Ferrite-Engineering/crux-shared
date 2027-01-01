@@ -30,17 +30,18 @@ final class SingleInstancePrimary extends SingleInstanceClaim {
   /// Everything later launches hand over, each delivery accepted by the
   /// policy for its kind: [SingleInstanceLink]s; [SingleInstanceFiles] when
   /// the [SingleInstance] has a `filePolicy`; and [SingleInstanceActivate]
-  /// when this process claimed with `activateIfRunning`. Single-subscription,
-  /// and buffered until listened to, so a delivery that arrives during
-  /// startup waits rather than being lost.
+  /// when this process claimed with `acceptActivation` (default
+  /// `activateIfRunning`). Single-subscription, and buffered until listened
+  /// to, so a delivery that arrives during startup waits rather than being
+  /// lost.
   ///
   /// Listen to this or to [links], not both.
   Stream<SingleInstanceDelivery> get deliveries => _host.deliveries.stream;
 
   /// The links among [deliveries], for an application that takes nothing
-  /// else: one that gives no `filePolicy` and never claims with
-  /// `activateIfRunning` is handed nothing but links. Single-subscription and
-  /// buffered, as [deliveries] is.
+  /// else: one that gives no `filePolicy` and does not accept activation
+  /// (`acceptActivation`, default `activateIfRunning`) is handed nothing but
+  /// links. Single-subscription and buffered, as [deliveries] is.
   ///
   /// Listen to this or to [deliveries], not both.
   Stream<String> get links => deliveries.expand(
@@ -81,8 +82,8 @@ enum SingleInstanceStandaloneReason {
 
   /// The running instance does not take this kind of delivery: it is an
   /// older version that takes only links, it has no file policy, or it did
-  /// not claim with `activateIfRunning`. Nothing was sent. The caller opens
-  /// what it was launched with, or a second window.
+  /// not claim with `acceptActivation` (default `activateIfRunning`). Nothing
+  /// was sent. The caller opens what it was launched with, or a second window.
   notAccepted,
 
   /// The running instance proved it holds the token and then refused the
