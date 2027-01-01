@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **`tool/build_cli.sh` builds with `dart compile exe`.** On Linux, the Dart
+  in Flutter 3.50 makes `dart build cli`'s executable a launcher that loads
+  the program from `../lib/libdartaot<name>.so`, so the single file the
+  script shipped was the bare Dart runtime: its `--version` printed the VM's
+  version and exited 0, and the smoke test passed on that exit code.
+  `dart compile exe` writes one self-contained executable on every platform,
+  straight to `crux-policy`. The smoke test now runs a copy alone in an empty
+  directory and checks what it says: `--version` prints
+  `crux-policy <pubspec version>`, `--help` prints the usage, and an unknown
+  command exits 64.
+
 ## 0.2.0
 
 - **Export namespace narrowed by 2 symbols.** `PolicyValue`, `kKnownProducts` left the barrel. No product build and no other package referenced them, so none was deprecated first; the declarations are unchanged and stay under `lib/src/`.

@@ -35,9 +35,12 @@ on:
 #
 # WHAT IT SHIPS
 #
-# `dart build cli` on `packages/crux_policy/bin/crux_policy.dart` emits a
-# SINGLE self-contained executable — the bundle's `lib/` is empty, because the
-# package is pure Dart with no native assets and is guarded to stay that way.
+# `dart compile exe` on `packages/crux_policy/bin/crux_policy.dart` emits a
+# SINGLE self-contained executable: the runtime with the program embedded, on
+# every platform. (Not `dart build cli`: on Linux its executable is a launcher
+# that loads the program from ../lib/libdartaot<name>.so.) The package is pure
+# Dart with no native assets and is guarded to stay that way, which is what
+# lets `dart compile exe` build it.
 # So unlike a product CLI whose whole bundle directory has to travel, the
 # archive here holds one file plus the licence texts. Do not "simplify" the
 # packaging by publishing the raw executable: on macOS a bare downloaded
@@ -50,7 +53,7 @@ on:
 # PLATFORMS
 #
 #   macos-arm64   macos-latest     native
-#   macos-x64     macos-15-intel   native — `dart build cli` REFUSES
+#   macos-x64     macos-15-intel   native — `dart compile exe` REFUSES
 #                                  `--target-os macos --target-arch x64`
 #                                  ("Unsupported target platform macos_x64"),
 #                                  so an Intel binary needs an Intel runner.
@@ -211,7 +214,7 @@ jobs:
         include:
           - os: macos-latest
             platform: macos-arm64
-          # Intel macOS needs an Intel runner: `dart build cli` rejects
+          # Intel macOS needs an Intel runner: `dart compile exe` rejects
           # `--target-os macos --target-arch x64` outright. There is no
           # floating `-intel` label, so this one is pinned by necessity —
           # and pinned to the OLDER of the two images on offer, for the same
@@ -234,7 +237,7 @@ jobs:
       # Flutter, not a Dart-only SDK: `crux_policy` resolves as part of a
       # workspace that contains Flutter packages, so the root `pub get` needs
       # the Flutter SDK even though this package is pure Dart and guarded to
-      # stay that way. Flutter bundles Dart, so `dart build cli` still works.
+      # stay that way. Flutter bundles Dart, so `dart compile exe` still works.
       #
       # The version is the suite pin, identical to ci.yml. A release binary
       # must be reproducible, and the pin is also what makes the tested
@@ -277,9 +280,10 @@ jobs:
 
       # tool/build_cli.sh is THE build: the same script CI runs on every push
       # and a developer runs locally, so this job cannot compile something
-      # different from what was tested. It also refuses a bundle whose `lib/`
-      # is not empty (the single file would no longer run on its own) and
-      # leaves the executable under the name customers type, `crux-policy`.
+      # different from what was tested. It writes the executable under the
+      # name customers type, `crux-policy`, and for a native build runs a copy
+      # alone in an empty directory, refusing one whose --version is not
+      # `crux-policy <version>` (the bare Dart runtime also exits 0).
       # The script runs from its package, so its output directory (and every
       # path below) is under packages/crux_policy/.
       - name: Build the CLI

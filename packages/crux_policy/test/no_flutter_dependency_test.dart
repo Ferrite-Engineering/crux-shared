@@ -15,7 +15,8 @@ import 'package:yaml/yaml.dart';
 ///
 /// The reason is the headless binaries. The `lintcrux` Pro CLI reads this file
 /// for its gate threshold, and the `crux-policy` CLI is nothing but this
-/// package with a command line on it. Both are built with `dart build cli`. A
+/// package with a command line on it. Both are AOT-compiled (`dart build cli`
+/// for the lintcrux CLI, `dart compile exe` for crux-policy). A
 /// Flutter
 /// import anywhere in the transitive graph drags `dart:ui` into the AOT kernel
 /// and kills that compile — not with a comprehensible error, but with an opaque
